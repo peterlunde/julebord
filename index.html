@@ -405,6 +405,8 @@ input[type=range].untouched{opacity:.45}
 .owner-row{display:flex;gap:10px;align-items:center}
 .owner-row select{font:inherit;color:var(--snow);background:var(--night);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 .owner-row .chip.warn{font-size:12px;background:#8a3a2e;color:#fff;border-radius:99px;padding:2px 8px}
+.ed-banner{display:flex;gap:12px;align-items:center;background:#3a2a20;border:1px solid #6b4128;border-radius:10px;padding:10px 14px}
+.ed-banner span{flex:1}
 </style>
 </head>
 <body>
@@ -2638,7 +2640,10 @@ function edQuestions(main) {
       const q = newQuestion(t); if (t === 'audio' || t === 'zoom') q.text = t === 'audio' ? 'Baklengs: hva er dette?' : 'Hva er dette?';
       H.Q.push(q); ED.open = q.id; edSave(); renderEditor(); setTimeout(() => document.querySelector('.ed-form')?.scrollIntoView({block: 'center', behavior: 'smooth'}), 60);
     }}, h('b', {text: label}), h('span', {text: TYPE_HELP[t] || ''})))));
-  add(main, h('p', {class: 'mist', text: 'Alt lagres automatisk på denne maskinen. Klikk på et spørsmål for å endre det. Fjern haken for å hoppe over det uten å slette.'}), list, picker);
+  const offN = H.Q.filter(q => q.off).length;
+  const banner = offN ? h('div', {class: 'ed-banner'}, h('span', {text: `${offN} spørsmål er slått av og blir ikke med i quizen. De er markert grå i lista. Kryss av for å ta dem med.`}),
+    h('button', {class: 'btn small', text: 'Vis dem', onclick: () => { const r = [...document.querySelectorAll('.ed-row.off')][0]; r && r.scrollIntoView({block: 'center', behavior: 'smooth'}); }})) : null;
+  add(main, h('p', {class: 'mist', text: 'Alt lagres automatisk på denne maskinen. Klikk på et spørsmål for å endre det. Fjern haken for å hoppe over det uten å slette.'}), banner, list, picker);
 }
 function edDraw(main) {
   const c = cfg();
