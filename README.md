@@ -19,6 +19,7 @@ Spørsmål, fasit, ordliste og lydopptak endres under Oppsett på storskjermen (
 - **Hvem av oss?** Alle stemmer på en kollega. Stem som flertallet, få 100.
 - **Gjett hva X svarte.** Skriv `{navn}` i spørsmålet. Appen velger en person hver gang, den personen svarer ærlig og de andre gjetter.
 - **Tidsfølelse.** Trykk når du tror målet i sekunder er nådd. Ingen klokke vises.
+- **Hvem sitt er dette?** Et gammelt profilbilde, en status eller en tweet fra en av dere. Last opp skjermbilde eller lim inn teksten, og skriv hvem det er sitt. Den det gjelder, får ikke gjette.
 - **Bløff.** Alle skriver et falskt svar, så stemmer alle på det de tror er riktig.
 - **Flervalg, tall, si svaret høyt, zoombilde, baklengs-lyd.**
 
