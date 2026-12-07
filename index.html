@@ -157,6 +157,7 @@ button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 
 /* ---------- MODAL ---------- */
+.modal.ask{z-index:80}
 .modal{position:fixed;inset:0;background:rgba(10,6,10,.75);display:flex;align-items:center;justify-content:center;z-index:40;padding:3vh}
 .modal .box{background:var(--night);border:2px solid var(--line);border-radius:14px;width:min(1100px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
 .modal .tabs{display:flex;gap:4px;padding:12px;border-bottom:2px solid var(--line);flex-wrap:wrap}
@@ -628,6 +629,18 @@ function avatarImg(src, cls) { return h('img', {class: 'avatar ' + (cls || ''), 
 function qrSvg(text) {
   if (!window.qrcode) return null;
   try { const q = qrcode(0, 'M'); q.addData(text); q.make(); const d = document.createElement('div'); d.innerHTML = q.createSvgTag({cellSize: 4, margin: 1, scalable: true}); return d.firstChild; } catch { return null; }
+}
+function ask(text, ok = 'Ja') {
+  return new Promise(res => {
+    const done = v => { ov.remove(); document.removeEventListener('keydown', key, true); res(v); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } if (e.key === 'Enter') { e.stopPropagation(); e.preventDefault(); done(true); } };
+    const yes = h('button', {class: 'btn danger', text: ok, onclick: () => done(true)});
+    const ov = h('div', {class: 'modal ask', onclick: e => { if (e.target === ov) done(false); }}, h('div', {class: 'box', style: 'width:min(480px,92vw)'}, h('div', {class: 'body', style: 'gap:16px;padding:24px'},
+      h('p', {style: 'font-size:18px;line-height:1.4', text}),
+      h('div', {style: 'display:flex;gap:10px;justify-content:flex-end'}, h('button', {class: 'btn', text: 'Avbryt', onclick: () => done(false)}), yes))));
+    document.addEventListener('keydown', key, true);
+    document.body.append(ov); setTimeout(() => yes.focus(), 30);
+  });
 }
 function toast(msg, ms = 1800) {
   document.querySelectorAll('.toast').forEach(x => x.remove());
@@ -2189,7 +2202,7 @@ function setQuestions(body) {
         h('label', {title: 'Alle kan satse opptil 200 poeng før spørsmålet'}, f.bet, 'Dobbelt eller kvitt'),
         h('button', {class: 'btn small', 'aria-label': 'Flytt opp', disabled: i === 0, text: '↑', onclick: act(() => { [H.Q[i - 1], H.Q[i]] = [H.Q[i], H.Q[i - 1]]; })}),
         h('button', {class: 'btn small', 'aria-label': 'Flytt ned', disabled: i === H.Q.length - 1, text: '↓', onclick: act(() => { [H.Q[i + 1], H.Q[i]] = [H.Q[i], H.Q[i + 1]]; })}),
-        h('button', {class: 'btn small danger', text: 'Slett', onclick: () => { if (!confirm('Slette spørsmål ' + (i + 1) + '?')) return; act(() => { const [gone] = H.Q.splice(i, 1); if (gone.type === 'audio') { idb.del(gone.id); clips.forget(gone.id); } if (gone.type === 'zoom' || gone.type === 'whose') pics.del(gone.id); })(); }})),
+        h('button', {class: 'btn small danger', text: 'Slett', onclick: async () => { if (!await ask('Slette spørsmål ' + (i + 1) + '?')) return; act(() => { const [gone] = H.Q.splice(i, 1); if (gone.type === 'audio') { idb.del(gone.id); clips.forget(gone.id); } if (gone.type === 'zoom' || gone.type === 'whose') pics.del(gone.id); })(); }})),
       h('label', null, 'Spørsmål', f.text), ...rows, h('label', null, 'Fakta ved fasit', f.note)));
     return f;
   });
@@ -2204,7 +2217,7 @@ function setQuestions(body) {
     h('p', {class: 'mist', text: 'Baklengs-lyd spiller du inn under fanen «Lyd (baklengs)».'})));
   body.append(h('div', {style: 'display:flex;gap:10px;position:sticky;bottom:-18px;background:var(--night);padding:12px 0'},
     h('button', {class: 'btn primary', text: 'Lagre', onclick: () => { collect(); store.set(K('questions'), H.Q); store.set(K('qver'), QVER); toast('Spørsmålene er lagret'); }}),
-    h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm('Tilbakestille spørsmålene til standard for denne quizen?')) { H.Q = defaultQuestions(); store.del(K('questions')); $('.modal').remove(); openSettings(); } }})));
+    h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: async () => { if (await ask('Tilbakestille spørsmålene til standard for denne quizen?')) { H.Q = defaultQuestions(); store.del(K('questions')); $('.modal').remove(); openSettings(); } }})));
 }
 function audioControls(q) {
   const st = h('span', {class: 'mist', text: 'Sjekker …'});
@@ -2273,7 +2286,7 @@ function setPlayers(body) {
   body.append(h('p', {class: 'mist', text: `${ps.length} spillere.`}));
   ps.forEach(p => body.append(h('div', {class: 'qedit', style: 'grid-template-columns:auto 1fr auto auto;align-items:center'}, avatarImg(p.avatar, ''), h('div', null, h('b', {text: p.name}), h('div', {class: 'mist', text: (p.bot ? 'Demospiller' : online(p.pid) ? 'Tilkoblet' : 'Ikke tilkoblet') + ', ' + p.score + ' poeng'})),
     h('button', {class: 'btn small', text: '+50', onclick: () => { H.S.players[p.pid].score += 50; saveHost(); pushView(p.pid); $('.modal').remove(); openSettings(); }}),
-    h('button', {class: 'btn small danger', text: 'Fjern', onclick: () => { if (confirm('Fjerne ' + p.name + '?')) { delete H.S.players[p.pid]; saveHost(); send(p.pid, {t: 'view', v: {s: 'join'}}); $('.modal').remove(); openSettings(); } }}))));
+    h('button', {class: 'btn small danger', text: 'Fjern', onclick: async () => { if (await ask('Fjerne ' + p.name + '?')) { delete H.S.players[p.pid]; saveHost(); send(p.pid, {t: 'view', v: {s: 'join'}}); $('.modal').remove(); openSettings(); } }}))));
   body.querySelectorAll('.qedit img').forEach(i => { i.style.width = i.style.height = '48px'; });
   const names = ownerNames();
   if (names.length) {
@@ -2293,8 +2306,8 @@ function setPlayers(body) {
     h('div', {style: 'display:flex;gap:10px'}, h('button', {class: 'btn primary', text: 'Legg til demospillere', onclick: () => { addBots(3); $('.modal').remove(); openSettings(); }}),
       hasBots ? h('button', {class: 'btn danger', text: 'Fjern demospillere', onclick: () => { removeBots(); $('.modal').remove(); openSettings(); }}) : null)));
   body.append(h('div', {style: 'display:flex;gap:10px;flex-wrap:wrap'},
-    h('button', {class: 'btn', text: 'Nullstill alle poeng', onclick: () => { if (confirm('Sette alle poeng til 0?')) { Object.values(H.S.players).forEach(p => p.score = 0); H.S.qsnaps = {}; if (H.S.draw) H.S.draw.snaps = {}; saveHost(); pushViews(); toast('Poengene er nullstilt'); } }}),
-    h('button', {class: 'btn danger', text: 'Start helt på nytt (ny kode)', onclick: () => { if (confirm('Slette alle spillere og starte med ny kode?')) { store.del(K('host')); location.reload(); } }})));
+    h('button', {class: 'btn', text: 'Nullstill alle poeng', onclick: async () => { if (await ask('Sette alle poeng til 0?')) { Object.values(H.S.players).forEach(p => p.score = 0); H.S.qsnaps = {}; if (H.S.draw) H.S.draw.snaps = {}; saveHost(); pushViews(); toast('Poengene er nullstilt'); } }}),
+    h('button', {class: 'btn danger', text: 'Start helt på nytt (ny kode)', onclick: async () => { if (await ask('Slette alle spillere og starte med ny kode?')) { store.del(K('host')); location.reload(); } }})));
 }
 function setJump(body, modal) {
   const go = fn => () => { modal.remove(); fn(); };
@@ -2706,7 +2719,7 @@ function edQuestions(main) {
         h('div', {class: 'arow'}, h('button', {class: 'btn', text: 'Ferdig', onclick: () => { ED.open = null; renderEditor(); }}),
           h('button', {class: 'btn', text: 'Dupliser', onclick: () => { const c = clone(q); c.id = 'q' + rid(6); delete c.hasImg; H.Q.splice(i + 1, 0, c); ED.open = c.id; edSave(); renderEditor(); }}),
           h('span', {style: 'flex:1'}),
-          h('button', {class: 'btn danger', text: 'Slett spørsmålet', onclick: () => { if (!confirm('Slette dette spørsmålet?')) return; H.Q.splice(i, 1); idb.del(q.id); clips.forget(q.id); pics.del(q.id); edSave(); ED.open = null; renderEditor(); }})));
+          h('button', {class: 'btn danger', text: 'Slett spørsmålet', onclick: async () => { if (!await ask('Slette dette spørsmålet?')) return; H.Q.splice(i, 1); idb.del(q.id); clips.forget(q.id); pics.del(q.id); edSave(); ED.open = null; renderEditor(); }})));
       let tmr;
       const sync = () => { clearTimeout(tmr); tmr = setTimeout(() => { Object.assign(q, collectOne(f)); edSave(); const t = row.querySelector('.t'); if (t) t.textContent = (q.text || 'Uten tekst').replace(/\{navn\}/gi, '…'); }, 250); };
       form.addEventListener('input', sync); form.addEventListener('change', sync);
@@ -2772,7 +2785,7 @@ function importQuiz() {
 async function deleteQuiz() {
   const l = libGet();
   if (l.list.length <= 1) return toast('Du må ha minst én quiz');
-  if (!confirm(`Slette «${quizName()}» med alle spørsmål, bilder og lyd? Dette kan ikke angres.`)) return;
+  if (!await ask(`Slette «${quizName()}» med alle spørsmål, bilder og lyd? Dette kan ikke angres.`)) return;
   for (const q of H.Q) { await idb.del(q.id); await idb.del(q.id + ':img'); }
   ['questions', 'words', 'settings', 'host', 'qver'].forEach(k => localStorage.removeItem(K(k)));
   l.list = l.list.filter(q => q.id !== QUIZ); if (l.active === QUIZ) l.active = l.list[0].id; libSet(l);
