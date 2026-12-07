@@ -346,6 +346,11 @@ input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;bac
 .whose-art.small blockquote{font-size:2.8vh;max-width:34vw;padding:2.6vh 2vw}
 .whose-rev{flex:1;display:grid;grid-template-columns:auto 1fr;gap:4vw;align-items:center}
 textarea{font:inherit;color:inherit;background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px 12px;resize:vertical}
+.cvwrap{position:relative;align-self:center}
+.pad-stop{position:absolute;inset:0;border-radius:6px;background:rgba(11,11,12,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px}
+.pad-stop.on{display:flex}
+.pad-stop b{font-size:26px;color:var(--russet);letter-spacing:-.02em}
+.pad-stop span{font-size:15px;color:var(--snow)}
 </style>
 </head>
 <body>
@@ -830,7 +835,7 @@ function viewFor(pid) {
       return {...base, s: 'wait', key: 'cw' + d.round, title: pname(drawer) + ' skal tegne', sub: 'Gjør deg klar til å gjette.'};
     }
     if (d.stage === 'drawing') {
-      if (pid === drawer) return {...base, s: 'draw', key: 'd' + d.round, word: d.word, rem: d.started + d.dur - now, dur: d.dur, n: Object.keys(d.guessed).length};
+      if (pid === drawer) return {...base, s: 'draw', key: 'd' + d.round, word: d.word, rem: remOf(d), dur: d.dur, n: Object.keys(d.guessed).length, paused: !!d.pausedAt, micName: d.mic ? pname(d.mic) : ''};
       return {...base, s: 'buzz', key: 'g' + d.round, title: `${pname(drawer)} tegner`, rem: d.started + d.dur - now, dur: d.dur, done: !!d.guessed[pid], hint: hintText(d), ...micView(d, pid)};
     }
     const g = d.guessed[pid];
@@ -1441,6 +1446,7 @@ function endRound() {
 }
 function onStroke(pid, m) {
   const d = H.S.draw; if (H.S.phase !== 'draw' || !d || d.stage !== 'drawing' || pid !== d.order[d.round]) return;
+  if (d.pausedAt && (m.t === 'sb' || m.t === 'sp')) return;
   const S = H.strokes;
   if (m.t === 'sb') { S.push({id: m.id, c: String(m.c).slice(0, 9), w: +m.w || .01, pts: [m.p]}); drawStrokeTail(S[S.length - 1], 0); }
   else if (m.t === 'sp') { const s = S.find(x => x.id === m.id); if (!s || !Array.isArray(m.pts)) return; const from = s.pts.length - 1; s.pts.push(...m.pts); drawStrokeTail(s, from); }
@@ -1530,7 +1536,7 @@ function stIntro(st) {
   const quiz = H.S.intro === 'quiz';
   const lines = quiz
     ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Ingen kunnskapsprøve. Det handler mest om hverandre, magefølelse og bløff.', `${hostQuestions().length} spørsmål. Før hver ny spørsmålstype får dere reglene.`]
-    : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Første riktige svar vinner runden. Feil svar gir −' + WRONG + ' poeng.', `Alle tegner én gang, ${DRAW_TIME} sekunder hver.`];
+    : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Første riktige svar vinner runden. Feil svar gir −' + WRONG + ' poeng.', `Alle tegner én gang, ${DRAW_TIME} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function stBoard(st) {
@@ -2199,7 +2205,7 @@ function renderPlayer(v) {
 }
 function patchPlayer(v) {
   if (v.s === 'q') { if (v.answered && !$('.p-answered')) renderPlayerQuestion(v); return true; }
-  if (v.s === 'draw') return true;
+  if (v.s === 'draw') { padPause(v); return true; }
   if (v.s === 'buzz') return false;
   if (v.s === 'guess') {
     const hint = $('#ghint'); if (hint) hint.textContent = v.hint || '';
@@ -2318,6 +2324,15 @@ function renderGuess(v) {
     h('p', {class: 'mist', style: 'font-size:15px', text: 'Gjett så mye du vil. Feil svar vises på skjermen.'}), log));
   setTimeout(() => inp.focus(), 100);
 }
+function padPause(v) {
+  const pad = P.pad, wrap = $('.pad'); if (!pad || !wrap) return;
+  const was = pad.paused; pad.paused = !!v.paused;
+  const ov = $('.pad-stop'); if (ov) { ov.classList.toggle('on', pad.paused); ov.querySelector('b').textContent = v.micName ? `${v.micName} gjetter` : 'Noen gjetter'; }
+  if (was !== pad.paused) {
+    if (pad.paused) { pad.cur = null; pad.buf = []; if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
+    const t = wrap.querySelector('.p-timer'); if (t) fill(t, pad.paused ? staticBar(v.rem, v.dur) : timerBar(v.rem, v.dur));
+  }
+}
 function renderPad(v) {
   const COLS = ['#1c1c1e', '#e0443a', '#2f6fd6', '#34a853', '#f2b705', '#8a5a3c'];
   const SIZES = [.006, .014, .032];
@@ -2327,7 +2342,8 @@ function renderPad(v) {
   const sz = SIZES.map((w, i) => h('button', {class: 'sz' + (i === 1 ? ' on' : ''), 'aria-label': 'Tykkelse', onclick: e => { pad.w = w; document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}, h('i', {style: `width:${5 + i * 7}px;height:${5 + i * 7}px`})));
   const undo = h('button', {class: 'btn small', text: 'Angre', onclick: () => { pad.strokes.pop(); P.T.send({t: 'su'}); redrawPad(); }});
   const clear = h('button', {class: 'btn small', text: 'Tøm', onclick: () => { pad.strokes = []; P.T.send({t: 'sc'}); redrawPad(); }});
-  renderPlayerShell(h('div', {class: 'pad'}, pTimer(v), h('div', {class: 'word', text: v.word}), cv,
+  const stop = h('div', {class: 'pad-stop'}, h('b'), h('span', {text: 'Klokka står. Vent med å tegne.'}));
+  renderPlayerShell(h('div', {class: 'pad'}, pTimer(v), h('div', {class: 'word', text: v.word}), h('div', {class: 'cvwrap'}, cv, stop),
     h('div', {class: 'tools'}, sw), h('div', {class: 'tools'}, sz, h('span', {class: 'sp'}), undo, clear)));
   const fit = () => {
     const main = $('.pad'); if (!main) return;
@@ -2337,12 +2353,12 @@ function renderPad(v) {
   function redrawPad() { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); pad.strokes.forEach(s => strokeSeg(x, s, 0)); }
   const pos = e => { const r = cv.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4)]; };
   cv.addEventListener('pointerdown', e => {
-    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    e.preventDefault(); if (pad.paused) return; cv.setPointerCapture(e.pointerId);
     const s = {id: ++pad.id, c: pad.c, w: pad.w, pts: [pos(e)]}; pad.cur = s; pad.strokes.push(s);
     strokeSeg(cv.getContext('2d'), s, 0); P.T.send({t: 'sb', id: s.id, c: s.c, w: s.w, p: s.pts[0]});
   });
   cv.addEventListener('pointermove', e => {
-    if (!pad.cur) return; e.preventDefault();
+    if (!pad.cur || pad.paused) return; e.preventDefault();
     const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
     const s = pad.cur, from = s.pts.length - 1;
     evs.forEach(ev => { const p = pos(ev); s.pts.push(p); pad.buf.push(p); });
@@ -2352,7 +2368,7 @@ function renderPad(v) {
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
   function flush() { if (pad.cur && pad.buf.length) { P.T.send({t: 'sp', id: pad.cur.id, pts: pad.buf}); pad.buf = []; } }
   clearInterval(pad.iv); pad.iv = setInterval(flush, 45);
-  requestAnimationFrame(fit); window.onresize = fit;
+  requestAnimationFrame(() => { fit(); padPause(v); }); window.onresize = fit;
 }
 
 /* =====================================================================
