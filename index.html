@@ -214,6 +214,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 .p-timer{display:flex;align-items:center;gap:10px}
 .p-timer .bar{flex:1}
 .p-timer b{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.steps{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
 .join-head{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .join-head h2{font-size:24px}
 .row2{display:flex;gap:8px}
@@ -518,7 +519,7 @@ function hostMsg(pid, m) {
   const S = H.S, p = S.players[pid];
   switch (m.t) {
     case 'hello': case 'ping':
-      if (!p) send(pid, {t: 'view', v: {s: 'join'}}); else if (m.t === 'hello') pushView(pid);
+      if (m.t === 'hello') { if (!p) send(pid, {t: 'view', v: {s: 'join'}}); else pushView(pid); }
       if (m.t === 'hello' && S.phase === 'lobby') renderHost();
       break;
     case 'join': {
@@ -1048,14 +1049,14 @@ function startPlayer(code) {
   P.me.avatar = P.me.photo || initialsAvatar(P.me.name);
   if (!saved) meStore.set('kmjb-me-' + code, P.me);
   const hd = {
-    onOpen: () => { P.connected = true; P.T.send({t: 'hello', pid: P.me.pid}); if (P.me.name) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); updateDot(); },
+    onOpen: () => { P.connected = true; P.T.send({t: 'hello', pid: P.me.pid}); if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); updateDot(); },
     onMessage: m => playerMsg(m),
     onStatus: ok => { P.connected = !!ok; updateDot(); },
   };
   if (!LOCAL && !window.Peer) { app.replaceChildren(h('div', {class: 'landing'}, h('h2', {text: 'Fikk ikke lastet siden helt'}), h('p', {class: 'muted', text: 'Sjekk nettet og last siden på nytt.'}), h('button', {class: 'btn primary', text: 'Last på nytt', onclick: () => location.reload()}))); return; }
   P.T = LOCAL ? new LocalPlayer(code, P.me.pid, hd) : new PeerPlayer(code, P.me.pid, hd);
   setInterval(() => P.T && P.T.send({t: 'ping'}), 4000);
-  if (!P.me.name) renderJoin(); else renderPlayerShell(h('div', {class: 'p-center'}, h('h2', {text: 'Kobler til …'}), h('p', {text: 'Kode ' + code})));
+  if (!P.me.joined) renderJoin(); else renderPlayerShell(h('div', {class: 'p-center'}, h('h2', {text: 'Kobler til …'}), h('p', {text: 'Kode ' + code})));
 }
 function updateDot() { const d = $('.p-top .dot'); if (d) d.classList.toggle('on', P.connected); }
 function playerMsg(m) {
@@ -1064,38 +1065,52 @@ function playerMsg(m) {
   if (m.t === 'toast') { toast(m.text); if (navigator.vibrate) navigator.vibrate(60); return; }
   if (m.t === 'view') {
     const v = m.v;
-    if (v.s === 'join') { if (P.me.name) { P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); } else renderJoin(); return; }
+    if (v.s === 'join') { if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); else if (!$('.joinform')) renderJoin(); return; }
     const sameKey = v.key && v.key === P.key;
     P.view = v;
     if (sameKey && patchPlayer(v)) { updateTopScore(v); return; }
     P.key = v.key; renderPlayer(v);
   }
 }
+function saveMe() { meStore.set('kmjb-me-' + P.code, P.me); }
 function renderJoin() {
   P.key = null;
-  let photo = P.me.photo || '';
-  const preview = h('div', {class: 'selfie'});
-  const showPrev = () => preview.replaceChildren(photo ? h('img', {src: photo}) : h('span', {style: 'font-size:46px', text: '📸'}));
-  const fileIn = h('input', {type: 'file', accept: 'image/*', capture: 'user', class: 'hidden', onchange: async e => {
-    const f = e.target.files[0]; if (!f) return;
-    preview.replaceChildren(h('span', {class: 'muted', text: 'Laster …'}));
-    try { photo = await selfieAvatar(f); } catch { toast('Fikk ikke lest bildet'); }
-    showPrev();
-  }});
-  preview.addEventListener('click', () => fileIn.click());
-  const name = h('input', {placeholder: 'Navnet ditt', value: P.me.name || '', maxlength: 18, autocomplete: 'off'});
-  const go = h('button', {class: 'btn primary', style: 'font-size:19px;padding:16px', text: 'Bli med', onclick: () => {
-    const n = name.value.trim(); if (!n) { name.focus(); return toast('Skriv navnet ditt'); }
-    P.me.name = n; P.me.photo = photo; P.me.avatar = photo || initialsAvatar(n); meStore.set('kmjb-me-' + P.code, P.me);
+  const step = P.me.name ? (P.me.step || 1) : 1;
+  const wrap = (...kids) => app.replaceChildren(h('div', {class: 'player'}, h('div', {class: 'p-main'}, h('div', {class: 'p-center joinform'},
+    h('div', {class: 'brand', text: 'Klättermusen · Julebord'}), ...kids))));
+  if (step === 1) {
+    const name = h('input', {placeholder: 'Navnet ditt', value: P.me.name || '', maxlength: 18, autocomplete: 'off', style: 'font-size:20px;text-align:center',
+      oninput: e => { P.me.name = e.target.value; saveMe(); }});
+    const nextStep = () => { const n = name.value.trim(); if (!n) { name.focus(); return toast('Skriv navnet ditt'); } P.me.name = n; saveMe(); P.me.step = 2; saveMe(); renderJoin(); };
+    name.addEventListener('keydown', e => { if (e.key === 'Enter') nextStep(); });
+    wrap(h('div', {class: 'steps', text: 'Steg 1 av 2'}), h('h2', {text: 'Hva heter du?'}),
+      h('div', {class: 'form'}, name, h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Neste', onclick: nextStep})));
+    setTimeout(() => name.focus(), 150);
+    return;
+  }
+  const finish = () => {
+    P.me.joined = true; P.me.avatar = P.me.photo || initialsAvatar(P.me.name); saveMe();
     P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo});
     renderPlayerShell(h('div', {class: 'p-center'}, h('h2', {text: 'Kobler til …'})));
+  };
+  const fileIn = h('input', {type: 'file', accept: 'image/*', capture: 'user', class: 'hidden', onchange: async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { P.me.photo = await selfieAvatar(f); saveMe(); } catch { toast('Fikk ikke lest bildet – prøv igjen'); }
+    renderJoin();
   }});
-  app.replaceChildren(h('div', {class: 'player'}, h('div', {class: 'p-main'}, h('div', {class: 'p-center'},
-    h('div', {class: 'brand', text: 'Klättermusen · Julebord'}),
-    h('h2', {text: 'Bli med!'}), h('p', {text: 'Trykk på sirkelen for å ta et bilde, og skriv navnet ditt.'}),
-    preview, fileIn, h('div', {class: 'form'}, name, go),
-    h('p', {style: 'font-size:12px', text: 'Bildet vises bare på storskjermen i kveld.'})))));
-  showPrev();
+  const has = !!P.me.photo;
+  wrap(h('div', {class: 'steps', text: 'Steg 2 av 2'}),
+    h('h2', {text: has ? 'Fint bilde, ' + P.me.name + '!' : 'Ta et bilde av deg selv'}),
+    h('p', {text: has ? 'Bildet vises ved navnet ditt på storskjermen.' : 'Bildet vises ved navnet ditt på storskjermen.'}),
+    h('div', {class: 'selfie', style: has ? 'border-style:solid;border-color:var(--cyan)' : '', onclick: () => fileIn.click()},
+      has ? h('img', {src: P.me.photo}) : h('span', {style: 'font-size:54px', text: '🤳'})),
+    fileIn,
+    h('div', {class: 'form'},
+      has ? h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Bli med ✓', onclick: finish})
+          : h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: '📸 Ta bilde', onclick: () => fileIn.click()}),
+      has ? h('button', {class: 'btn', text: 'Ta nytt bilde', onclick: () => fileIn.click()})
+          : h('button', {class: 'btn', style: 'background:none;border:0;color:var(--muted)', text: 'Hopp over – bli med uten bilde', onclick: finish}),
+      h('button', {class: 'btn', style: 'background:none;border:0;color:var(--muted);font-size:14px', text: '← Endre navn', onclick: () => { P.me.step = 1; saveMe(); renderJoin(); }})));
 }
 function renderPlayerShell(main) {
   const you = (P.view && P.view.you) || {name: P.me.name, score: 0};
