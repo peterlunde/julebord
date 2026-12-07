@@ -6,7 +6,11 @@ Quiz og tegn og gjett for vorspielet. Hele spillet ligger i `index.html`.
 - **Spillere:** skann QR-koden med mobilen. Ingen innlogging.
 - **Teste alene (valgfritt):** legg til `?local=1` bak adressen, så kan storskjerm og spillere kjøres i flere faner på samme maskin.
 
-Spørsmål, fasit, ordliste og lydopptak endres under Oppsett på storskjermen (flytt musa for å få fram knappene).
+## Flere quizer
+
+Forsiden viser alle quizene. «Rediger» åpner quiz-editoren, der du kan lage nye quizer fra bunnen, kopiere, slette, og laste ned eller opp en quiz som fil (med bilder og lyd). Hver quiz har egne spørsmål, ordliste, tegnetid og poeng. Alt lagres i nettleseren på maskinen du bruker.
+
+Under spillet kan du fortsatt gjøre raske endringer under Oppsett (flytt musa for å få fram knappene).
 
 ## Taster på storskjermen
 
