@@ -203,7 +203,7 @@ input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;bac
 .p-bottom{margin-top:auto;display:grid;gap:10px}
 .p-bottom .btn{font-size:19px;padding:17px}
 .p-timer .bar{height:4px;border-radius:2px}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--snow);color:var(--night);font-weight:750;padding:12px 20px;border-radius:10px;z-index:60;font-size:18px;white-space:nowrap}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--snow);color:var(--night);font-weight:750;padding:12px 20px;border-radius:10px;z-index:60;font-size:18px;max-width:min(90vw,760px);width:max-content;text-align:center;line-height:1.35}
 .join{flex:1;display:flex;flex-direction:column;gap:18px;padding-top:12vh}
 .join h2{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.08}
 .join p{color:var(--mist);font-size:17px;line-height:1.4}
@@ -402,6 +402,9 @@ textarea{font:inherit;color:inherit;background:var(--night);border:1px solid var
 input[type=range].untouched{opacity:.45}
 .bignum::-webkit-outer-spin-button,.bignum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .bignum{-moz-appearance:textfield}
+.owner-row{display:flex;gap:10px;align-items:center}
+.owner-row select{font:inherit;color:var(--snow);background:var(--night);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.owner-row .chip.warn{font-size:12px;background:#8a3a2e;color:#fff;border-radius:99px;padding:2px 8px}
 </style>
 </head>
 <body>
@@ -619,6 +622,7 @@ function qrSvg(text) {
   try { const q = qrcode(0, 'M'); q.addData(text); q.make(); const d = document.createElement('div'); d.innerHTML = q.createSvgTag({cellSize: 4, margin: 1, scalable: true}); return d.firstChild; } catch { return null; }
 }
 function toast(msg, ms = 1800) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = h('div', {class: 'toast', text: msg}); document.body.append(t); setTimeout(() => t.remove(), ms);
 }
 
@@ -1080,7 +1084,11 @@ function clearTimers() { clearTimeout(H.timer); H.hintTimers.forEach(clearTimeou
 function next() {
   audioCtx();
   const S = H.S;
-  if (S.phase === 'lobby') return hostQuestions().length ? goIntro('quiz') : afterQuiz();
+  if (S.phase === 'lobby') {
+    const miss = unmatchedOwners();
+    if (miss.length && !H.warnedOwners) { H.warnedOwners = true; toast(`${miss.length} ${miss.length === 1 ? 'navn' : 'navn'} i «Hvem sitt er dette?» passer ikke med noen spiller. Koble dem under Oppsett → Spillere, eller trykk mellomrom igjen for å starte likevel.`, 7000); return; }
+    return hostQuestions().length ? goIntro('quiz') : afterQuiz();
+  }
   if (S.phase === 'intro') { if (S.intro === 'quiz') { S.qsnaps = S.qsnaps || {}; S.rulesSeen = {}; return openQuestion(0); } return startDraw(); }
   if (S.phase === 'quiz') {
     const z = S.quiz, q = hostQuestions()[z.idx];
@@ -1328,11 +1336,20 @@ function proceedQuestion() {
   startQuestion();
 }
 function ownerPid(q) {
-  const o = norm(q.owner || ''); if (!o) return null;
+  const raw = String(q.owner || '').trim(); if (!raw) return null;
+  const map = H.S.ownerMap || {}, key = norm(raw);
+  if (map[key] && H.S.players[map[key]]) return map[key];
+  const first = s => norm(String(s).trim().split(/\s+/)[0]);
   const ps = Object.entries(H.S.players);
-  const hit = ps.find(([, p]) => norm(p.name) === o) || ps.find(([, p]) => norm(p.name).split(' ')[0] === o.split(' ')[0]);
+  const o1 = first(raw);
+  const hit = ps.find(([, p]) => norm(p.name) === key)
+    || ps.find(([, p]) => first(p.name) === o1)
+    || ps.find(([, p]) => { const n = first(p.name); return n.length >= 3 && o1.length >= 3 && (n.startsWith(o1) || o1.startsWith(n)); })
+    || ps.find(([, p]) => { const n = first(p.name); return n.length >= 4 && o1.length >= 4 && lev(n, o1) <= 1; });
   return hit ? hit[0] : null;
 }
+function ownerNames() { return [...new Set(hostQuestions().filter(q => q.type === 'whose' && q.owner).map(q => q.owner.trim()))]; }
+function unmatchedOwners() { return ownerNames().filter(n => !ownerPid({owner: n})); }
 function pickHotTarget() {
   const S = H.S; S.hotCount = S.hotCount || {};
   const ids = Object.keys(S.players).sort((a, b) => (S.hotCount[a] || 0) - (S.hotCount[b] || 0) || Math.random() - .5);
@@ -2011,7 +2028,7 @@ function qFields(q) {
     f.steal = h('input', {type: 'checkbox', checked: !!q.steal});
     f.bet = h('input', {type: 'checkbox', checked: !!q.bet});
     if (q.type === 'whose') {
-      f.owner = h('input', {value: q.owner || '', placeholder: 'Fornavnet slik personen skriver det ved innsjekk', list: 'pnames'});
+      f.owner = h('input', {value: q.owner || '', placeholder: 'Fornavn, for eksempel Kari', list: 'pnames'});
       f.quote = h('textarea', {rows: 3, placeholder: 'Lim inn teksten fra posten eller tweeten (valgfritt hvis du har bilde)'}); f.quote.value = q.quote || '';
       const prevImg = h('img', {alt: ''}), prev = h('div', {class: 'zprev' + (q.hasImg ? '' : ' empty')}, prevImg);
       if (q.hasImg) pics.url(q.id).then(u => { if (u) prevImg.src = u; });
@@ -2020,7 +2037,8 @@ function qFields(q) {
       rows.push(h('div', {class: 'zedit'}, prev, h('div', {style: 'display:grid;gap:8px;align-content:start'},
         h('div', {class: 'arow'}, h('button', {class: 'btn primary', text: 'Last opp bilde', onclick: () => file.click()}), rm, file),
         h('p', {class: 'mist', text: 'Et skjermbilde av en gammel post, en tweet eller et gammelt profilbilde. Du kan også bare lime inn teksten.'}),
-        h('label', null, 'Hvem er det sitt?', f.owner), h('label', null, 'Sekunder', f.time))));
+        h('label', null, 'Hvem er det sitt?', f.owner),
+        h('p', {class: 'mist', style: 'margin:0', text: 'Skriv fornavnet. Sjekker personen inn med et annet navn, kobler du det under Oppsett → Spillere når alle har sjekket inn.'}), h('label', null, 'Sekunder', f.time))));
       rows.push(h('label', null, 'Tekst', f.quote));
       rows.push(h('datalist', {id: 'pnames'}, (H.S ? players() : []).map(p => h('option', {value: p.name}))));
     } else if (q.type === 'who') {
@@ -2181,6 +2199,18 @@ function setPlayers(body) {
     h('button', {class: 'btn small', text: '+50', onclick: () => { H.S.players[p.pid].score += 50; saveHost(); pushView(p.pid); $('.modal').remove(); openSettings(); }}),
     h('button', {class: 'btn small danger', text: 'Fjern', onclick: () => { if (confirm('Fjerne ' + p.name + '?')) { delete H.S.players[p.pid]; saveHost(); send(p.pid, {t: 'view', v: {s: 'join'}}); $('.modal').remove(); openSettings(); } }}))));
   body.querySelectorAll('.qedit img').forEach(i => { i.style.width = i.style.height = '48px'; });
+  const names = ownerNames();
+  if (names.length) {
+    H.S.ownerMap = H.S.ownerMap || {};
+    body.append(h('div', {class: 'qedit'}, h('b', {text: 'Hvem sitt er dette?'}),
+      h('p', {class: 'mist', text: 'Koble navnene fra spørsmålene til riktig spiller, i tilfelle noen har sjekket inn med kallenavn eller tullenavn. De som allerede er koblet, er valgt automatisk.'}),
+      names.map(n => {
+        const cur = ownerPid({owner: n});
+        const sel = h('select', {onchange: e => { H.S.ownerMap[norm(n)] = e.target.value || undefined; if (!e.target.value) delete H.S.ownerMap[norm(n)]; saveHost(); $('.modal').remove(); openSettings(); }},
+          h('option', {value: '', text: 'Ikke koblet'}), ps.map(p => { const o = h('option', {value: p.pid, text: p.name}); if (p.pid === cur) o.selected = true; return o; }));
+        return h('div', {class: 'owner-row'}, h('span', {text: n}), h('span', {class: 'mist', text: '→'}), sel, cur ? null : h('span', {class: 'chip warn', text: 'Ikke koblet'}));
+      })));
+  }
   const hasBots = ps.some(p => p.bot);
   body.append(h('div', {class: 'qedit'}, h('b', {text: 'Demospillere'}),
     h('p', {class: 'mist', text: 'Legg til tre falske spillere som svarer og gjetter av seg selv, så du kan teste hele kvelden alene. Når de trykker «Jeg vet det», godkjenner du med Riktig eller Feil. Fjern dem før det starter på ordentlig.'}),
