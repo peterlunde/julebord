@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
 .landing{height:100%;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:8vw;max-width:900px}
 .landing h1{font-size:clamp(44px,8vw,96px);font-weight:800;letter-spacing:-.03em;line-height:.95}
 .landing p{font-size:20px;color:var(--mist);max-width:34ch;line-height:1.4}
-.landing .btn{align-self:flex-start;font-size:20px;padding:18px 30px}
+.landing .btn{font-size:20px;padding:18px 30px}
 
 /* ---------- HOST ---------- */
 .host{height:100%;position:relative;display:flex;flex-direction:column;padding:6vh 6vw 0}
@@ -262,7 +262,7 @@ input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;bac
 .zoom{height:62vh;border-radius:10px;overflow:hidden;background:var(--paper);display:flex;align-items:center;justify-content:center}
 .zoom img{max-width:100%;max-height:100%;display:block}
 @keyframes zoomout{from{transform:scale(10)}to{transform:scale(1)}}
-.zoom-side .answer-big{margin-bottom:3vh}
+.zoom-side .answer-big{margin-bottom:3vh;font-size:5.4vh;overflow-wrap:anywhere}
 .zoom-side .rt-list{grid-template-columns:1fr}
 .zedit{display:grid;grid-template-columns:320px 1fr;gap:14px}
 .zprev{position:relative;background:var(--night);border-radius:8px;min-height:160px;cursor:crosshair;overflow:hidden}
@@ -311,11 +311,24 @@ const DEFAULT_WORDS = [
   ['Snøball','Istapp'],
   ['Kjelke','Hjerte'],
 ];
+const DEMO_QUESTIONS = [
+  {id:'d1', type:'choice', text:'Hvor bor julenissen, ifølge finnene?', options:['Nordpolen','Finland','Grønland','Island'], correct:[1], time:20, note:'Finnene mener han bor på fjellet Korvatunturi i Lappland.'},
+  {id:'d2', type:'slider', text:'Hvor mange reinsdyr trekker sleden, uten Rudolf?', min:0, max:20, step:1, answer:8, unit:'', time:20, note:''},
+  {id:'d3', type:'choice', text:'Hva heter Norges høyeste fjell?', options:['Glittertind','Snøhetta','Galdhøpiggen','Store Skagastølstind'], correct:[2], time:20, note:''},
+  {id:'d4', type:'text', text:'Hvilken farge har nesen til Rudolf?', accept:['Rød','rødt'], time:25, note:''},
+  {id:'d5', type:'zoom', text:'Hva er dette?', accept:['Pepperkakemann','Pepperkake'], time:30, fx:.47, fy:.24, src:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNjAwIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iI2Y1ZjVmNyIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwMCAzMDApIj48cGF0aCBkPSJNMC0yMzBjNDggMCA4MCAzNCA4MCA3OCAwIDI2LTEyIDQ2LTI4IDYwbDk2IDIyYzM0IDggNDIgNTIgMTAgNjhsLTg2IDIwIDUyIDEzMGMxNCAzNC0yOCA1OC01NCAzNEwwIDkybC03MCA5MGMtMjYgMjQtNjggMC01NC0zNGw1Mi0xMzAtODYtMjBjLTMyLTE2LTI0LTYwIDEwLTY4bDk2LTIyYy0xNi0xNC0yOC0zNC0yOC02MCAwLTQ0IDMyLTc4IDgwLTc4eiIgZmlsbD0iI2I4NjkyZSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0tMTE4LTYycTEwIDEyIDAgMjRNMTE4LTYycS0xMCAxMiAwIDI0TS01OCAxNTBxMTIgMTAgMjQgME01OCAxNTBxLTEyIDEwLTI0IDAiLz48cGF0aCBkPSJNLTI2LTEyMHEyNiAyMiA1MiAwIi8+PC9nPjxjaXJjbGUgY3g9Ii0yNiIgY3k9Ii0xNjAiIHI9IjEwIiBmaWxsPSIjMmIxYzEyIi8+PGNpcmNsZSBjeD0iMjYiIGN5PSItMTYwIiByPSIxMCIgZmlsbD0iIzJiMWMxMiIvPjxjaXJjbGUgY3g9IjAiIGN5PSItMzAiIHI9IjEyIiBmaWxsPSIjZDIzYzJjIi8+PGNpcmNsZSBjeD0iMCIgY3k9IjEyIiByPSIxMiIgZmlsbD0iIzJmOGY0ZSIvPjxjaXJjbGUgY3g9IjAiIGN5PSI1NCIgcj0iMTIiIGZpbGw9IiNkMjNjMmMiLz48L2c+PC9zdmc+', note:''},
+  {id:'d6', type:'slider', text:'Hvor mange meter høyt er Galdhøpiggen?', min:2000, max:2700, step:1, answer:2469, unit:' m', time:25, note:''},
+];
+const DEMO_WORDS = [
+  ['Sol','Bil'], ['Hus','Fisk'], ['Katt','Båt'], ['Tre','Sko'], ['Sykkel','Kake'], ['Paraply','Hund'], ['Bok','Fly'], ['Kopp','Måne'],
+];
 const DRAW_TIME = 75, CHOOSE_TIME = 15, HINT1 = 40, HINT2 = 60, WRONG = 50, RETRY_MS = 4000, DRAWER_PTS = 100;
 
 /* ---------------- helpers ---------------- */
 const params = new URLSearchParams(location.search);
 const LOCAL = params.has('local');
+const DEMO = params.has('demo');
+const K = name => (DEMO ? 'kmjb-demo-' : 'kmjb-') + name;
 const JOIN = (params.get('join') || '').toUpperCase().replace(/[^A-Z]/g, '');
 const app = document.getElementById('app');
 const $ = (s, r = document) => r.querySelector(s);
@@ -484,7 +497,7 @@ const pics = {
 function zoomView(q, z) {
   const img = h('img', {alt: ''});
   const box = h('div', {class: 'zoom'}, img);
-  pics.url(q.id).then(u => { if (u) img.src = u; else box.replaceChildren(h('p', {class: 'lead', style: 'padding:4vh', text: 'Ingen bilde lastet opp for dette spørsmålet. Legg det inn under Oppsett.'})); });
+  pics.url(q.id).then(u => u || q.src).then(u => { if (u) img.src = u; else box.replaceChildren(h('p', {class: 'lead', style: 'padding:4vh', text: 'Ingen bilde lastet opp for dette spørsmålet. Legg det inn under Oppsett.'})); });
   img.style.transformOrigin = `${(q.fx ?? .5) * 100}% ${(q.fy ?? .5) * 100}%`;
   if (z) {
     const el = Math.max(0, (z.pausedAt || Date.now()) - z.started) / 1000;
@@ -555,16 +568,16 @@ const H = {
   S: null, T: null, Q: [], W: [], timer: null, hintTimers: [], strokes: [], canvas: null, status: '', lastSeen: {}, settingsTab: 'q',
 };
 function hostQuestions() { return H.Q.filter(q => !q.off); }
-function saveHost() { store.set('kmjb-host', H.S); }
+function saveHost() { store.set(K('host'), H.S); }
 function players() { return Object.entries(H.S.players).map(([pid, p]) => ({pid, ...p})).sort((a, b) => a.joined - b.joined); }
 function online(pid) { return (Date.now() - (H.lastSeen[pid] || 0)) < 15000; }
 function pname(pid) { return (H.S.players[pid] || {}).name || '?'; }
 function pav(pid) { return (H.S.players[pid] || {}).avatar || ''; }
 
 function startHost() {
-  H.Q = store.get('kmjb-questions', null) || clone(DEFAULT_QUESTIONS);
-  H.W = store.get('kmjb-words', null) || clone(DEFAULT_WORDS);
-  let S = store.get('kmjb-host', null);
+  H.Q = store.get(K('questions'), null) || clone(DEMO ? DEMO_QUESTIONS : DEFAULT_QUESTIONS);
+  H.W = store.get(K('words'), null) || clone(DEMO ? DEMO_WORDS : DEFAULT_WORDS);
+  let S = store.get(K('host'), null);
   if (!S || !S.code || !!S.local !== LOCAL) S = {code: newCode(), local: LOCAL, players: {}, phase: 'lobby', quiz: null, draw: null, after: null, final: null};
   H.S = S; saveHost();
   const hd = {
@@ -588,7 +601,7 @@ function startHost() {
   renderHost();
 }
 function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
-function joinUrl() { return location.origin + location.pathname + '?join=' + H.S.code + (LOCAL ? '&local=1' : ''); }
+function joinUrl() { return location.origin + location.pathname + '?join=' + H.S.code + (LOCAL ? '&local=1' : '') + (DEMO ? '&demo=1' : ''); }
 
 /* ---- messaging ---- */
 function send(pid, data) { H.T && H.T.send(pid, data); }
@@ -1048,7 +1061,7 @@ function renderHost() {
   if (S.phase === 'draw' && (S.draw.stage === 'drawing' || S.draw.stage === 'reveal')) { renderDrawHead(); renderFeed(); fitHostCanvas(); }
   if (S.phase === 'quiz' && S.quiz.stage === 'question') renderAnsweredRow();
 }
-function hostStatusText() { return (LOCAL ? 'Testmodus. ' : '') + (H.status || 'Kobler til …') + ' Mellomrom går videre.'; }
+function hostStatusText() { return (DEMO ? 'Testspill med testspørsmål. ' : '') + (LOCAL ? 'Testmodus. ' : '') + (H.status || 'Kobler til …') + ' Mellomrom går videre.'; }
 function renderCtrlStatus() { const el = $('#hstatus'); if (el) el.textContent = hostStatusText(); }
 function nextButtonLabel() {
   const S = H.S;
@@ -1144,7 +1157,7 @@ function stQuiz(st) {
     if (q.type === 'slider') add(st, h('p', {class: 'hintline', text: `Svar med slideren på mobilen, fra ${fmtNum(q.min, q.unit)} til ${fmtNum(q.max, q.unit)}.`}));
     if (SPOKEN(q.type)) {
       if (q.type === 'zoom') {
-        add(st, h('div', {class: 'zoom-row'}, zoomView(q, z), h('div', {class: 'zoom-side'}, micPanel(z, `Kjenner du igjen produktet? Trykk «Jeg vet det» og si det høyt. Jo tidligere, jo flere poeng. Feil svar gir −${WRONG}.`))));
+        add(st, h('div', {class: 'zoom-row'}, zoomView(q, z), h('div', {class: 'zoom-side'}, micPanel(z, `Vet du hva det er? Trykk «Jeg vet det» og si det høyt. Jo tidligere, jo flere poeng. Feil svar gir −${WRONG}.`))));
         add(st, ...foot(count, remOf(z), z.dur, !!z.pausedAt));
         return;
       }
@@ -1319,8 +1332,8 @@ function setQuestions(body) {
       f.acc = h('input', {value: (q.accept || []).join(', '), placeholder: 'Produktnavnet'});
       const prevImg = h('img', {alt: ''}), mark = h('i', {class: 'focus'}), prev = h('div', {class: 'zprev'}, prevImg, mark);
       const place = () => { mark.style.left = (q.fx ?? .5) * 100 + '%'; mark.style.top = (q.fy ?? .5) * 100 + '%'; };
-      pics.url(q.id).then(u => { if (u) prevImg.src = u; else prev.classList.add('empty'); }); place();
-      prev.addEventListener('click', e => { const r = prevImg.getBoundingClientRect(); if (!r.width) return; q.fx = +((e.clientX - r.left) / r.width).toFixed(3); q.fy = +((e.clientY - r.top) / r.height).toFixed(3); f.q.fx = q.fx; f.q.fy = q.fy; place(); store.set('kmjb-questions', H.Q); });
+      pics.url(q.id).then(u => u || q.src).then(u => { if (u) prevImg.src = u; else prev.classList.add('empty'); }); place();
+      prev.addEventListener('click', e => { const r = prevImg.getBoundingClientRect(); if (!r.width) return; q.fx = +((e.clientX - r.left) / r.width).toFixed(3); q.fy = +((e.clientY - r.top) / r.height).toFixed(3); f.q.fx = q.fx; f.q.fy = q.fy; place(); store.set(K('questions'), H.Q); });
       const file = h('input', {type: 'file', accept: 'image/*', class: 'hidden', onchange: async e => { const fl = e.target.files[0]; if (!fl) return; await pics.save(q.id, fl); const u = await pics.url(q.id); prevImg.src = u; prev.classList.remove('empty'); }});
       rows.push(h('div', {class: 'zedit'}, prev, h('div', {style: 'display:grid;gap:8px;align-content:start'},
         h('div', {class: 'arow'}, h('button', {class: 'btn primary', text: 'Last opp bilde', onclick: () => file.click()}), file),
@@ -1330,7 +1343,7 @@ function setQuestions(body) {
       f.acc = h('input', {value: (q.accept || []).join(', '), placeholder: 'Fasit'});
       rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 3'}, 'Fasit (flere godkjente svar med komma mellom). Du godkjenner selv når noen svarer høyt.', f.acc), h('label', null, 'Sekunder', f.time)));
     }
-    const act = fn => () => { collect(); fn(); store.set('kmjb-questions', H.Q); $('.modal').remove(); openSettings(); };
+    const act = fn => () => { collect(); fn(); store.set(K('questions'), H.Q); $('.modal').remove(); openSettings(); };
     body.append(h('div', {class: 'qedit'},
       h('div', {class: 'head'}, h('span', {text: i + 1 + '.'}), h('span', {class: 'tag', text: Q_TYPES[q.type]}),
         h('label', null, f.on, 'Med i quizen'),
@@ -1357,13 +1370,13 @@ function setQuestions(body) {
   }
   body.append(h('div', {class: 'qedit'}, h('b', {text: 'Legg til spørsmål'}),
     h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap'}, Object.entries(Q_TYPES).map(([t, label]) => h('button', {class: 'btn', text: label, onclick: () => {
-      collect(); H.Q.push(newQuestion(t)); store.set('kmjb-questions', H.Q); $('.modal').remove(); openSettings();
+      collect(); H.Q.push(newQuestion(t)); store.set(K('questions'), H.Q); $('.modal').remove(); openSettings();
       const bd = $('.modal .body'); if (bd) { bd.scrollTop = bd.scrollHeight; const inputs = bd.querySelectorAll('.qedit input:not([type=checkbox])'); const last = [...bd.querySelectorAll('.qedit')].slice(-2)[0]; last && last.querySelector('input:not([type=checkbox])')?.focus(); }
     }}))),
     h('p', {class: 'mist', text: 'Baklengs-lyd spiller du inn under fanen «Lyd (baklengs)».'})));
   body.append(h('div', {style: 'display:flex;gap:10px;position:sticky;bottom:-18px;background:var(--night);padding:12px 0'},
-    h('button', {class: 'btn primary', text: 'Lagre', onclick: () => { collect(); store.set('kmjb-questions', H.Q); toast('Spørsmålene er lagret'); }}),
-    h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm('Tilbakestille alle spørsmål til de 12 opprinnelige?')) { H.Q = clone(DEFAULT_QUESTIONS); store.del('kmjb-questions'); $('.modal').remove(); openSettings(); } }})));
+    h('button', {class: 'btn primary', text: 'Lagre', onclick: () => { collect(); store.set(K('questions'), H.Q); toast('Spørsmålene er lagret'); }}),
+    h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm(DEMO ? 'Tilbakestille til testspørsmålene?' : 'Tilbakestille alle spørsmål til de 12 opprinnelige?')) { H.Q = clone(DEMO ? DEMO_QUESTIONS : DEFAULT_QUESTIONS); store.del(K('questions')); $('.modal').remove(); openSettings(); } }})));
 }
 function setAudio(body) {
   body.append(h('p', {class: 'mist', text: 'Skriv fasit, og spill inn produktnavnet med mikrofonen på denne maskinen eller last opp en lydfil. Appen spiller det baklengs under spørsmålet, og forlengs når fasiten vises.'}));
@@ -1372,7 +1385,7 @@ function setAudio(body) {
     const st = h('span', {class: 'mist', text: 'Sjekker …'});
     idb.get(q.id).then(b => { st.textContent = b ? 'Lyd lagret' : 'Ingen lyd ennå'; });
     const fasit = h('input', {value: (q.accept || []).join(', '), placeholder: 'Produktnavnet, f.eks. Embla', oninput: e => {
-      q.accept = e.target.value.split(',').map(x => x.trim()).filter(Boolean); store.set('kmjb-questions', H.Q);
+      q.accept = e.target.value.split(',').map(x => x.trim()).filter(Boolean); store.set(K('questions'), H.Q);
     }});
     let rec = null, chunks = [];
     const recBtn = h('button', {class: 'btn primary', text: 'Spill inn', onclick: async () => {
@@ -1395,7 +1408,7 @@ function setAudio(body) {
         h('button', {class: 'btn', text: 'Spill sakte', onclick: () => clips.play(q.id, 'slow')}),
         h('button', {class: 'btn danger', text: 'Slett lyd', onclick: async () => { await idb.del(q.id); clips.forget(q.id); st.textContent = 'Ingen lyd ennå'; }}), st)));
   });
-  body.append(h('div', null, h('button', {class: 'btn', text: 'Legg til baklengs-spørsmål', onclick: () => { H.Q.push(newQuestion('audio')); store.set('kmjb-questions', H.Q); $('.modal').remove(); openSettings(); const bd = $('.modal .body'); if (bd) { bd.scrollTop = bd.scrollHeight; [...bd.querySelectorAll('.qedit input')].slice(-2)[0]?.focus(); } }})));
+  body.append(h('div', null, h('button', {class: 'btn', text: 'Legg til baklengs-spørsmål', onclick: () => { H.Q.push(newQuestion('audio')); store.set(K('questions'), H.Q); $('.modal').remove(); openSettings(); const bd = $('.modal .body'); if (bd) { bd.scrollTop = bd.scrollHeight; [...bd.querySelectorAll('.qedit input')].slice(-2)[0]?.focus(); } }})));
 }
 function setWords(body) {
   const ta = h('textarea', {rows: 12, value: H.W.map(p => p.join(' / ')).join('\n')});
@@ -1403,9 +1416,9 @@ function setWords(body) {
     h('div', {style: 'display:flex;gap:10px'},
       h('button', {class: 'btn primary', text: 'Lagre', onclick: () => {
         const W = ta.value.split('\n').map(l => l.split('/').map(s => s.trim()).filter(Boolean)).filter(p => p.length).map(p => p.length === 1 ? [p[0], p[0]] : p.slice(0, 2));
-        if (!W.length) return toast('Lista er tom'); H.W = W; store.set('kmjb-words', W); toast('Ordlista er lagret');
+        if (!W.length) return toast('Lista er tom'); H.W = W; store.set(K('words'), W); toast('Ordlista er lagret');
       }}),
-      h('button', {class: 'btn danger', text: 'Tilbakestill', onclick: () => { H.W = clone(DEFAULT_WORDS); store.del('kmjb-words'); ta.value = H.W.map(p => p.join(' / ')).join('\n'); }})));
+      h('button', {class: 'btn danger', text: 'Tilbakestill', onclick: () => { H.W = clone(DEMO ? DEMO_WORDS : DEFAULT_WORDS); store.del(K('words')); ta.value = H.W.map(p => p.join(' / ')).join('\n'); }})));
 }
 function setPlayers(body) {
   const ps = players();
@@ -1421,7 +1434,7 @@ function setPlayers(body) {
       hasBots ? h('button', {class: 'btn danger', text: 'Fjern demospillere', onclick: () => { removeBots(); $('.modal').remove(); openSettings(); }}) : null)));
   body.append(h('div', {style: 'display:flex;gap:10px;flex-wrap:wrap'},
     h('button', {class: 'btn', text: 'Nullstill alle poeng', onclick: () => { if (confirm('Sette alle poeng til 0?')) { Object.values(H.S.players).forEach(p => p.score = 0); saveHost(); pushViews(); toast('Poengene er nullstilt'); } }}),
-    h('button', {class: 'btn danger', text: 'Start helt på nytt (ny kode)', onclick: () => { if (confirm('Slette alle spillere og starte med ny kode?')) { store.del('kmjb-host'); location.reload(); } }})));
+    h('button', {class: 'btn danger', text: 'Start helt på nytt (ny kode)', onclick: () => { if (confirm('Slette alle spillere og starte med ny kode?')) { store.del(K('host')); location.reload(); } }})));
 }
 function setJump(body, modal) {
   const go = fn => () => { modal.remove(); fn(); };
@@ -1440,10 +1453,10 @@ function setJump(body, modal) {
 const P = {code: '', me: null, T: null, view: null, key: null, connected: false, pad: null, log: []};
 function startPlayer(code) {
   P.code = code;
-  const saved = meStore.get('kmjb-me-' + code, null);
+  const saved = meStore.get(K('me-') + code, null);
   P.me = saved || {pid: rid(), name: '', photo: ''};
   P.me.avatar = P.me.photo || initialsAvatar(P.me.name);
-  if (!saved) meStore.set('kmjb-me-' + code, P.me);
+  if (!saved) meStore.set(K('me-') + code, P.me);
   const hd = {
     onOpen: () => { P.connected = true; P.T.send({t: 'hello', pid: P.me.pid}); if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); updateDot(); },
     onMessage: m => playerMsg(m),
@@ -1470,7 +1483,7 @@ function playerMsg(m) {
     P.key = v.key; renderPlayer(v);
   }
 }
-function saveMe() { meStore.set('kmjb-me-' + P.code, P.me); }
+function saveMe() { meStore.set(K('me-') + P.code, P.me); }
 const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>';
 function renderJoin() {
   P.key = null;
@@ -1650,7 +1663,10 @@ function renderLanding() {
   app.replaceChildren(h('div', {class: 'landing'},
     h('h1', {text: 'Julebord'}),
     h('p', {text: 'Åpne denne siden på maskinen som er koblet til storskjermen. Alle andre blir med ved å skanne QR-koden som kommer opp.'}),
-    h('button', {class: 'btn primary', text: 'Start storskjerm', onclick: () => { location.search = LOCAL ? '?host=1&local=1' : '?host=1'; }})));
+    h('div', {style: 'display:flex;gap:12px;flex-wrap:wrap'},
+      h('button', {class: 'btn primary', text: 'Start storskjerm', onclick: () => { location.search = '?host=1' + (LOCAL ? '&local=1' : ''); }}),
+      h('button', {class: 'btn', text: 'Start testspill', onclick: () => { location.search = '?host=1&demo=1' + (LOCAL ? '&local=1' : ''); }})),
+    h('p', {style: 'font-size:16px', text: 'Testspillet har egne spørsmål, så du kan prøve med kollegaer uten å avsløre det ekte. Poeng og innstillinger holdes helt adskilt.'})));
 }
 
 /* ---------------- boot ---------------- */
