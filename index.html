@@ -17,7 +17,8 @@
   --font:"Schibsted Grotesk Variable","Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--night);color:var(--snow);font-family:var(--font);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+html,body{height:100%;background:var(--night);color:var(--snow);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.secs,.sc,.srow,.brow,.fr,.bigval,.p-top .sc,.pts,.lobby .code{font-variant-numeric:tabular-nums}
 body{overflow:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 input,textarea,select{font:inherit;color:var(--snow);background:var(--night2);border:2px solid var(--line);border-radius:10px;padding:.75em .9em;outline:none;width:100%}
@@ -167,6 +168,9 @@ button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
 .qedit .head label{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto}
 .qedit .head input{width:auto}
 .qedit .head .btn{padding:.35em .7em}
+.qedit .btn{background:var(--night)}
+.qedit .btn.primary{background:var(--russet)}
+.arow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn[disabled]{opacity:.3;pointer-events:none}
 
 /* ---------- PLAYER ---------- */
@@ -1225,29 +1229,36 @@ function setQuestions(body) {
     h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm('Tilbakestille alle spørsmål til de 12 opprinnelige?')) { H.Q = clone(DEFAULT_QUESTIONS); store.del('kmjb-questions'); $('.modal').remove(); openSettings(); } }})));
 }
 function setAudio(body) {
-  body.append(h('p', {class: 'mist', text: 'Spill inn produktnavnet med mikrofonen på denne maskinen, eller last opp en lydfil. Appen spiller det av baklengs under spørsmålet, og forlengs når fasiten vises.'}));
-  H.Q.filter(q => q.type === 'audio').forEach(q => {
+  body.append(h('p', {class: 'mist', text: 'Skriv fasit, og spill inn produktnavnet med mikrofonen på denne maskinen eller last opp en lydfil. Appen spiller det baklengs under spørsmålet, og forlengs når fasiten vises.'}));
+  H.Q.forEach((q, qi) => {
+    if (q.type !== 'audio') return;
     const st = h('span', {class: 'mist', text: 'Sjekker …'});
     idb.get(q.id).then(b => { st.textContent = b ? 'Lyd lagret' : 'Ingen lyd ennå'; });
+    const fasit = h('input', {value: (q.accept || []).join(', '), placeholder: 'Produktnavnet, f.eks. Embla', oninput: e => {
+      q.accept = e.target.value.split(',').map(x => x.trim()).filter(Boolean); store.set('kmjb-questions', H.Q);
+    }});
     let rec = null, chunks = [];
-    const recBtn = h('button', {class: 'btn', text: 'Spill inn', onclick: async () => {
+    const recBtn = h('button', {class: 'btn primary', text: 'Spill inn', onclick: async () => {
       if (rec) { rec.stop(); return; }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({audio: true});
         rec = new MediaRecorder(stream); chunks = [];
         rec.ondataavailable = e => chunks.push(e.data);
-        rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); await idb.put(q.id, new Blob(chunks, {type: rec.mimeType})); clips.forget(q.id); rec = null; recBtn.textContent = 'Spill inn'; st.textContent = 'Lyd lagret'; };
-        rec.start(); recBtn.textContent = 'Stopp opptak'; st.textContent = 'Tar opp … si navnet tydelig';
+        rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); await idb.put(q.id, new Blob(chunks, {type: rec.mimeType})); clips.forget(q.id); rec = null; recBtn.textContent = 'Spill inn på nytt'; st.textContent = 'Lyd lagret'; };
+        rec.start(); recBtn.textContent = 'Stopp opptak'; st.textContent = 'Tar opp. Si navnet tydelig.';
       } catch (e) { toast('Fikk ikke tilgang til mikrofonen'); }
     }});
-    const file = h('input', {type: 'file', accept: 'audio/*', style: 'width:auto', onchange: async e => { const f = e.target.files[0]; if (!f) return; await idb.put(q.id, f); clips.forget(q.id); st.textContent = 'Lyd lagret'; }});
-    body.append(h('div', {class: 'qedit'}, h('div', {class: 'head'}, h('span', {text: q.text}), h('span', {class: 'tag', text: 'Fasit: ' + (q.accept || [])[0]})),
-      h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center'}, recBtn, file,
-        h('button', {class: 'btn small', text: 'Spill forlengs', onclick: () => clips.play(q.id, 'fwd')}),
-        h('button', {class: 'btn small', text: 'Spill baklengs', onclick: () => clips.play(q.id, 'rev')}),
-        h('button', {class: 'btn small', text: 'Spill sakte', onclick: () => clips.play(q.id, 'slow')}),
-        h('button', {class: 'btn small danger', text: 'Slett', onclick: async () => { await idb.del(q.id); clips.forget(q.id); st.textContent = 'Ingen lyd ennå'; }}), st)));
+    const file = h('input', {type: 'file', accept: 'audio/*', class: 'hidden', onchange: async e => { const f = e.target.files[0]; if (!f) return; await idb.put(q.id, f); clips.forget(q.id); st.textContent = 'Lyd lagret'; }});
+    body.append(h('div', {class: 'qedit'},
+      h('div', {class: 'head'}, h('span', {text: `Spørsmål ${qi + 1}`}), h('span', {class: 'tag', text: q.off ? 'Ikke med i quizen' : ''})),
+      h('label', null, 'Fasit (flere godkjente svar med komma mellom)', fasit),
+      h('div', {class: 'arow'}, recBtn, h('button', {class: 'btn', text: 'Last opp lydfil', onclick: () => file.click()}), file,
+        h('button', {class: 'btn', text: 'Spill forlengs', onclick: () => clips.play(q.id, 'fwd')}),
+        h('button', {class: 'btn', text: 'Spill baklengs', onclick: () => clips.play(q.id, 'rev')}),
+        h('button', {class: 'btn', text: 'Spill sakte', onclick: () => clips.play(q.id, 'slow')}),
+        h('button', {class: 'btn danger', text: 'Slett lyd', onclick: async () => { await idb.del(q.id); clips.forget(q.id); st.textContent = 'Ingen lyd ennå'; }}), st)));
   });
+  body.append(h('div', null, h('button', {class: 'btn', text: 'Legg til baklengs-spørsmål', onclick: () => { H.Q.push(newQuestion('audio')); store.set('kmjb-questions', H.Q); $('.modal').remove(); openSettings(); const bd = $('.modal .body'); if (bd) { bd.scrollTop = bd.scrollHeight; [...bd.querySelectorAll('.qedit input')].slice(-2)[0]?.focus(); } }})));
 }
 function setWords(body) {
   const ta = h('textarea', {rows: 12, value: H.W.map(p => p.join(' / ')).join('\n')});
