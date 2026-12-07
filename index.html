@@ -426,11 +426,11 @@ const DEFAULT_QUESTIONS = [
   {id:'n1', type:'who', text:'Hvem av oss kunne solgt en sovepose til en isbjørn?', time:20, note:''},
   {id:'n2', type:'hot', text:'Hva er drømmeturen til {navn}?', options:['Topptur i Lofoten','Strandferie i Thailand','Storby i Japan','Sofaen hjemme'], time:20, note:''},
   {id:'n3', type:'time', text:'Trykk når du tror det har gått 20 sekunder', target:20, time:35, note:''},
-  {id:'n4', type:'bluff', text:'Hvem var Balder i norrøn mytologi?', answer:'Sønnen til Odin og Frigg', time:60, steal:true, note:'Mange av produktene våre har navn fra norrøn mytologi.'},
+  {id:'n4', type:'bluff', text:'I norrøn mytologi kjørte Tor rundt i en vogn trukket av to ___', answer:'Geitebukker', time:50, steal:true, note:'Mange av produktene våre har navn fra norrøn mytologi.'},
   {id:'n5', type:'who', text:'Hvem av oss bruker lengst tid foran speilet før jobb?', time:20, note:''},
   {id:'n6', type:'hot', text:'Hvilken superkraft ville {navn} valgt?', options:['Fly','Bli usynlig','Lese tanker','Aldri fryse'], time:20, steal:true, note:''},
   {id:'n7', type:'audio', text:'Baklengs: hvilket produkt er dette?', accept:[], time:45, note:''},
-  {id:'n8', type:'bluff', text:'Hva er Ratatosk?', answer:'Et ekorn som løper opp og ned i verdenstreet Yggdrasil', time:60, note:''},
+  {id:'n8', type:'bluff', text:'Om vinteren skifter reinsdyrets øyne farge fra gull til ___', answer:'Blått', time:50, note:'Det hjelper dem å se i mørketiden.'},
   {id:'n9', type:'who', text:'Hvem av oss blir først ut på dansegulvet i kveld?', time:20, note:''},
   {id:'n10', type:'time', text:'Trykk når du tror det har gått 45 sekunder', target:45, time:60, bet:true, note:''},
   {id:'n11', type:'hot', text:'Hva ville {navn} gjort med en million kroner?', options:['Spart alt','Reist jorden rundt','Kjøpt hytte på fjellet','Brukt alt i butikken'], time:20, bet:true, note:''},
@@ -762,7 +762,9 @@ function online(pid) { return (Date.now() - (H.lastSeen[pid] || 0)) < 15000; }
 function pname(pid) { return (H.S.players[pid] || {}).name || '?'; }
 function pav(pid) { return (H.S.players[pid] || {}).avatar || ''; }
 
-const QVER = 4;
+const QVER = 5;
+const CONTENT_V5 = {n4: {old: 'Hvem var Balder i norrøn mytologi?', q: {text: 'I norrøn mytologi kjørte Tor rundt i en vogn trukket av to ___', answer: 'Geitebukker', time: 50}},
+  n8: {old: 'Hva er Ratatosk?', q: {text: 'Om vinteren skifter reinsdyrets øyne farge fra gull til ___', answer: 'Blått', time: 50, note: 'Det hjelper dem å se i mørketiden.'}}};
 const TESTED_V3 = ['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','q11','q12'];
 function loadQuestions() {
   const defs = defaultQuestions(), saved = store.get(K('questions'), null);
@@ -771,7 +773,7 @@ function loadQuestions() {
   if (ver >= QVER) return saved;
   if (!defs.length || ver >= 3) {
     // Nyere lagret liste: behold rekkefølge og valg, legg bare til nye standardelementer, og gjør om gammel ordliste til en tegnebolk.
-    const out = saved.slice();
+    const out = saved.map(q => QUIZ === 'main' && ver < 5 && CONTENT_V5[q.id] && q.text === CONTENT_V5[q.id].old ? {...q, ...CONTENT_V5[q.id].q} : q);
     defs.forEach(d => { if (!out.some(q => q.id === d.id)) out.push(d); });
     if (!out.some(q => q.type === 'draw') && cfg().draw !== false) {
       const W = store.get(K('words'), null); const words = W ? [...new Set(W.flat())] : defaultWords().flat();
@@ -1928,7 +1930,7 @@ function stQuizExtra(st, z, q, count) {
   }
   if (q.type === 'bluff') {
     if (isQ) {
-      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Skriv et troverdig, falskt svar på mobilen. Du får 50 poeng for hver som går på det.'}), h('div', {class: 'answered', id: 'answered'}));
+      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Skriv et kort, troverdig svar på mobilen. Du får 50 poeng for hver som går på det.'}), h('div', {class: 'answered', id: 'answered'}));
       add(st, ...foot(count, z.started + z.dur - now, z.dur));
     } else {
       const votersOf = id => Object.keys(z.votes).filter(x => z.votes[x].v === id);
@@ -2106,8 +2108,8 @@ function qFields(q) {
       f.target = h('input', {type: 'number', value: q.target || 15, min: 3, max: 60});
       rows.push(h('div', {class: 'r'}, h('label', null, 'Målet i sekunder', f.target), h('p', {class: 'mist', style: 'grid-column:span 3;margin:0', text: 'Ingen klokke vises. Treffer du innenfor ett sekund får du over 100 poeng.'})));
     } else if (q.type === 'bluff') {
-      f.ans = h('input', {value: q.answer || '', placeholder: 'Det riktige svaret'});
-      rows.push(h('p', {class: 'mist', text: 'Alle skriver et falskt svar. Så stemmer alle på hva de tror er riktig blant bløffene og fasiten. 100 for å finne fasiten, 50 per person du lurer.'}));
+      f.ans = h('input', {value: q.answer || '', placeholder: 'Ett til tre ord, for eksempel Geitebukker'});
+      rows.push(h('p', {class: 'mist', text: 'Fungerer best som en setning med et hull (skriv ___) og en kort fasit på ett til tre ord. Da ligner alle svarene på hverandre. Velg et sant faktum som høres rart ut, og som nesten ingen vet.'}));
       rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 3'}, 'Fasit', f.ans), h('label', null, 'Sekunder å skrive', f.time)));
     } else if (q.type === 'choice') {
       const o4 = q.options.concat(['', '', '', '']).slice(0, 4);
@@ -2508,10 +2510,10 @@ function renderPlayerQuestion(v) {
       h('div', {class: 'nudges'}, nudge(-big), nudge(-v.step), nudge(v.step), nudge(big)), hint,
       h('div', {class: 'p-bottom'}, lock));
   } else {
-    const inp = h('input', {placeholder: v.type === 'bluff' ? 'Et troverdig, falskt svar' : 'Svaret ditt', maxlength: 80, autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', style: 'font-size:20px'});
+    const inp = h('input', {placeholder: v.type === 'bluff' ? (/_{2,}/.test(v.text) ? 'Det som står på streken' : 'Et troverdig, falskt svar') : 'Svaret ditt', maxlength: v.type === 'bluff' ? 40 : 80, autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', style: 'font-size:20px'});
     const submit = () => { if (inp.value.trim()) sendAns(inp.value.trim()); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-    body = h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'}, v.type === 'bluff' ? h('p', {class: 'mist', text: 'Skriv noe som kan lure de andre. Du får 50 poeng per person som går på det. Vet du svaret, skriv det, så får du 100.'}) : null, v.type === 'audio' ? h('p', {class: 'mist', text: 'Lytt til lyden fra storskjermen.'}) : null, inp,
+    body = h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'}, v.type === 'bluff' ? h('p', {class: 'mist', text: 'Skriv noe kort som kan lure de andre. Du får 50 poeng per person som går på det. Vet du svaret, skriv det, så får du 100.'}) : null, v.type === 'audio' ? h('p', {class: 'mist', text: 'Lytt til lyden fra storskjermen.'}) : null, inp,
       h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: v.type === 'bluff' ? 'Send bløff' : 'Send svar', onclick: submit})));
     setTimeout(() => inp.focus(), 100);
   }
