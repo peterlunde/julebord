@@ -553,7 +553,9 @@ function viewFor(pid) {
       return v;
     }
     const pts = (z.points || {})[pid];
-    return {...base, s: 'res', key: 'qr' + z.idx, ok: pts > 0, pts: pts || 0, answered: !!z.answers[pid], fasit: fasitText(q)};
+    const a = z.answers[pid], res = {...base, s: 'res', key: 'qr' + z.idx, ok: pts > 0, pts: pts || 0, answered: !!a, fasit: fasitText(q), type: q.type};
+    if (q.type === 'slider' && a) { res.diff = +Math.abs(a.v - q.answer).toFixed(2); res.unit = q.unit; res.my = a.v; }
+    return res;
   }
   if (S.phase === 'draw') {
     const d = S.draw, drawer = d.order[d.round];
@@ -1106,6 +1108,10 @@ function renderPlayer(v) {
   if (s === 'wait') return renderPlayerShell(msg(v.title, v.sub));
   if (s === 'res') {
     if (!v.answered) return renderPlayerShell(msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit));
+    if (v.type === 'slider') {
+      if (v.diff === 0) return renderPlayerShell(msg('Helt riktig', 'Svar: ' + v.fasit, '+' + v.pts));
+      return renderPlayerShell(msg(`Du var ${fmtNum(v.diff, v.unit)} unna`, `Du svarte ${fmtNum(v.my, v.unit)}. Riktig svar: ${v.fasit}.`, v.pts ? '+' + v.pts : null));
+    }
     return renderPlayerShell(v.ok ? msg('Riktig', 'Svar: ' + v.fasit, '+' + v.pts) : msg('Feil', 'Riktig svar: ' + v.fasit));
   }
   if (s === 'q') return renderPlayerQuestion(v);
