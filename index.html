@@ -1221,15 +1221,11 @@ function renderPad(v) {
    LANDING
    ===================================================================== */
 function renderLanding() {
-  const code = h('input', {placeholder: 'Kode (4 bokstaver)', maxlength: 4, style: 'text-align:center;font-size:24px;letter-spacing:.3em;text-transform:uppercase;max-width:240px'});
   app.replaceChildren(h('div', {class: 'landing'},
     h('div', {class: 'brand', text: 'Klättermusen · Julebord'}),
-    h('h1', {text: 'Quiz og tegn og gjett 🐭'}),
-    h('p', {class: 'muted', style: 'max-width:520px', text: 'Åpne denne siden på maskinen som er koblet til storskjermen og trykk «Start storskjerm». Alle andre skanner QR-koden med mobilen.'}),
-    h('div', {class: 'row'},
-      h('button', {class: 'btn primary', style: 'font-size:20px', text: '🖥  Start storskjerm', onclick: () => { location.search = LOCAL ? '?host=1&local=1' : '?host=1'; }})),
-    h('div', {class: 'row', style: 'margin-top:12px'}, code, h('button', {class: 'btn', text: 'Bli med som spiller', onclick: () => { const c = code.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) location.search = '?join=' + c + (LOCAL ? '&local=1' : ''); }})),
-    h('p', {class: 'muted', style: 'font-size:13px;margin-top:20px', text: LOCAL ? 'Testmodus: storskjerm og spillere i faner i samme nettleser.' : 'Vil du teste alene først? Legg til ?local=1 i adressen og åpne spillere i nye faner.'})));
+    h('h1', {text: 'Quiz og tegn og gjett'}),
+    h('p', {class: 'muted', style: 'max-width:520px;font-size:18px', text: 'Trykk på knappen på maskinen som er koblet til storskjermen. Da kommer det opp en QR-kode som alle de andre skanner med mobilen.'}),
+    h('button', {class: 'btn primary', style: 'font-size:22px;padding:18px 34px', text: 'Start storskjerm', onclick: () => { location.search = LOCAL ? '?host=1&local=1' : '?host=1'; }})));
 }
 
 /* ---------------- boot ---------------- */
