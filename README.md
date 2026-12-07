@@ -25,6 +25,7 @@ Under spillet kan du fortsatt gjøre raske endringer under Oppsett (flytt musa f
 - **Tidsfølelse.** Trykk når du tror målet i sekunder er nådd. Ingen klokke vises.
 - **Hvem sitt er dette?** Et gammelt profilbilde, en status eller en tweet fra en av dere. Last opp skjermbilde eller lim inn teksten, og skriv hvem det er sitt. Den det gjelder, får ikke gjette.
 - **Bløff.** Alle skriver et falskt svar, så stemmer alle på det de tror er riktig.
+- **Tegn og gjett.** En bolk i spørsmålslisten som kan flyttes dit du vil. Hver bolk har en ordgryte, antall tegninger og sekunder per tegning. Tegneren velger mellom to ord, og begge regnes som brukt.
 - **Flervalg, tall, si svaret høyt, zoombilde, baklengs-lyd.**
 
 Hvert spørsmål kan i tillegg ha **Stjel poeng** (raskeste riktige svar tar 50 poeng fra en valgfri kollega) og **Dobbelt eller kvitt** (alle kan satse opptil 200 poeng før spørsmålet).
