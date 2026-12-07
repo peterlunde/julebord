@@ -2584,7 +2584,8 @@ function startEditor() {
   renderEditor();
 }
 function gotoQuiz(id, mode = 'edit') { location.search = `?${mode}=1&quiz=${id}` + (LOCAL ? '&local=1' : ''); }
-function renderEditor() {
+function renderEditor(keep = true) {
+  const old = document.querySelector('.ed-main'), top = keep && old ? old.scrollTop : 0;
   const L = libGet(), me = L.list.find(q => q.id === QUIZ);
   const side = h('aside', {class: 'ed-side'},
     h('a', {class: 'ed-home', href: '?' + (LOCAL ? 'local=1' : ''), text: '← Forsiden'}),
@@ -2599,10 +2600,11 @@ function renderEditor() {
     h('button', {class: 'btn small', text: 'Lag kopi', onclick: async () => { const d = await exportData(); const id = await importData(d, me.name + ' (kopi)'); gotoQuiz(id); }}),
     h('button', {class: 'btn small', text: 'Last ned som fil', onclick: async () => { const d = await exportData(); const a = h('a', {href: URL.createObjectURL(new Blob([JSON.stringify(d)], {type: 'application/json'})), download: (me.name || 'quiz').replace(/[^\wæøåÆØÅ -]/g, '') + '.json'}); document.body.append(a); a.click(); a.remove(); }}),
     h('button', {class: 'btn small danger', text: 'Slett quiz', onclick: () => deleteQuiz()}));
-  const tabs = h('div', {class: 'ed-tabs'}, [['q', 'Spørsmål'], ['d', 'Tegn og gjett']].map(([k, l]) => h('button', {class: ED.tab === k ? 'on' : '', text: l, onclick: () => { ED.tab = k; renderEditor(); }})));
+  const tabs = h('div', {class: 'ed-tabs'}, [['q', 'Spørsmål'], ['d', 'Tegn og gjett']].map(([k, l]) => h('button', {class: ED.tab === k ? 'on' : '', text: l, onclick: () => { ED.tab = k; renderEditor(false); }})));
   const main = h('main', {class: 'ed-main'}, head, tools, tabs);
   if (ED.tab === 'q') edQuestions(main); else edDraw(main);
   app.replaceChildren(h('div', {class: 'ed'}, side, main));
+  main.scrollTop = top;
 }
 function edQuestions(main) {
   const list = h('div', {class: 'ed-list'});
@@ -2610,7 +2612,10 @@ function edQuestions(main) {
   H.Q.forEach((q, i) => {
     const open = ED.open === q.id;
     const move = (d, e) => { e.stopPropagation(); const j = i + d; if (j < 0 || j >= H.Q.length) return; [H.Q[i], H.Q[j]] = [H.Q[j], H.Q[i]]; edSave(); renderEditor(); };
-    const onBox = h('input', {type: 'checkbox', checked: !q.off, title: 'Med i quizen', onclick: e => e.stopPropagation(), onchange: e => { q.off = !e.target.checked; edSave(); renderEditor(); }});
+    const onBox = h('input', {type: 'checkbox', checked: !q.off, title: 'Med i quizen', onclick: e => e.stopPropagation(), onchange: e => {
+      q.off = !e.target.checked; edSave(); e.target.closest('.ed-row').classList.toggle('off', q.off);
+      const b = document.querySelector('.ed-banner span'), n = H.Q.filter(x => x.off).length; if (b) b.textContent = `${n} spørsmål er slått av og blir ikke med i quizen. De er markert grå i lista. Kryss av for å ta dem med.`;
+    }});
     const row = h('div', {class: 'ed-row' + (open ? ' open' : '') + (q.off ? ' off' : '') + (qValid(q) ? '' : ' bad'), onclick: () => { ED.open = open ? null : q.id; renderEditor(); }},
       h('span', {class: 'n', text: i + 1}), onBox,
       h('span', {class: 'tag', text: Q_TYPES[q.type]}),
@@ -2634,7 +2639,7 @@ function edQuestions(main) {
       const sync = () => { clearTimeout(tmr); tmr = setTimeout(() => { Object.assign(q, collectOne(f)); edSave(); const t = row.querySelector('.t'); if (t) t.textContent = (q.text || 'Uten tekst').replace(/\{navn\}/gi, '…'); }, 250); };
       form.addEventListener('input', sync); form.addEventListener('change', sync);
       list.append(form);
-      setTimeout(() => { if (!q.text) f.text.focus(); }, 50);
+      setTimeout(() => { form.scrollIntoView({block: 'nearest'}); if (!q.text) f.text.focus({preventScroll: true}); }, 30);
     }
   });
   const picker = h('div', {class: 'ed-add'}, h('h3', {text: 'Legg til spørsmål'}),
