@@ -319,6 +319,18 @@ input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;bac
 .p-li:active{background:var(--russet)}
 .buzz.now{flex:none;min-height:0;border-radius:50%;width:min(64vw,260px);aspect-ratio:1;height:auto;align-self:center;margin:auto}
 .p-flag{font-size:14px;font-weight:600;color:var(--russet)}
+.cd-wrap{flex:1;display:grid;place-items:center}
+.cd-wrap>*{grid-area:1/1}
+.cd{font-size:22vh;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.cd-lab.go{font-size:8vh;font-weight:800;letter-spacing:-.03em;color:var(--russet);margin:0 0 1vh}
+.cd-sub{text-align:center;font-size:3vh;color:var(--mist);margin:0 0 2vh;min-height:3.6vh}
+.cd-lab{text-align:center;font-size:3.4vh;font-weight:600;margin:0 0 2vh}
+.pulse.wait i{opacity:.18;animation:none}
+.pulse.go i{animation:go .5s ease-out, pulse 1.1s ease-in-out .5s infinite}
+@keyframes go{0%{transform:scale(.4);opacity:1}100%{transform:scale(1);opacity:.9}}
+.buzz.now.wait{background:var(--night3);color:var(--mist);font-size:72px}
+.p-go{color:var(--russet);font-weight:800;font-size:30px;letter-spacing:-.02em;margin:0}
+.p-wait{color:var(--mist);font-weight:700;font-size:30px;letter-spacing:-.02em;margin:0}
 </style>
 </head>
 <body>
@@ -383,7 +395,7 @@ const DEMO_QUESTIONS = [
 const DEMO_WORDS = [
   ['Sol','Bil'], ['Hus','Fisk'], ['Katt','Båt'], ['Tre','Sko'], ['Sykkel','Kake'], ['Paraply','Hund'], ['Bok','Fly'], ['Kopp','Måne'],
 ];
-const DRAW_TIME = 75, CHOOSE_TIME = 15, HINT1 = 40, HINT2 = 60, WRONG = 50, RETRY_MS = 4000, DRAWER_PTS = 100, STEAL = 50, BET_MAX = 200;
+const DRAW_TIME = 75, CHOOSE_TIME = 15, HINT1 = 40, HINT2 = 60, WRONG = 50, RETRY_MS = 4000, DRAWER_PTS = 100, STEAL = 50, BET_MAX = 200, COUNTDOWN = 3000;
 
 /* ---------------- helpers ---------------- */
 const params = new URLSearchParams(location.search);
@@ -754,7 +766,7 @@ function viewFor(pid) {
       if (q.type === 'hot') { v.isTarget = pid === z.target; v.targetName = pname(z.target); if (v.isTarget) v.text = (q.text || '').replace(/\{navn\}/gi, 'du'); }
       if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
       if (q.type === 'who') { v.people = Object.keys(S.players); if (a) v.my = pname(a.v); }
-      if (q.type === 'time') { v.target = q.target || 15; v.rem = null; }
+      if (q.type === 'time') { v.target = q.target || 15; v.rem = null; v.startsIn = Math.max(0, z.started - now); }
       if (SPOKEN(q.type)) Object.assign(v, micView(z, pid), {s: 'buzz', title: q.text, tried: !!(z.answers[pid])});
       return v;
     }
@@ -1134,6 +1146,14 @@ function startQuestion() {
   clearTimers();
   z.stage = 'question'; z.started = Date.now();
   z.dur = (q.type === 'time' ? (q.target || 15) + 12 : (q.time || 20)) * 1000;
+  if (q.type === 'time') {
+    z.started = Date.now() + COUNTDOWN;
+    H.timer = setTimeout(closeQuestion, z.dur + COUNTDOWN);
+    for (let k = 0; k < 3; k++) H.hintTimers.push(setTimeout(() => beep(440, .12, 'triangle', .12), k * 1000));
+    H.hintTimers.push(setTimeout(() => { beep(880, .5, 'triangle', .14); pushViews(); }, COUNTDOWN));
+    saveHost(); renderHost(); pushViews();
+    return;
+  }
   H.timer = setTimeout(closeQuestion, z.dur);
   saveHost(); renderHost(); pushViews();
   beep(523, .1, 'triangle', .1); beep(784, .15, 'triangle', .1, .1);
@@ -1161,7 +1181,7 @@ function onAnswer(pid, m) {
   if (q.type === 'choice' || q.type === 'hot') { v = Number(v); if (!(v >= 0 && v < q.options.length)) return; }
   else if (q.type === 'slider') { v = Number(v); if (!isFinite(v)) return; v = Math.min(q.max, Math.max(q.min, v)); }
   else if (q.type === 'who') { v = String(v); if (!H.S.players[v]) return; }
-  else if (q.type === 'time') v = +((Date.now() - z.started) / 1000).toFixed(2);
+  else if (q.type === 'time') { if (Date.now() < z.started) return; v = +((Date.now() - z.started) / 1000).toFixed(2); }
   else { v = String(v || '').trim().slice(0, 80); if (!v) return; }
   z.answers[pid] = {v, at: Date.now() - z.started};
   saveHost(); pushView(pid); renderAnsweredRow();
@@ -1586,7 +1606,16 @@ function stQuizExtra(st, z, q, count) {
   if (q.type === 'time') {
     const tg = q.target || 15;
     if (isQ) {
-      add(st, h('h1', {class: 'display qtext', text: q.text}), h('div', {class: 'pulse'}, h('i')), h('p', {class: 'hintline', style: 'text-align:center', text: 'Ingen klokke. Trykk på mobilen når du tror tiden er inne.'}), h('div', {class: 'answered', id: 'answered'}));
+      const big = h('div', {class: 'cd'}), lab = h('p', {class: 'cd-lab'}), sub = h('p', {class: 'cd-sub'}), ring = h('div', {class: 'pulse'}, h('i'));
+      const tick = () => {
+        if (!big.isConnected && Date.now() > z.started + 500) return;
+        const left = z.started - Date.now();
+        if (left > 0) { ring.classList.add('wait'); lab.textContent = 'Klokka starter om'; big.textContent = Math.ceil(left / 1000); }
+        else { ring.classList.remove('wait'); lab.textContent = 'Klokka går'; lab.classList.add('go'); sub.textContent = `Trykk på mobilen når du tror det har gått ${tg} sekunder.`; big.textContent = ''; if (!ring.dataset.go) { ring.dataset.go = 1; ring.classList.add('go'); } return; }
+        requestAnimationFrame(tick);
+      };
+      add(st, h('h1', {class: 'display qtext', text: q.text}), h('div', {class: 'cd-wrap'}, ring, big), lab, sub, h('div', {class: 'answered', id: 'answered'}));
+      requestAnimationFrame(tick);
       add(st, ...foot(count));
     } else {
       const vals = Object.keys(ans).filter(x => H.S.players[x]);
@@ -2079,8 +2108,18 @@ function renderPlayerQuestion(v) {
   } else if (v.type === 'who') {
     body = h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => sendAns(pid))));
   } else if (v.type === 'time') {
-    head.push(h('p', {class: 'mist', text: 'Ingen klokke her. Stol på magefølelsen.'}));
-    body = h('button', {class: 'buzz now', text: 'Nå', onclick: e => { e.currentTarget.disabled = true; sendAns(1); }});
+    head.push(h('p', {class: 'mist', text: ''}));
+    const go = Date.now() + (v.startsIn || 0);
+    const btn = h('button', {class: 'buzz now', onclick: e => { if (Date.now() < go) return; e.currentTarget.disabled = true; sendAns(1); }});
+    const lab = head[head.length - 1];
+    const tick = () => {
+      if (!btn.isConnected) return;
+      const left = go - Date.now();
+      if (left > 0) { btn.classList.add('wait'); btn.textContent = Math.ceil(left / 1000); lab.textContent = 'Klokka starter om …'; lab.className = 'p-wait'; requestAnimationFrame(tick); }
+      else { btn.classList.remove('wait'); btn.textContent = 'Nå'; lab.textContent = 'Klokka går!'; lab.className = 'p-go'; if (navigator.vibrate) navigator.vibrate(200); }
+    };
+    requestAnimationFrame(tick);
+    body = btn;
   } else if (v.type === 'slider') {
     const mid = Math.round(((v.min + v.max) / 2) / v.step) * v.step;
     const out = h('div', {class: 'bigval', text: fmtNum(+mid.toFixed(2), v.unit)});
