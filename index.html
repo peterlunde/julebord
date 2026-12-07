@@ -415,6 +415,109 @@ input[type=range].untouched{opacity:.45}
 .optlab{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .okbox{display:inline-flex;align-items:center;gap:6px;color:var(--snow);font-size:13px;cursor:pointer}
 .okbox input{width:16px!important;height:16px;margin:0;accent-color:var(--russet)}
+/* editor */
+.ed-head{display:flex;gap:10px;align-items:center}
+.btn.icon{padding:.45em .75em;font-size:18px;line-height:1}
+.ed-sum{display:flex;gap:14px;align-items:center;color:var(--mist);font-size:14px;margin:-4px 0 8px}
+.saved{opacity:0;transition:opacity .3s;color:var(--snow)}
+.saved.on{opacity:.8}
+.ed-list{display:grid}
+.ed-gap{height:8px;position:relative}
+.ed-gap .gap-add{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:var(--russet);color:#fff;font-weight:700;font-size:15px;line-height:22px;padding:0;opacity:0;transition:opacity .15s;z-index:2}
+.ed-gap:hover .gap-add,.ed-gap .gap-add:focus{opacity:1}
+.ed-row{display:flex;gap:12px;align-items:center;background:var(--night2);border-radius:10px;padding:11px 12px;cursor:pointer;min-height:46px}
+.ed-off .ed-row{margin-bottom:6px}
+.ed-row:hover{background:var(--night3)}
+.ed-row.open{background:var(--night3);border-radius:10px 10px 0 0}
+.ed-row.dragging{opacity:.4}
+.ed-row.drop-before{box-shadow:0 -2px 0 var(--russet)}
+.ed-row.drop-after{box-shadow:0 2px 0 var(--russet)}
+.ed-row .n{width:20px;color:var(--mist);font-variant-numeric:tabular-nums;flex:none}
+.ed-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ed-row.off .t{color:var(--mist)}
+.ed-row .tag{font-size:12px;color:var(--mist);flex:none}
+.ed-row .chips{display:flex;gap:6px;flex:none}
+.chip{font-size:12px;background:var(--russet);color:#fff;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.chip.warn{background:#7a3328}
+.ed-row .acts{display:flex;gap:4px;flex:none;opacity:0;transition:opacity .12s}
+.ed-row:hover .acts,.ed-row.open .acts,.ed-row .acts:focus-within,.ed-row.off .acts{opacity:1}
+.ed-row .acts .btn{background:var(--night)}
+.ed-addbtn{margin-top:10px;width:100%;padding:14px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--snow);font-weight:600;font-size:15px}
+.ed-addbtn:hover{background:var(--night2)}
+.ed-off{margin-top:22px}
+.ed-off summary{cursor:pointer;color:var(--mist);font-weight:600;padding:6px 0 10px}
+.ed-form{background:var(--night3);border-radius:0 0 10px 10px;padding:6px 14px 14px;display:grid;gap:12px;margin-bottom:6px}
+.ed-off .ed-form{margin-top:-6px}
+.ed-form input:not([type=checkbox]),.ed-form textarea,.ed-form select{background:var(--night);border:1px solid var(--line);border-radius:8px;padding:10px 12px;color:var(--snow);font:inherit;font-size:15px}
+.ed-qtext{font-size:17px!important;font-weight:600}
+.ed-inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ed-preview{color:var(--mist);font-size:14px}
+.ed-hint{color:var(--mist);font-size:13px;margin:0}
+.ed-hint:empty{display:none}
+.ed-opts{display:grid;gap:6px}
+.ed-opt{display:flex;gap:8px;align-items:center}
+.ed-opt input{flex:1}
+.ed-opt .k{width:16px;color:var(--mist);font-size:13px;text-align:center}
+.ed-opt.ghost input{border-style:dashed!important;background:none!important}
+.okdot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:none;flex:none;padding:0;cursor:pointer}
+.okdot.on{background:var(--russet);border-color:var(--russet);box-shadow:inset 0 0 0 3px var(--night3)}
+.okdot:disabled{opacity:.25;cursor:default}
+.x{background:none;border:0;color:var(--mist);font-size:20px;line-height:1;padding:2px 6px;cursor:pointer;flex:none}
+.x:hover{color:var(--snow)}
+.ed-fasit{display:grid;gap:6px}
+.ed-li{display:flex;gap:6px;align-items:center}
+.ed-li input{flex:1}
+.linkbtn{background:none;border:0;color:var(--mist);font:inherit;font-size:14px;padding:2px 0;cursor:pointer;text-align:left;justify-self:start}
+.linkbtn:hover{color:var(--snow);text-decoration:underline}
+.ed-field{display:grid;gap:4px;font-size:13px;color:var(--mist)}
+.ed-field.wide{grid-column:1/-1}
+.ed-num{width:110px}
+.ed-unit{width:110px}
+.ed-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ed-grid4 .ed-num,.ed-grid4 .ed-unit{width:100%}
+.ed-check{display:flex!important;align-items:center;gap:8px;font-size:15px;color:var(--snow);cursor:pointer}
+.ed-more summary{cursor:pointer;color:var(--mist);font-size:14px;padding:2px 0}
+.ed-more-in{display:grid;gap:12px;padding-top:10px}
+.ed-more-in .ed-field input{width:100%}
+.ed-sel{max-width:260px}
+.ed-drop{position:relative;border:1px dashed var(--line);border-radius:10px;min-height:120px;display:grid;place-items:center;cursor:pointer;overflow:hidden;background:var(--night)}
+.ed-drop.over{border-color:var(--russet);background:#2a201b}
+.ed-drop-in{position:relative;display:none;line-height:0}
+.ed-drop.has{cursor:default;border-style:solid}
+.ed-drop.has .ed-drop-in{display:inline-block}
+.ed-drop.has .ed-drop-t{display:none}
+.ed-drop img{max-height:280px;max-width:100%;display:block}
+.ed-drop .focus{position:absolute;width:26px;height:26px;border:3px solid var(--russet);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 2px #0008}
+.ed-drop-t{color:var(--mist);font-size:14px;padding:20px;text-align:center}
+.ed-imgwrap{display:grid;gap:8px}
+.rec.on{background:#b33b2e}
+.wchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--night);border:1px solid var(--line);border-radius:8px;padding:8px}
+.wchip{display:inline-flex;align-items:center;gap:2px;background:var(--night3);border-radius:99px;padding:3px 4px 3px 10px;font-size:14px}
+.wchip .x{font-size:16px;padding:0 4px}
+.wchips input{flex:1;min-width:220px;border:0!important;background:none!important;padding:6px!important}
+.ed-draw{display:grid;gap:10px}
+.ed-menu{position:fixed;z-index:90;background:var(--night2);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;min-width:220px;box-shadow:0 10px 30px #0008}
+.ed-menu button{background:none;border:0;color:var(--snow);text-align:left;padding:9px 12px;border-radius:6px;font:inherit;font-size:15px;cursor:pointer}
+.ed-menu button:hover{background:var(--night3)}
+.ed-menu button.danger{color:#ff7a6b}
+.modal.picker .body{gap:14px;padding:22px}
+.pk-h{font-size:22px;margin:0 0 4px}
+.pk-g{display:grid;gap:6px}
+.pk-gh{font-size:12px;color:var(--mist);font-weight:600;margin-top:6px}
+.pk-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px}
+.pk-t{display:grid;gap:3px;text-align:left;background:var(--night2);border:0;border-radius:10px;padding:12px;color:var(--snow);cursor:pointer;font:inherit}
+.pk-t:hover{background:var(--night3)}
+.pk-t b{font-size:15px}
+.pk-t span{font-size:13px;color:var(--mist);line-height:1.35}
+.undo{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--snow);color:var(--night);font-weight:650;padding:10px 12px 10px 18px;border-radius:10px;z-index:95;display:flex;gap:14px;align-items:center;font-size:16px}
+.undo button{background:var(--night);color:var(--snow);border:0;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer}
+.ed input.ed-num,.ed input.ed-unit{width:120px}
+.ed .ed-grid4 input{width:100%}
+.ed-row .tag{width:auto}
+.ed-list > .ed-form{margin-top:0}
+.ed-off .ed-list > .ed-form{margin-top:-6px}
+.ed .ed-sel{width:auto}
+@media (max-width:760px){.ed-grid4{grid-template-columns:1fr 1fr}.ed-row .tag{display:none}}
 </style>
 </head>
 <body>
@@ -766,6 +869,8 @@ const H = {
   S: null, T: null, Q: [], W: [], timer: null, hintTimers: [], strokes: [], canvas: null, status: '', lastSeen: {}, settingsTab: 'q',
 };
 function qValid(q) {
+  if (q.type !== 'draw' && !String(q.text || '').trim()) return false;
+  if (q.type === 'choice' && !(q.correct || []).some(k => k < (q.options || []).length)) return false;
   if (q.type === 'choice' || q.type === 'hot') return (q.options || []).filter(o => String(o).trim()).length >= 2;
   if (q.type === 'bluff') return !!String(q.answer || '').trim();
   if (q.type === 'audio') return (q.accept || []).some(a => String(a).trim());
@@ -2079,8 +2184,8 @@ function confetti() {
 
 /* ---- settings modal ---- */
 function openSettings() {
-  const tabs = [['q', 'Spørsmål'], ['a', 'Lyd (baklengs)'], ['p', 'Spillere'], ['j', 'Hopp til']];
-  if (H.settingsTab === 'w') H.settingsTab = 'q';
+  const tabs = [['p', 'Spillere'], ['j', 'Hopp til']];
+  if (!['p', 'j'].includes(H.settingsTab)) H.settingsTab = 'p';
   const body = h('div', {class: 'body'});
   const tabBar = h('div', {class: 'tabs'}, tabs.map(([k, l]) => h('button', {class: H.settingsTab === k ? 'on' : '', onclick: () => { H.settingsTab = k; modal.remove(); openSettings(); }, text: l})), h('div', {style: 'flex:1'}), h('button', {class: 'btn small', text: 'Åpne quiz-editoren', onclick: () => window.open('?edit=1&quiz=' + QUIZ + (LOCAL ? '&local=1' : ''), '_blank')}), h('button', {class: 'btn small', onclick: () => { modal.remove(); renderHost(); }, text: 'Lukk'}));
   const modal = h('div', {class: 'modal', onclick: e => { if (e.target === modal) { modal.remove(); renderHost(); } }}, h('div', {class: 'box'}, tabBar, body));
@@ -2090,11 +2195,11 @@ function openSettings() {
 const Q_TYPES = {draw: 'Tegn og gjett', whose: 'Hvem sitt er dette?', who: 'Hvem av oss?', hot: 'Gjett hva X svarte', time: 'Tidsfølelse', bluff: 'Bløff', choice: 'Flervalg', slider: 'Tall (slider)', text: 'Si svaret høyt', zoom: 'Zoombilde', audio: 'Baklengs-lyd'};
 function newQuestion(type) {
   const id = 'q' + rid(6);
-  if (type === 'choice') return {id, type, text: '', options: ['', '', '', ''], correct: [0], time: 20, note: ''};
-  if (type === 'who') return {id, type, text: 'Hvem av oss …', time: 20, note: ''};
+  if (type === 'choice') return {id, type, text: '', options: [], correct: [], time: 20, note: ''};
+  if (type === 'who') return {id, type, text: '', time: 20, note: ''};
   if (type === 'draw') return {id, type, text: 'Tegn og gjett', rounds: 0, time: 20, words: defaultWords().flat()};
-  if (type === 'whose') return {id, type, text: 'Hvem sitt digitale fotavtrykk er dette?', owner: '', quote: '', time: 25, note: ''};
-  if (type === 'hot') return {id, type, text: 'Hva ville {navn} …', options: ['', '', '', ''], time: 20, note: ''};
+  if (type === 'whose') return {id, type, text: 'Hvem sitt er dette?', owner: '', quote: '', time: 25, note: ''};
+  if (type === 'hot') return {id, type, text: '', options: [], time: 20, note: ''};
   if (type === 'time') return {id, type, text: 'Trykk når du tror det har gått 15 sekunder', target: 15, time: 30, note: ''};
   if (type === 'bluff') return {id, type, text: '', answer: '', time: 60, note: ''};
   if (type === 'slider') return {id, type, text: '', min: 0, max: 100, step: 1, answer: 50, unit: '', time: 35, note: ''};
@@ -2654,106 +2759,431 @@ function newQuizId() { return rid(5).toLowerCase(); }
 /* =====================================================================
    QUIZ-EDITOR (?edit=1&quiz=id)
    ===================================================================== */
-const ED = {open: null, tab: 'q'};
+const ED = {open: null, offOpen: false, media: {}, moreOpen: null, sumFns: {}, paste: null, drag: null, undo: null};
 const TYPE_HELP = {
-  draw: 'En bolk med tegning. Velg ordene og hvor mange som tegner.',
-  whose: 'Gammel post, tweet eller profilbilde. Gjett hvem det er sitt.',
+  hot: 'Én velger det som ligner mest på seg selv. Resten gjetter.',
   who: 'Alle stemmer på en kollega. Flertallet vinner.',
-  hot: 'Én svarer i hemmelighet, resten gjetter hva.',
+  whose: 'Et gammelt bilde eller innlegg. Gjett hvem det er sitt.',
+  bluff: 'Alle skriver et falskt svar og prøver å lure de andre.',
   time: 'Trykk når du tror tiden er inne. Ingen klokke.',
-  bluff: 'Skriv falske svar og prøv å lure de andre.',
   choice: 'Vanlig flervalg med fasit.',
   slider: 'Gjett et tall. Nærmest vinner.',
-  text: 'Første som trykker, sier svaret høyt.',
-  zoom: 'Bilde som zoomer sakte ut. Svar høyt.',
-  audio: 'Lyd spilt baklengs. Svar høyt.',
+  text: 'Den som trykker først, sier svaret høyt.',
+  zoom: 'Et bilde som zoomer sakte ut. Svar høyt.',
+  audio: 'Et ord spilt baklengs. Svar høyt.',
+  draw: 'En bolk der én tegner og resten gjetter.',
 };
-function edSave() { store.set(K('questions'), H.Q); store.set(K('qver'), QVER); }
+const TYPE_GROUPS = [['Om dere', ['hot', 'who', 'whose']], ['Lur og le', ['bluff']], ['Magefølelse', ['time']], ['Klassisk', ['choice', 'slider', 'text', 'zoom', 'audio']], ['Pause fra spørsmål', ['draw']]];
+const TYPE_MIN = {choice: 1.5, slider: 1.5, text: 2, zoom: 2, audio: 2, who: 1.5, hot: 2.5, time: 1.5, bluff: 3, whose: 2};
+const PLACEHOLDER = {who: 'Hvem av oss …?', hot: 'Fredag kveld. Hva er mest {navn}?', time: 'Trykk når du tror det har gått 15 sekunder', bluff: 'Hva er man redd for hvis man har deipnofobi?', whose: 'Hvem sitt er dette?', slider: 'Hvor mange …?', zoom: 'Hva er dette?', audio: 'Baklengs: hva er dette?'};
+const estMinutes = list => Math.round(list.reduce((m, q) => m + (q.type === 'draw' ? (q.rounds || 8) * ((+q.time || 20) + 35) / 60 : (TYPE_MIN[q.type] || 2)), 0));
+
+function missing(q) {
+  const t = String(q.text || '').trim(), m = ED.media[q.id] || {};
+  if (q.type !== 'draw' && !t) return 'Mangler spørsmål';
+  if (q.type === 'choice') { if ((q.options || []).length < 2) return 'Mangler alternativer'; if (!(q.correct || []).length) return 'Mangler riktig svar'; }
+  if (q.type === 'hot' && (q.options || []).length < 2) return 'Mangler alternativer';
+  if (q.type === 'bluff' && !String(q.answer || '').trim()) return 'Mangler fasit';
+  if (SPOKEN(q.type) && !(q.accept || []).some(a => String(a).trim())) return 'Mangler fasit';
+  if (q.type === 'audio' && m.audio === false) return 'Mangler lyd';
+  if (q.type === 'zoom' && m.img === false && !q.src) return 'Mangler bilde';
+  if (q.type === 'whose') { if (!String(q.owner || '').trim()) return 'Mangler navn'; if (!String(q.quote || '').trim() && !q.hasImg) return 'Mangler bilde eller tekst'; }
+  if (q.type === 'draw' && !(q.words || []).length) return 'Mangler ord';
+  return '';
+}
+function rowTitle(q) {
+  if (q.type === 'draw') return `${q.rounds ? q.rounds + ' tegninger' : 'Alle tegner én gang'} · ${(q.words || []).length} ord`;
+  return (String(q.text || '').trim() || 'Uten tekst').replace(/\{navn\}/gi, '…') + (q.type === 'whose' && q.owner ? ` (${q.owner})` : '');
+}
+function moreSummary(q) {
+  return [q.type !== 'draw' && q.type !== 'time' ? `${q.time || 20} sek` : null, q.steal ? 'Stjel poeng' : null, q.bet ? 'Dobbelt eller kvitt' : null, q.note ? 'Fakta ved fasit' : null].filter(Boolean).join(' · ') || 'ingen';
+}
+let savedT, touchT;
+function edSave() {
+  store.set(K('questions'), H.Q); store.set(K('qver'), QVER);
+  const el = $('#saved'); if (el) { el.classList.add('on'); clearTimeout(savedT); savedT = setTimeout(() => el.classList.remove('on'), 1400); }
+  edSummary();
+}
+function edTouch(q) { clearTimeout(touchT); touchT = setTimeout(() => { edSave(); edRowRefresh(q); }, 250); }
+function edSummary() {
+  const el = $('#edsum'); if (!el) return;
+  const act = H.Q.filter(q => !q.off), bad = act.filter(q => missing(q)).length;
+  el.textContent = `${act.length} ${act.length === 1 ? 'punkt' : 'punkter'} · ca. ${estMinutes(act)} min` + (bad ? ` · ${bad} mangler noe` : '');
+}
+function chipsFor(q) {
+  const miss = missing(q);
+  return [miss ? h('span', {class: 'chip warn', text: miss}) : null, q.steal && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Stjel'}) : null, q.bet && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Dobbelt'}) : null];
+}
+function edRowRefresh(q) {
+  const row = document.querySelector(`.ed-row[data-id="${q.id}"]`); if (!row) return;
+  row.querySelector('.t').textContent = rowTitle(q);
+  fill(row.querySelector('.chips'), chipsFor(q));
+  if (ED.sumFns[q.id]) ED.sumFns[q.id]();
+  edSummary();
+}
+async function checkMedia(q) {
+  const m = ED.media[q.id] = ED.media[q.id] || {};
+  if (q.type === 'audio') m.audio = !!(await idb.get(q.id));
+  if (q.type === 'zoom' || q.type === 'whose') {
+    m.img = !!(await idb.get(q.id + ':img'));
+    if (q.type === 'whose' && m.img !== !!q.hasImg) { q.hasImg = m.img; store.set(K('questions'), H.Q); }
+  }
+  edRowRefresh(q);
+}
 function startEditor() {
   document.title = 'Rediger quiz';
   H.Q = loadQuestions(); H.W = store.get(K('words'), null) || defaultWords();
-  renderEditor();
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    const m = $('.ed-menu'); if (m) { m.remove(); return; }
+    if ($('.modal')) return;
+    if (ED.open) { ED.open = null; renderEditor(); }
+  });
+  document.addEventListener('paste', e => {
+    if (!ED.paste) return;
+    const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/'));
+    if (it) { e.preventDefault(); ED.paste(it.getAsFile()); }
+  });
+  renderEditor(false);
 }
 function gotoQuiz(id, mode = 'edit') { location.search = `?${mode}=1&quiz=${id}` + (LOCAL ? '&local=1' : ''); }
+function menu(anchor, items) {
+  document.querySelectorAll('.ed-menu').forEach(x => x.remove());
+  const r = anchor.getBoundingClientRect();
+  const m = h('div', {class: 'ed-menu', style: `top:${r.bottom + 6}px;left:${Math.max(8, r.right - 230)}px`},
+    items.filter(Boolean).map(([label, fn, cls]) => h('button', {class: cls || '', text: label, onclick: () => { m.remove(); fn(); }})));
+  document.body.append(m);
+  setTimeout(() => { const off = e => { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('mousedown', off); } }; document.addEventListener('mousedown', off); }, 0);
+}
+function undoToast(text, undo, commit) {
+  if (ED.undo) ED.undo.commit();
+  const el = h('div', {class: 'undo'}, h('span', {text}), h('button', {text: 'Angre', onclick: () => { clearTimeout(t); el.remove(); ED.undo = null; undo(); }}));
+  document.body.append(el);
+  const t = setTimeout(() => { el.remove(); ED.undo = null; commit(); }, 7000);
+  ED.undo = {commit: () => { clearTimeout(t); el.remove(); ED.undo = null; commit(); }};
+}
 function renderEditor(keep = true) {
   const old = document.querySelector('.ed-main'), top = keep && old ? old.scrollTop : 0;
+  ED.paste = null; ED.sumFns = {};
   const L = libGet(), me = L.list.find(q => q.id === QUIZ);
   const side = h('aside', {class: 'ed-side'},
     h('a', {class: 'ed-home', href: '?' + (LOCAL ? 'local=1' : ''), text: '← Forsiden'}),
     h('h3', {text: 'Quizer'}),
     L.list.map(q => h('button', {class: 'ed-q' + (q.id === QUIZ ? ' on' : ''), text: q.name, onclick: () => gotoQuiz(q.id)})),
-    h('button', {class: 'btn', text: 'Ny quiz', onclick: () => { const id = newQuizId(); const l = libGet(); l.list.push({id, name: 'Ny quiz'}); libSet(l); localStorage.setItem(quizPrefix(id) + 'questions', '[]'); gotoQuiz(id); }}),
-    h('button', {class: 'btn quiet', text: 'Last opp quiz fra fil', onclick: () => importQuiz()}));
+    h('button', {class: 'btn', text: 'Ny quiz', onclick: newQuizDialog}));
   const name = h('input', {class: 'ed-name', value: me.name, 'aria-label': 'Navn på quizen', oninput: e => { const l = libGet(); l.list.find(q => q.id === QUIZ).name = e.target.value.trim() || 'Uten navn'; libSet(l); }, onchange: () => renderEditor()});
-  const head = h('div', {class: 'ed-head'}, name,
+  const more = h('button', {class: 'btn icon', 'aria-label': 'Flere valg for quizen', text: '⋯', onclick: e => menu(e.currentTarget, [
+    ['Lag kopi', async () => { const id = await importData(await exportFor(QUIZ), me.name + ' (kopi)'); gotoQuiz(id); }],
+    ['Last ned som fil', async () => { const d = await exportFor(QUIZ); const a = h('a', {href: URL.createObjectURL(new Blob([JSON.stringify(d)], {type: 'application/json'})), download: (me.name || 'quiz').replace(/[^\wæøåÆØÅ -]/g, '') + '.json'}); document.body.append(a); a.click(); a.remove(); }],
+    ['Slett quiz', () => deleteQuiz(), 'danger']])});
+  const head = h('div', {class: 'ed-head'}, name, more,
     h('button', {class: 'btn primary', text: 'Start på storskjermen', onclick: () => { const l = libGet(); l.active = QUIZ; libSet(l); gotoQuiz(QUIZ, 'host'); }}));
-  const tools = h('div', {class: 'ed-tools'},
-    h('button', {class: 'btn small', text: 'Lag kopi', onclick: async () => { const d = await exportData(); const id = await importData(d, me.name + ' (kopi)'); gotoQuiz(id); }}),
-    h('button', {class: 'btn small', text: 'Last ned som fil', onclick: async () => { const d = await exportData(); const a = h('a', {href: URL.createObjectURL(new Blob([JSON.stringify(d)], {type: 'application/json'})), download: (me.name || 'quiz').replace(/[^\wæøåÆØÅ -]/g, '') + '.json'}); document.body.append(a); a.click(); a.remove(); }}),
-    h('button', {class: 'btn small danger', text: 'Slett quiz', onclick: () => deleteQuiz()}));
-  const main = h('main', {class: 'ed-main'}, head, tools);
-  edQuestions(main);
-  app.replaceChildren(h('div', {class: 'ed'}, side, main));
-  main.scrollTop = top;
-}
-function edQuestions(main) {
+  const act = H.Q.filter(q => !q.off), off = H.Q.filter(q => q.off);
   const list = h('div', {class: 'ed-list'});
-  if (!H.Q.length) list.append(h('p', {class: 'mist', text: 'Ingen spørsmål ennå. Velg en type under for å legge til det første.'}));
-  H.Q.forEach((q, i) => {
-    const open = ED.open === q.id;
-    const move = (d, e) => { e.stopPropagation(); const j = i + d; if (j < 0 || j >= H.Q.length) return; [H.Q[i], H.Q[j]] = [H.Q[j], H.Q[i]]; edSave(); renderEditor(); };
-    const onBox = h('input', {type: 'checkbox', checked: !q.off, title: 'Med i quizen', onclick: e => e.stopPropagation(), onchange: e => {
-      q.off = !e.target.checked; edSave(); e.target.closest('.ed-row').classList.toggle('off', q.off);
-      const b = document.querySelector('.ed-banner span'), n = H.Q.filter(x => x.off).length; if (b) b.textContent = `${n} spørsmål er slått av og blir ikke med i quizen. De er markert grå i lista. Kryss av for å ta dem med.`;
-    }});
-    const row = h('div', {class: 'ed-row' + (open ? ' open' : '') + (q.off ? ' off' : '') + (qValid(q) ? '' : ' bad'), onclick: () => { ED.open = open ? null : q.id; renderEditor(); }},
-      h('span', {class: 'n', text: i + 1}), onBox,
-      h('span', {class: 'tag', text: Q_TYPES[q.type]}),
-      h('span', {class: 't', text: q.type === 'draw' ? `${q.rounds ? q.rounds + ' tegninger' : 'Alle tegner én gang'}, ${q.time || 20} sekunder, ${(q.words || []).length} ord i gryta` : (q.text || 'Uten tekst').replace(/\{navn\}/gi, '…') + (q.type === 'whose' && q.owner ? ` (${q.owner})` : '')}),
-      q.steal ? h('span', {class: 'chip', text: 'Stjel'}) : null, q.bet ? h('span', {class: 'chip', text: 'Dobbelt'}) : null,
-      qValid(q) ? null : h('span', {class: 'chip warn', text: 'Mangler noe'}),
-      h('button', {class: 'btn small', 'aria-label': 'Flytt opp', text: '↑', disabled: i === 0, onclick: e => move(-1, e)}),
-      h('button', {class: 'btn small', 'aria-label': 'Flytt ned', text: '↓', disabled: i === H.Q.length - 1, onclick: e => move(1, e)}));
-    list.append(row);
-    if (open) {
-      const {f, rows} = qFields(q);
-      const form = h('div', {class: 'qedit ed-form'},
-        q.type === 'draw' ? h('span', {class: 'hidden'}, f.text) : h('label', null, 'Spørsmål', f.text), ...rows,
-        q.type === 'draw' ? h('span', {class: 'hidden'}, f.on, f.steal, f.bet, f.note) : h('div', {class: 'ed-flags'}, h('label', null, f.steal, 'Stjel poeng'), h('label', null, f.bet, 'Dobbelt eller kvitt'), h('span', {class: 'hidden'}, f.on)),
-        q.type === 'draw' ? null : h('label', null, 'Fakta som vises ved fasit (valgfritt)', f.note),
-        h('div', {class: 'arow'}, h('button', {class: 'btn', text: 'Ferdig', onclick: () => { ED.open = null; renderEditor(); }}),
-          h('button', {class: 'btn', text: 'Dupliser', onclick: () => { const c = clone(q); c.id = 'q' + rid(6); delete c.hasImg; H.Q.splice(i + 1, 0, c); ED.open = c.id; edSave(); renderEditor(); }}),
-          h('span', {style: 'flex:1'}),
-          h('button', {class: 'btn danger', text: 'Slett spørsmålet', onclick: async () => { if (!await ask('Slette dette spørsmålet?')) return; H.Q.splice(i, 1); idb.del(q.id); clips.forget(q.id); pics.del(q.id); edSave(); ED.open = null; renderEditor(); }})));
-      let tmr;
-      const sync = () => { clearTimeout(tmr); tmr = setTimeout(() => { Object.assign(q, collectOne(f)); edSave(); const t = row.querySelector('.t'); if (t) t.textContent = (q.text || 'Uten tekst').replace(/\{navn\}/gi, '…'); }, 250); };
-      form.addEventListener('input', sync); form.addEventListener('change', sync);
-      list.append(form);
-      setTimeout(() => { form.scrollIntoView({block: 'nearest'}); if (!q.text) f.text.focus({preventScroll: true}); }, 30);
-    }
+  if (!act.length) list.append(h('p', {class: 'mist', style: 'padding:8px 2px', text: 'Ingen spørsmål ennå.'}));
+  act.forEach((q, i) => {
+    list.append(h('div', {class: 'ed-gap'}, h('button', {class: 'gap-add', 'aria-label': 'Legg til spørsmål her', title: 'Legg til spørsmål her', text: '+', onclick: () => typePicker(q.id)})));
+    list.append(edRow(q, i + 1));
+    if (ED.open === q.id) list.append(edForm(q));
   });
-  const picker = h('div', {class: 'ed-add'}, h('h3', {text: 'Legg til spørsmål'}),
-    h('div', {class: 'ed-types'}, Object.entries(Q_TYPES).map(([t, label]) => h('button', {class: 'ed-type', onclick: () => {
-      const q = newQuestion(t); if (t === 'audio' || t === 'zoom') q.text = t === 'audio' ? 'Baklengs: hva er dette?' : 'Hva er dette?';
-      H.Q.push(q); ED.open = q.id; edSave(); renderEditor(); setTimeout(() => document.querySelector('.ed-form')?.scrollIntoView({block: 'center', behavior: 'smooth'}), 60);
-    }}, h('b', {text: label}), h('span', {text: TYPE_HELP[t] || ''})))));
-  const offN = H.Q.filter(q => q.off).length;
-  const banner = offN ? h('div', {class: 'ed-banner'}, h('span', {text: `${offN} spørsmål er slått av og blir ikke med i quizen. De er markert grå i lista. Kryss av for å ta dem med.`}),
-    h('button', {class: 'btn small', text: 'Vis dem', onclick: () => { const r = [...document.querySelectorAll('.ed-row.off')][0]; r && r.scrollIntoView({block: 'center', behavior: 'smooth'}); }})) : null;
-  add(main, h('p', {class: 'mist', text: 'Alt lagres automatisk på denne maskinen. Klikk på et spørsmål for å endre det. Fjern haken for å hoppe over det uten å slette.'}), banner, list, picker);
+  const offBox = off.length ? h('details', {class: 'ed-off', open: ED.offOpen, ontoggle: e => { ED.offOpen = e.target.open; }},
+    h('summary', {text: `Ikke med (${off.length})`}),
+    h('div', {class: 'ed-list'}, off.map(q => [edRow(q, null), ED.open === q.id ? edForm(q) : null]))) : null;
+  const main = h('main', {class: 'ed-main'}, head,
+    h('div', {class: 'ed-sum'}, h('span', {id: 'edsum'}), h('span', {class: 'saved', id: 'saved', text: 'Lagret'})),
+    list, h('button', {class: 'ed-addbtn', text: '+ Nytt spørsmål', onclick: () => typePicker(null)}), offBox);
+  app.replaceChildren(h('div', {class: 'ed'}, side, main));
+  edSummary(); main.scrollTop = top;
+  H.Q.forEach(q => { if (q.type === 'audio' || q.type === 'zoom' || q.type === 'whose') checkMedia(q); });
 }
-function edDraw(main) {
-  const c = cfg();
-  const save = patch => { store.set(K('settings'), Object.assign(cfg(), patch)); };
-  const on = h('input', {type: 'checkbox', checked: c.draw, onchange: e => save({draw: e.target.checked})});
-  const sec = h('input', {type: 'number', min: 10, max: 120, value: c.drawTime, onchange: e => save({drawTime: Math.max(10, Math.min(120, +e.target.value || 20))})});
-  const ta = h('textarea', {rows: 14}); ta.value = H.W.map(p => p.join(' / ')).join('\n');
-  ta.addEventListener('input', () => { const W = ta.value.split('\n').map(l => l.split('/').map(x => x.trim()).filter(Boolean)).filter(p => p.length).map(p => p.length === 1 ? [p[0], p[0]] : p.slice(0, 2)); H.W = W; store.set(K('words'), W); });
-  add(main, h('div', {class: 'qedit ed-form'},
-    h('label', {class: 'ed-check'}, on, 'Ha med tegn og gjett etter quizen'),
-    h('label', null, 'Sekunder per tegning', sec),
-    h('label', null, 'Ord: én runde per linje, to ord med skråstrek mellom. Tegneren velger ett av dem.', ta),
-    h('p', {class: 'mist', text: 'Velg ting som er lette å tegne med fingeren: dyr, ting og steder.'})));
+function moveActive(q, d) {
+  const act = H.Q.filter(x => !x.off), i = act.indexOf(q), other = act[i + d]; if (!other) return;
+  const a = H.Q.indexOf(q), b = H.Q.indexOf(other); [H.Q[a], H.Q[b]] = [H.Q[b], H.Q[a]];
+  edSave(); renderEditor();
+}
+function edRow(q, n) {
+  const open = ED.open === q.id;
+  const row = h('div', {class: 'ed-row' + (open ? ' open' : '') + (q.off ? ' off' : ''), 'data-id': q.id, draggable: q.off ? null : 'true',
+    onclick: e => { if (e.target.closest('button')) return; ED.open = open ? null : q.id; renderEditor(); }},
+    h('span', {class: 'n', text: n || ''}),
+    h('span', {class: 't', text: rowTitle(q)}),
+    h('span', {class: 'chips'}, chipsFor(q)),
+    h('span', {class: 'tag', text: Q_TYPES[q.type]}),
+    h('span', {class: 'acts'},
+      q.off ? h('button', {class: 'btn small', text: 'Ta med', onclick: () => { q.off = false; edSave(); renderEditor(); }})
+        : [h('button', {class: 'btn small icon', 'aria-label': 'Flytt opp', text: '↑', onclick: () => moveActive(q, -1)}), h('button', {class: 'btn small icon', 'aria-label': 'Flytt ned', text: '↓', onclick: () => moveActive(q, 1)})],
+      h('button', {class: 'btn small icon', 'aria-label': 'Flere valg', text: '⋯', onclick: e => menu(e.currentTarget, [
+        ['Dupliser', () => dupQ(q)],
+        [q.off ? 'Ta med i quizen' : 'Flytt til «Ikke med»', () => { q.off = !q.off; if (ED.open === q.id) ED.open = null; edSave(); renderEditor(); }],
+        ['Slett', () => delQ(q), 'danger']])})));
+  if (!q.off) {
+    const clear = () => document.querySelectorAll('.drop-before,.drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    row.addEventListener('dragstart', e => { ED.drag = q.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', q.id); row.classList.add('dragging'); });
+    row.addEventListener('dragend', () => { ED.drag = null; row.classList.remove('dragging'); clear(); });
+    row.addEventListener('dragover', e => { if (!ED.drag || ED.drag === q.id) return; e.preventDefault(); const r = row.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; clear(); row.classList.add(after ? 'drop-after' : 'drop-before'); });
+    row.addEventListener('drop', e => {
+      if (!ED.drag || ED.drag === q.id) return; e.preventDefault();
+      const after = row.classList.contains('drop-after'), [m] = H.Q.splice(H.Q.findIndex(x => x.id === ED.drag), 1);
+      let to = H.Q.indexOf(q); if (after) to++; H.Q.splice(to, 0, m); ED.drag = null; edSave(); renderEditor();
+    });
+  }
+  return row;
+}
+async function dupQ(q) {
+  const c = clone(q); c.id = 'q' + rid(6);
+  const a = await idb.get(q.id), im = await idb.get(q.id + ':img');
+  if (a) await idb.put(c.id, a); if (im) await idb.put(c.id + ':img', im);
+  H.Q.splice(H.Q.indexOf(q) + 1, 0, c); ED.open = c.id; edSave(); renderEditor();
+}
+function delQ(q) {
+  const i = H.Q.indexOf(q); if (i < 0) return;
+  H.Q.splice(i, 1); if (ED.open === q.id) ED.open = null; edSave(); renderEditor();
+  undoToast('Spørsmålet er slettet.', () => { H.Q.splice(Math.min(i, H.Q.length), 0, q); edSave(); renderEditor(); },
+    () => { if (!H.Q.includes(q)) { idb.del(q.id); clips.forget(q.id); pics.del(q.id); } });
+}
+function typePicker(beforeId) {
+  const close = () => { ov.remove(); document.removeEventListener('keydown', esc); };
+  const esc = e => { if (e.key === 'Escape') close(); };
+  const pick = t => {
+    close();
+    const q = newQuestion(t);
+    if (beforeId) H.Q.splice(H.Q.findIndex(x => x.id === beforeId), 0, q);
+    else { let last = -1; H.Q.forEach((x, k) => { if (!x.off) last = k; }); H.Q.splice(last + 1, 0, q); }
+    ED.open = q.id; edSave(); renderEditor();
+    setTimeout(() => { const f = document.querySelector(`[data-form="${q.id}"]`); if (f) { f.scrollIntoView({block: 'center', behavior: 'smooth'}); const i = f.querySelector('.ed-qtext') || f.querySelector('input:not([type=checkbox])'); if (i) i.focus({preventScroll: true}); } }, 40);
+  };
+  const ov = h('div', {class: 'modal picker', onclick: e => { if (e.target === ov) close(); }}, h('div', {class: 'box', style: 'width:min(660px,94vw)'}, h('div', {class: 'body'},
+    h('h2', {class: 'pk-h', text: 'Nytt spørsmål'}),
+    TYPE_GROUPS.map(([g, ts]) => h('div', {class: 'pk-g'}, h('div', {class: 'pk-gh', text: g}),
+      h('div', {class: 'pk-row'}, ts.map(t => h('button', {class: 'pk-t', onclick: () => pick(t)}, h('b', {text: Q_TYPES[t]}), h('span', {text: TYPE_HELP[t]})))))))));
+  document.addEventListener('keydown', esc);
+  document.body.append(ov);
+}
+function newQuizDialog() {
+  const close = () => ov.remove();
+  const L = libGet();
+  const ov = h('div', {class: 'modal picker', onclick: e => { if (e.target === ov) close(); }}, h('div', {class: 'box', style: 'width:min(520px,92vw)'}, h('div', {class: 'body'},
+    h('h2', {class: 'pk-h', text: 'Ny quiz'}),
+    h('button', {class: 'pk-t', onclick: () => { const id = newQuizId(), l = libGet(); l.list.push({id, name: 'Ny quiz'}); libSet(l); localStorage.setItem(quizPrefix(id) + 'questions', '[]'); localStorage.setItem(quizPrefix(id) + 'qver', JSON.stringify(QVER)); gotoQuiz(id); }}, h('b', {text: 'Tom quiz'}), h('span', {text: 'Start med en tom liste.'})),
+    h('div', {class: 'pk-gh', text: 'Kopi av'}),
+    L.list.map(x => h('button', {class: 'pk-t', onclick: async () => { const id = await importData(await exportFor(x.id), x.name + ' (kopi)'); gotoQuiz(id); }}, h('b', {text: x.name}))),
+    h('div', {class: 'pk-gh', text: 'Fra fil'}),
+    h('button', {class: 'pk-t', onclick: () => { close(); importQuiz(); }}, h('b', {text: 'Last opp en quiz du har lastet ned'})))));
+  document.body.append(ov);
+}
+async function exportFor(id) {
+  const pre = quizPrefix(id), qs = id === QUIZ && H.Q ? H.Q : (store.get(pre + 'questions', null) || defaultQuestions(id));
+  const media = {};
+  for (const q of qs) { const a = await idb.get(q.id), im = await idb.get(q.id + ':img'); if (a || im) media[q.id] = {audio: a ? await blobToData(a) : null, img: im ? await blobToData(im) : null}; }
+  return {kmjbQuiz: 1, name: quizName(id), questions: qs, words: [], settings: store.get(pre + 'settings', {}), media};
+}
+function changeType(q, t) {
+  const base = newQuestion(t);
+  for (const k of Object.keys(base)) if (!['id', 'text', 'note', 'time'].includes(k) && q[k] === undefined) q[k] = base[k];
+  if (t === 'choice' && !q.correct) q.correct = [];
+  q.type = t; edSave(); renderEditor();
+}
+
+/* ---- skjema for ett spørsmål ---- */
+function edForm(q) {
+  const f = h('div', {class: 'ed-form', 'data-form': q.id});
+  const T = q.type;
+  if (T !== 'draw') {
+    const inp = h('input', {class: 'ed-qtext', value: q.text || '', placeholder: PLACEHOLDER[T] || 'Skriv spørsmålet'});
+    let upd = null;
+    inp.addEventListener('input', () => { q.text = inp.value; edTouch(q); if (upd) upd(); });
+    add(f, inp);
+    if (T === 'hot') {
+      const pv = h('span', {class: 'ed-preview'});
+      upd = () => { const t = q.text || ''; pv.textContent = /\{navn\}/i.test(t) ? 'På skjermen: ' + t.replace(/\{navn\}/gi, 'Kari') : 'Sett inn navnet der personen skal nevnes.'; };
+      upd();
+      add(f, h('div', {class: 'ed-inline'}, h('button', {class: 'btn small', text: 'Sett inn navn', onclick: () => {
+        const a = inp.selectionStart ?? inp.value.length, b = inp.selectionEnd ?? a;
+        inp.value = inp.value.slice(0, a) + '{navn}' + inp.value.slice(b); q.text = inp.value; inp.focus(); inp.setSelectionRange(a + 6, a + 6); edTouch(q); upd();
+      }}), pv));
+    }
+  }
+  if (T === 'choice' || T === 'hot') add(f, optionsField(q, T === 'choice'));
+  if (T === 'bluff' || SPOKEN(T)) {
+    if (T === 'audio') add(f, audioField(q));
+    if (T === 'zoom') add(f, imageField(q, true));
+    add(f, fasitField(q));
+  }
+  if (T === 'time') {
+    const n = h('input', {type: 'number', min: 3, max: 60, value: q.target || 15, class: 'ed-num'});
+    n.addEventListener('input', () => {
+      const v = Math.max(3, Math.min(60, +n.value || 15)); q.target = v;
+      if (/^Trykk når du tror det har gått \d+ sekunder$/.test(q.text || '')) { q.text = `Trykk når du tror det har gått ${v} sekunder`; const t = f.querySelector('.ed-qtext'); if (t) t.value = q.text; }
+      edTouch(q);
+    });
+    add(f, h('label', {class: 'ed-field'}, h('span', {text: 'Sekunder å treffe'}), n));
+  }
+  if (T === 'slider') add(f, sliderField(q));
+  if (T === 'whose') {
+    add(f, imageField(q, false));
+    const qt = h('textarea', {rows: 2, placeholder: 'Eller lim inn teksten fra innlegget'}); qt.value = q.quote || '';
+    qt.addEventListener('input', () => { q.quote = qt.value; edTouch(q); });
+    const ow = h('input', {value: q.owner || '', placeholder: 'Hvem er det sitt? Skriv fornavnet'});
+    ow.addEventListener('input', () => { q.owner = ow.value; edTouch(q); });
+    add(f, qt, ow);
+  }
+  if (T === 'draw') add(f, drawField(q));
+  add(f, moreField(q));
+  return f;
+}
+function optionsField(q, withOk) {
+  const box = h('div', {class: 'ed-opts'}), hint = withOk ? h('p', {class: 'ed-hint'}) : null;
+  const opts = (q.options || []).slice(), ok = opts.map((_, k) => (q.correct || []).includes(k));
+  const commit = () => {
+    const keep = opts.map((t, k) => [t.trim(), ok[k]]).filter(x => x[0]);
+    q.options = keep.map(x => x[0]);
+    if (withOk) q.correct = keep.map((x, k) => x[1] ? k : -1).filter(k => k >= 0);
+    edTouch(q);
+    if (hint) hint.textContent = q.options.length >= 2 && !q.correct.length ? 'Klikk på sirkelen ved riktig svar.' : '';
+  };
+  const draw = focus => {
+    const n = Math.min(4, opts.length + 1);
+    fill(box, Array.from({length: n}, (_, k) => {
+      const ghost = k === opts.length;
+      const inp = h('input', {value: ghost ? '' : opts[k], placeholder: ghost ? (k ? 'Legg til alternativ' : 'Første alternativ') : ''});
+      inp.addEventListener('input', () => { if (ghost) { opts.push(inp.value); ok.push(false); commit(); draw(k); } else { opts[k] = inp.value; commit(); } });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const nx = box.querySelectorAll('input')[k + 1]; if (nx) nx.focus(); } if (e.key === 'Backspace' && !inp.value && !ghost) { e.preventDefault(); opts.splice(k, 1); ok.splice(k, 1); commit(); draw(Math.max(0, k - 1)); } });
+      return h('div', {class: 'ed-opt' + (ghost ? ' ghost' : '')},
+        withOk ? h('button', {class: 'okdot' + (!ghost && ok[k] ? ' on' : ''), title: 'Riktig svar', 'aria-label': 'Merk som riktig svar', disabled: ghost, onclick: () => { ok[k] = !ok[k]; commit(); draw(); }}) : null,
+        h('span', {class: 'k', text: 'ABCD'[k]}), inp,
+        ghost ? null : h('button', {class: 'x', text: '×', 'aria-label': 'Fjern alternativet', onclick: () => { opts.splice(k, 1); ok.splice(k, 1); commit(); draw(); }}));
+    }));
+    if (focus != null) { const el = box.querySelectorAll('input')[focus]; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+  };
+  draw(); commit();
+  return h('div', null, box, hint);
+}
+function fasitField(q) {
+  const bluff = q.type === 'bluff';
+  let arr = bluff ? [q.answer || '', ...(q.alsoOk || [])] : (q.accept && q.accept.length ? q.accept.slice() : ['']);
+  const set = () => { if (bluff) { q.answer = arr[0] || ''; q.alsoOk = arr.slice(1).map(x => x.trim()).filter(Boolean); } else q.accept = arr.map(x => x.trim()).filter((x, k) => k === 0 || x); edTouch(q); };
+  const box = h('div', {class: 'ed-fasit'});
+  const draw = focus => {
+    fill(box, arr.map((v, k) => {
+      const inp = h('input', {value: v, placeholder: k === 0 ? (bluff ? 'Fasit, gjerne ett til tre ord' : 'Fasit') : 'Et annet svar som også er riktig'});
+      inp.addEventListener('input', () => { arr[k] = inp.value; set(); });
+      return h('div', {class: 'ed-li'}, inp, k ? h('button', {class: 'x', text: '×', 'aria-label': 'Fjern', onclick: () => { arr.splice(k, 1); set(); draw(); }}) : null);
+    }), h('button', {class: 'linkbtn', text: '+ Godta også et annet svar', onclick: () => { arr.push(''); draw(arr.length - 1); }}));
+    if (focus != null) { const el = box.querySelectorAll('input')[focus]; if (el) el.focus(); }
+  };
+  draw();
+  return box;
+}
+function sliderField(q) {
+  const num = (k, label, extra) => { const i = h('input', {type: 'number', step: 'any', value: q[k] ?? '', class: 'ed-num'}); i.addEventListener('input', () => { if (i.value === '') return; q[k] = +i.value; if ((k === 'min' || k === 'max') && !q.stepManual) q.step = autoStep(q); edTouch(q); }); return h('label', {class: 'ed-field'}, h('span', {text: label}), i, extra); };
+  const unit = h('input', {value: (q.unit || '').trim(), placeholder: 'kr, cm …', class: 'ed-unit'});
+  unit.addEventListener('input', () => { q.unit = unit.value.trim() ? ' ' + unit.value.trim() : ''; edTouch(q); });
+  return h('div', {class: 'ed-grid4'}, num('min', 'Fra'), num('max', 'Til'), num('answer', 'Fasit'), h('label', {class: 'ed-field'}, h('span', {text: 'Enhet'}), unit));
+}
+function autoStep(q) { const r = Math.abs((+q.max || 0) - (+q.min || 0)); if (r <= 0) return 1; const s = Math.pow(10, Math.floor(Math.log10(r / 100))); return r < 20 ? .5 : Math.max(1, s); }
+function imageField(q, focusable) {
+  const img = h('img', {alt: ''}), mark = focusable ? h('i', {class: 'focus'}) : null;
+  const zone = h('div', {class: 'ed-drop', tabindex: 0}, h('div', {class: 'ed-drop-in'}, img, mark), h('span', {class: 'ed-drop-t', text: 'Slipp et bilde her, lim inn med Cmd+V, eller klikk for å velge'}));
+  const file = h('input', {type: 'file', accept: 'image/*', class: 'hidden'});
+  const acts = h('div', {class: 'ed-inline hidden'});
+  const show = u => { if (u) { img.src = u; zone.classList.add('has'); acts.classList.remove('hidden'); } else { img.removeAttribute('src'); zone.classList.remove('has'); acts.classList.add('hidden'); } };
+  const place = () => { if (mark) { mark.style.left = (q.fx ?? .5) * 100 + '%'; mark.style.top = (q.fy ?? .5) * 100 + '%'; } };
+  const save = async fl => {
+    if (!fl || !/^image\//.test(fl.type)) return toast('Det var ikke et bilde');
+    await pics.save(q.id, fl); q.hasImg = true; (ED.media[q.id] = ED.media[q.id] || {}).img = true; show(await pics.url(q.id)); edTouch(q);
+  };
+  file.addEventListener('change', () => { if (file.files[0]) save(file.files[0]); });
+  pics.url(q.id).then(u => show(u || q.src || null)); place();
+  zone.addEventListener('click', e => {
+    if (zone.classList.contains('has') && focusable && e.target === img) {
+      const r = img.getBoundingClientRect(); q.fx = +((e.clientX - r.left) / r.width).toFixed(3); q.fy = +((e.clientY - r.top) / r.height).toFixed(3); place(); edTouch(q); return;
+    }
+    if (!zone.classList.contains('has')) file.click();
+  });
+  zone.addEventListener('dragover', e => { e.preventDefault(); e.stopPropagation(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); zone.classList.remove('over'); save(e.dataTransfer.files[0]); });
+  ED.paste = save;
+  add(acts, h('button', {class: 'btn small', text: 'Bytt bilde', onclick: () => file.click()}),
+    h('button', {class: 'btn small', text: 'Fjern bilde', onclick: async () => { await pics.del(q.id); q.hasImg = false; (ED.media[q.id] = ED.media[q.id] || {}).img = false; show(q.src || null); edTouch(q); }}),
+    focusable ? h('span', {class: 'ed-hint', text: 'Klikk i bildet der zoomen skal starte.'}) : null);
+  return h('div', {class: 'ed-imgwrap'}, zone, file, acts);
+}
+function audioField(q) {
+  const st = h('span', {class: 'ed-hint', text: ''});
+  const setSt = has => { st.textContent = has ? 'Lyd lagret' : 'Ingen lyd ennå'; (ED.media[q.id] = ED.media[q.id] || {}).audio = has; edRowRefresh(q); };
+  idb.get(q.id).then(b => { st.textContent = b ? 'Lyd lagret' : 'Ingen lyd ennå'; });
+  let rec = null, chunks = [];
+  const recBtn = h('button', {class: 'btn primary rec', text: 'Spill inn', onclick: async () => {
+    if (rec) { rec.stop(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      rec = new MediaRecorder(stream); chunks = [];
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); await idb.put(q.id, new Blob(chunks, {type: rec.mimeType})); clips.forget(q.id); rec = null; recBtn.textContent = 'Spill inn på nytt'; recBtn.classList.remove('on'); setSt(true); };
+      rec.start(); recBtn.textContent = 'Stopp opptak'; recBtn.classList.add('on'); st.textContent = 'Tar opp. Si ordet tydelig.';
+    } catch (e) { toast('Fikk ikke tilgang til mikrofonen'); }
+  }});
+  const file = h('input', {type: 'file', accept: 'audio/*', class: 'hidden', onchange: async e => { const fl = e.target.files[0]; if (!fl) return; await idb.put(q.id, fl); clips.forget(q.id); setSt(true); }});
+  return h('div', {class: 'ed-inline'}, recBtn, st,
+    h('button', {class: 'btn small icon', title: 'Spill baklengs', 'aria-label': 'Spill baklengs', text: '◀', onclick: () => clips.play(q.id, 'rev')}),
+    h('button', {class: 'btn small icon', title: 'Spill forlengs', 'aria-label': 'Spill forlengs', text: '▶', onclick: () => clips.play(q.id, 'fwd')}),
+    h('button', {class: 'linkbtn', text: 'eller last opp en lydfil', onclick: () => file.click()}), file);
+}
+function drawField(q) {
+  const box = h('div', {class: 'wchips'});
+  const inp = h('input', {placeholder: 'Skriv et ord og trykk Enter, eller lim inn en hel liste'});
+  const count = h('span', {class: 'ed-hint'});
+  const addWords = txt => { const ws = String(txt).split(/[\n,;]+/).map(x => x.trim()).filter(Boolean); if (!ws.length) return; q.words = [...new Set([...(q.words || []), ...ws])]; edTouch(q); draw(); inp.focus(); };
+  const draw = () => {
+    fill(box, (q.words || []).map((w, k) => h('span', {class: 'wchip'}, w, h('button', {class: 'x', text: '×', 'aria-label': 'Fjern ' + w, onclick: () => { q.words.splice(k, 1); edTouch(q); draw(); }}))), inp);
+    count.textContent = `${(q.words || []).length} ord. Tegneren får to å velge mellom hver gang, så ha gjerne dobbelt så mange ord som tegninger.`;
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addWords(inp.value); inp.value = ''; } });
+  inp.addEventListener('paste', e => { const t = e.clipboardData.getData('text'); if (/[\n,;]/.test(t)) { e.preventDefault(); addWords(t); } });
+  draw();
+  const all = h('input', {type: 'checkbox', checked: !q.rounds});
+  const rounds = h('input', {type: 'number', min: 1, max: 30, value: q.rounds || 4, class: 'ed-num'});
+  const roundsWrap = h('label', {class: 'ed-field' + (q.rounds ? '' : ' hidden')}, h('span', {text: 'Antall tegninger'}), rounds);
+  all.addEventListener('change', () => { q.rounds = all.checked ? 0 : Math.max(1, +rounds.value || 4); roundsWrap.classList.toggle('hidden', all.checked); edTouch(q); });
+  rounds.addEventListener('input', () => { q.rounds = Math.max(1, Math.min(30, +rounds.value || 1)); edTouch(q); });
+  const secs = h('input', {type: 'number', min: 10, max: 120, value: q.time || 20, class: 'ed-num'});
+  secs.addEventListener('input', () => { q.time = Math.max(10, Math.min(120, +secs.value || 20)); edTouch(q); });
+  return h('div', {class: 'ed-draw'}, box, count,
+    h('div', {class: 'ed-inline'}, h('label', {class: 'ed-check'}, all, 'Alle tegner én gang'), roundsWrap, h('label', {class: 'ed-field'}, h('span', {text: 'Sekunder per tegning'}), secs)));
+}
+function moreField(q) {
+  if (q.type === 'draw') return null;
+  const d = h('details', {class: 'ed-more', open: ED.moreOpen === q.id});
+  d.addEventListener('toggle', () => { ED.moreOpen = d.open ? q.id : (ED.moreOpen === q.id ? null : ED.moreOpen); });
+  const sum = h('summary');
+  const upd = () => { sum.textContent = 'Flere valg: ' + moreSummary(q); };
+  ED.sumFns[q.id] = upd; upd();
+  const rows = [];
+  if (q.type !== 'time') {
+    const t = h('input', {type: 'number', min: 5, max: 180, value: q.time || 20, class: 'ed-num'});
+    t.addEventListener('input', () => { q.time = Math.max(5, Math.min(180, +t.value || 20)); edTouch(q); });
+    rows.push(h('label', {class: 'ed-field'}, h('span', {text: q.type === 'bluff' ? 'Sekunder å skrive' : 'Sekunder'}), t));
+  }
+  if (q.type === 'slider') {
+    const s = h('input', {type: 'number', step: 'any', value: q.step || 1, class: 'ed-num', title: 'Hvor mye tallet endrer seg for hvert hakk på slideren'});
+    s.addEventListener('input', () => { q.step = +s.value || 1; q.stepManual = true; edTouch(q); });
+    rows.push(h('label', {class: 'ed-field'}, h('span', {text: 'Slideren hopper med'}), s));
+  }
+  const flags = h('div', {class: 'ed-inline'});
+  for (const [k, label, tip] of [['steal', 'Stjel poeng', `Raskeste riktige svar tar ${STEAL} poeng fra en kollega`], ['bet', 'Dobbelt eller kvitt', `Alle kan satse opptil ${BET_MAX} poeng før spørsmålet`]]) {
+    const c = h('input', {type: 'checkbox', checked: !!q[k]}); c.addEventListener('change', () => { q[k] = c.checked; edTouch(q); });
+    flags.append(h('label', {class: 'ed-check', title: tip}, c, label));
+  }
+  const note = h('input', {value: q.note || '', placeholder: 'Vises sammen med fasiten'});
+  note.addEventListener('input', () => { q.note = note.value; edTouch(q); });
+  const types = Object.keys(Q_TYPES).filter(t => t !== 'draw');
+  const sel = h('select', {class: 'ed-sel'}, types.map(t => { const o = h('option', {value: t, text: Q_TYPES[t]}); if (t === q.type) o.selected = true; return o; }));
+  sel.addEventListener('change', () => changeType(q, sel.value));
+  add(d, sum, h('div', {class: 'ed-more-in'}, h('div', {class: 'ed-inline'}, rows), flags,
+    h('label', {class: 'ed-field wide'}, h('span', {text: 'Fakta ved fasit'}), note),
+    h('label', {class: 'ed-field'}, h('span', {text: 'Type'}), sel)));
+  return d;
 }
 async function blobToData(b) { return new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b); }); }
 async function exportData() {
