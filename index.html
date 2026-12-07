@@ -411,6 +411,10 @@ input[type=range].untouched{opacity:.45}
 .choose4{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px;width:100%}
 .choose4 .btn{padding:22px 10px;font-size:19px;background:var(--night2);color:var(--snow)}
 .hot-av.ann{width:26vh!important;height:26vh!important}
+.optcol{display:grid;gap:4px;font-size:13px;color:var(--mist)}
+.optlab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.okbox{display:inline-flex;align-items:center;gap:6px;color:var(--snow);font-size:13px;cursor:pointer}
+.okbox input{width:16px!important;height:16px;margin:0;accent-color:var(--russet)}
 </style>
 </head>
 <body>
@@ -2146,9 +2150,10 @@ function qFields(q) {
     } else if (q.type === 'choice') {
       const o4 = q.options.concat(['', '', '', '']).slice(0, 4);
       f.opts = o4.map((o, k) => h('input', {value: o, placeholder: k < 2 ? 'Påkrevd' : 'Valgfritt'}));
-      f.correct = h('input', {value: q.correct.map(k => k + 1).join(','), placeholder: 'f.eks. 2 eller 2,3'});
-      rows.push(h('div', {class: 'r'}, f.opts.map((el, k) => h('label', null, 'Alternativ ' + 'ABCD'[k], el))));
-      rows.push(h('div', {class: 'r'}, h('label', null, 'Riktig (1–4, flere med komma)', f.correct), h('label', null, 'Sekunder', f.time)));
+      f.ok = o4.map((o, k) => h('input', {type: 'checkbox', checked: (q.correct || []).includes(k)}));
+      rows.push(h('p', {class: 'mist', style: 'margin:0', text: 'Kryss av for riktig svar. Kryss av flere hvis flere skal gi poeng.'}));
+      rows.push(h('div', {class: 'r'}, f.opts.map((el, k) => h('div', {class: 'optcol'}, h('div', {class: 'optlab'}, h('span', {text: 'Alternativ ' + 'ABCD'[k]}), h('label', {class: 'okbox'}, f.ok[k], 'Riktig')), el))));
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Sekunder', f.time)));
     } else if (q.type === 'slider') {
       f.min = h('input', {type: 'number', value: q.min}); f.max = h('input', {type: 'number', value: q.max}); f.step = h('input', {type: 'number', value: q.step, step: 'any'}); f.ans = h('input', {type: 'number', value: q.answer, step: 'any'}); f.unit = h('input', {value: q.unit || '', placeholder: 'f.eks. « kr» eller « cm»'});
       rows.push(h('div', {class: 'r'}, h('label', null, 'Fra', f.min), h('label', null, 'Til', f.max), h('label', {title: 'Hvor mye tallet hopper for hvert hakk. 1 gir hele tall, 0,5 gir halve, 50 gir bare 50, 100, 150 osv.'}, 'Hopper med', f.step), h('label', null, 'Fasit', f.ans)));
@@ -2181,7 +2186,7 @@ function collectOne(f) {
       if (q.type === 'draw') { q.words = [...new Set(f.words.value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean))]; q.rounds = Math.max(0, Math.min(30, +f.rounds.value || 0)); q.time = Math.max(10, Math.min(120, +f.time.value || 20)); }
       if (q.type === 'choice') {
         const raw = f.opts.map(el => el.value.trim()), keep = raw.map((t, k) => t ? k : -1).filter(k => k >= 0);
-        const want = f.correct.value.split(/[ ,;]+/).map(x => +x - 1);
+        const want = f.ok.map((c, k) => c.checked ? k : -1).filter(k => k >= 0);
         q.options = keep.length >= 2 ? keep.map(k => raw[k]) : raw.slice(0, 4);
         const c = want.map(k => keep.indexOf(k)).filter(k => k >= 0);
         q.correct = c.length ? c : [0];
