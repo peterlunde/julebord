@@ -331,6 +331,11 @@ input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;bac
 .buzz.now.wait{background:var(--night3);color:var(--mist);font-size:72px}
 .p-go{color:var(--russet);font-weight:800;font-size:30px;letter-spacing:-.02em;margin:0}
 .p-wait{color:var(--mist);font-weight:700;font-size:30px;letter-spacing:-.02em;margin:0}
+.rules{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:62vw}
+.rules .lead{margin:1.4vh 0 5vh}
+.rules ol{list-style:none;margin:0;padding:0;display:grid;gap:3.2vh}
+.rules li{display:flex;gap:3vh;align-items:baseline;font-size:4vh;font-weight:600;line-height:1.25}
+.rules .n{flex:none;width:6vh;height:6vh;border-radius:50%;background:var(--russet);color:#fff;display:grid;place-items:center;font-size:3vh;font-weight:700;transform:translateY(.8vh)}
 </style>
 </head>
 <body>
@@ -757,6 +762,7 @@ function viewFor(pid) {
   if (S.phase === 'quiz') {
     const qs = hostQuestions(), z = S.quiz, q = qs[z.idx];
     const rem = z.started + z.dur - now;
+    if (z.stage === 'rules') { const r = RULES[z.rule]; return {...base, s: 'wait', key: 'rules' + z.idx, title: r.title, sub: r.steps.join(' ')}; }
     if (z.stage === 'bet') return {...base, s: 'bet', key: 'bet' + z.idx, max: BET_MAX, my: z.bets[pid], rem, dur: z.dur};
     if (z.stage === 'question') {
       const a = z.answers[pid];
@@ -965,9 +971,10 @@ function next() {
   audioCtx();
   const S = H.S;
   if (S.phase === 'lobby') return goIntro('quiz');
-  if (S.phase === 'intro') { if (S.intro === 'quiz') { S.qsnaps = S.qsnaps || {}; return openQuestion(0); } return startDraw(); }
+  if (S.phase === 'intro') { if (S.intro === 'quiz') { S.qsnaps = S.qsnaps || {}; S.rulesSeen = {}; return openQuestion(0); } return startDraw(); }
   if (S.phase === 'quiz') {
     const z = S.quiz, q = hostQuestions()[z.idx];
+    if (z.stage === 'rules') return proceedQuestion();
     if (z.stage === 'bet') return startQuestion();
     if (z.stage === 'question' || z.stage === 'vote') return closeQuestion();
     if (z.stage === 'reveal') return (q.steal && z.stealer && !z.stole) ? goSteal() : goBoard();
@@ -993,6 +1000,7 @@ function quizBack(i) {
   if (i < 0) { if (H.S.qsnaps && H.S.qsnaps[0]) restoreScores(H.S.qsnaps[0]); H.S.qsnaps = {}; return goIntro('quiz'); }
   // forget snapshots after i, so going forward again recalculates from here
   for (const k of Object.keys(H.S.qsnaps || {})) if (+k > i) delete H.S.qsnaps[k];
+  if (H.S.rulesSeen) { const rk = qs[i] && ruleKey(qs[i]); if (rk && !qs.slice(0, i).some(q => ruleKey(q) === rk)) delete H.S.rulesSeen[rk]; }
   openQuestion(Math.min(i, qs.length - 1));
 }
 function drawBack(round) {
@@ -1133,13 +1141,13 @@ function openQuestion(i) {
   snapScores(); H.S.qsnaps[i] = clone(H.S.snap);
   const z = H.S.quiz = {idx: i, stage: 'question', answers: {}, points: null, bets: {}, votes: {}};
   if (q.type === 'hot') z.target = pickHotTarget();
-  if (q.bet) {
-    z.stage = 'bet'; z.started = Date.now(); z.dur = 20000;
-    H.timer = setTimeout(startQuestion, z.dur);
-    saveHost(); renderHost(); pushViews(); beep(220, .25, 'sawtooth', .05); beep(330, .3, 'sawtooth', .05, .2);
+  const rk = ruleKey(q); H.S.rulesSeen = H.S.rulesSeen || {};
+  if (rk && !H.S.rulesSeen[rk]) {
+    H.S.rulesSeen[rk] = true; z.stage = 'rules'; z.rule = rk;
+    saveHost(); renderHost(); pushViews(); beep(392, .15, 'triangle', .08); beep(523, .2, 'triangle', .08, .12);
     return;
   }
-  startQuestion();
+  proceedQuestion();
 }
 function startQuestion() {
   const z = H.S.quiz, q = hostQuestions()[z.idx];
@@ -1158,6 +1166,40 @@ function startQuestion() {
   saveHost(); renderHost(); pushViews();
   beep(523, .1, 'triangle', .1); beep(784, .15, 'triangle', .1, .1);
   if (q.type === 'audio') setTimeout(() => clips.play(q.id, 'rev'), 600);
+}
+const RULES = {
+  mic: {title: 'Ta mikrofonen', sub: 'Her svarer du høyt, ikke på mobilen.', steps: [
+    'Trykk «Jeg vet det» på mobilen når du tror du har svaret.',
+    'Den som trykker først, får mikrofonen. Klokka stopper, og du sier svaret høyt.',
+    `Riktig gir poeng, jo raskere jo bedre. Feil gir −${WRONG}, og du har bare ett forsøk per spørsmål.`]},
+  who: {title: 'Hvem av oss?', sub: 'Det finnes ikke noe fasitsvar her.', steps: [
+    'Et spørsmål om gjengen dukker opp.',
+    'Stem på mobilen på den du synes passer best. Du kan stemme på deg selv.',
+    'Stemmer du som flertallet, får du 100 poeng.']},
+  hot: {title: 'Gjett hva X svarte', sub: 'Hvor godt kjenner dere hverandre?', steps: [
+    'Appen velger én av dere. Den personen svarer ærlig, i hemmelighet.',
+    'Resten gjetter på mobilen hva personen svarte.',
+    'Riktig gjetning gir 100 poeng, og personen får 30 for hver som traff.']},
+  time: {title: 'Tidsfølelse', sub: 'Ingen klokke. Bare magefølelsen.', steps: [
+    'Skjermen teller ned 3, 2, 1. Klokka starter når det står «Klokka går».',
+    'Trykk «Nå» på mobilen når du tror tiden er inne.',
+    'Nærmest vinner. Bommer du med mer enn fire sekunder, får du null.']},
+  bluff: {title: 'Bløff', sub: 'Du trenger ikke vite svaret. Du må bare lyve godt.', steps: [
+    'Skriv et falskt svar som høres troverdig ut.',
+    'Alle bløffene og det riktige svaret vises. Stem på det du tror er riktig.',
+    'Riktig svar gir 100 poeng, og du får 50 for hver som går på bløffen din.']},
+};
+const ruleKey = q => SPOKEN(q.type) ? 'mic' : RULES[q.type] ? q.type : null;
+function proceedQuestion() {
+  const z = H.S.quiz, q = hostQuestions()[z.idx];
+  clearTimers();
+  if (q.bet) {
+    z.stage = 'bet'; z.started = Date.now(); z.dur = 20000;
+    H.timer = setTimeout(startQuestion, z.dur);
+    saveHost(); renderHost(); pushViews(); beep(220, .25, 'sawtooth', .05); beep(330, .3, 'sawtooth', .05, .2);
+    return;
+  }
+  startQuestion();
 }
 function pickHotTarget() {
   const S = H.S; S.hotCount = S.hotCount || {};
@@ -1391,6 +1433,7 @@ function nextButtonLabel() {
   const S = H.S;
   if (S.phase === 'lobby') return 'Start quizen';
   if (S.phase === 'intro') return 'Start';
+  if (S.phase === 'quiz' && S.quiz.stage === 'rules') return 'Start spørsmålet';
   if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : S.quiz.stage === 'reveal' ? 'Vis stillingen' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til tegn og gjett');
   if (S.phase === 'scores') return S.after === 'quiz' ? 'Til tegn og gjett' : 'Til finalen';
   if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : S.draw.stage === 'reveal' ? 'Vis stillingen' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : 'Til finalen');
@@ -1426,9 +1469,9 @@ function stLobby(st) {
 function stIntro(st) {
   const quiz = H.S.intro === 'quiz';
   const lines = quiz
-    ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Raske, riktige svar gir mest poeng. På tallspørsmål teller det hvor nærme du kommer.', `${hostQuestions().length} spørsmål.`]
+    ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Ingen kunnskapsprøve. Det handler mest om hverandre, magefølelse og bløff.', `${hostQuestions().length} spørsmål. Før hver ny spørsmålstype får dere reglene.`]
     : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Første riktige svar vinner runden. Feil svar gir −' + WRONG + ' poeng.', `Alle tegner én gang, ${DRAW_TIME} sekunder hver.`];
-  add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Klättermusen-quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
+  add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function stBoard(st) {
   const S = H.S, B = boardData(), n = B.after.length;
@@ -1541,6 +1584,13 @@ function betLineEl(z) {
 function stQuizExtra(st, z, q, count) {
   const now = Date.now(), ans = z.answers, pts = z.points || {};
   const facesOf = ids => h('div', {class: 'mini'}, ids.map(pid => avatarImg(pav(pid))));
+  if (z.stage === 'rules') {
+    const r = RULES[z.rule];
+    add(st, h('div', {class: 'rules'}, h('h1', {class: 'display', text: r.title}), h('p', {class: 'lead', text: q.type === 'audio' ? 'Et produktnavn spilles baklengs. Du svarer høyt, ikke på mobilen.' : r.sub}),
+      h('ol', null, r.steps.map((t, i) => h('li', {class: 'land', style: `animation-delay:${300 + i * 450}ms`}, h('span', {class: 'n', text: i + 1}), h('span', {text: t}))))));
+    add(st, ...foot(count));
+    return true;
+  }
   if (z.stage === 'bet') {
     add(st, h('h1', {class: 'display', text: 'Dobbelt eller kvitt'}),
       h('p', {class: 'lead', style: 'margin-top:2vh', text: `Sats opptil ${BET_MAX} poeng på at du klarer neste spørsmål. Bommer du, mister du det du satset.`}),
