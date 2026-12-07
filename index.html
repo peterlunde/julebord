@@ -225,7 +225,21 @@ input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;bac
 .hintp{font-size:26px;font-weight:800;letter-spacing:.3em;min-height:32px}
 .board-head{opacity:0;transform:translateY(1vh);transition:opacity .5s,transform .5s}
 .board-head.in{opacity:1;transform:none}
-.board{position:relative;margin-top:4vh;max-width:120vh}
+.board{position:relative}
+.board-wrap{display:grid;grid-template-columns:minmax(0,1fr) 34vw;gap:4vw;margin-top:4vh;align-items:start}
+.facts{display:flex;flex-direction:column;gap:2vh}
+.fact{font-size:3.2vh;font-weight:650;line-height:1.25;background:var(--night2);border-radius:12px;padding:2.4vh 2.6vh;opacity:0;transform:translateX(3vw);transition:opacity .5s,transform .6s cubic-bezier(.2,1.2,.4,1)}
+.fact.in{opacity:1;transform:none}
+.stamp{display:inline-block;margin-left:1.4vh;background:var(--russet);color:#1d1208;font-size:2vh;font-weight:800;padding:.4vh 1vh;border-radius:6px;vertical-align:middle;animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:scale(2.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.brow{padding:0 1.6vh;border-radius:10px}
+.brow.up{animation:flash 1.4s ease-out}
+@keyframes flash{0%{background:rgba(207,106,51,.55);transform:scale(1.04)}100%{background:transparent;transform:none}}
+.brow.down{animation:shake .5s .5s}
+@keyframes shake{0%,100%{translate:0}25%{translate:-.8vh}75%{translate:.8vh}}
+.gain.pop{animation:gpop .45s cubic-bezier(.2,1.8,.4,1)}
+@keyframes gpop{from{transform:scale(2);opacity:0}to{transform:none;opacity:1}}
+.gain.minus{color:#e48c7c}
 .brow{position:absolute;left:0;right:0;display:grid;grid-template-columns:5vh 7vh 1fr auto 9vh;align-items:center;gap:2vh;font-size:3.4vh;font-weight:700;transition:top .9s cubic-bezier(.3,1.25,.4,1)}
 .brow img{width:6.4vh;height:6.4vh}
 .brow .rk{color:var(--mist);font-weight:500}
@@ -240,11 +254,23 @@ input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;bac
 .mic-q{font-size:2.2vh;color:var(--mist);margin-top:.6vh}
 .mic-b{margin-left:auto;display:flex;gap:1vh}
 .mic-b .btn{font-size:2.4vh;padding:1.4vh 2vw}
-.feed .mic{flex-direction:column;align-items:flex-start}
-.feed .mic-b{margin-left:0}
+.feed .mic,.zoom-side .mic{flex-direction:column;align-items:flex-start}
+.feed .mic-b,.zoom-side .mic-b{margin-left:0}
 .buzz{flex:1;min-height:200px;border-radius:24px;background:var(--russet);color:#1d1208;font-size:34px;font-weight:800;letter-spacing:-.02em}
 .buzz:active{transform:scale(.97)}
 .buzz:disabled{opacity:.5}
+.zoom-row{display:grid;grid-template-columns:minmax(0,1fr) 30vw;gap:3vw;flex:1;min-height:0;align-items:start}
+.zoom{height:62vh;border-radius:10px;overflow:hidden;background:var(--paper);display:flex;align-items:center;justify-content:center}
+.zoom img{max-width:100%;max-height:100%;display:block}
+@keyframes zoomout{from{transform:scale(10)}to{transform:scale(1)}}
+.zoom-side .answer-big{margin-bottom:3vh}
+.zoom-side .rt-list{grid-template-columns:1fr}
+.zedit{display:grid;grid-template-columns:320px 1fr;gap:14px}
+.zprev{position:relative;background:var(--night);border-radius:8px;min-height:160px;cursor:crosshair;overflow:hidden}
+.zprev img{width:100%;display:block}
+.zprev.empty::after{content:"Ingen bilde ennå";position:absolute;inset:0;display:grid;place-items:center;color:var(--mist)}
+.zprev .focus{position:absolute;width:26px;height:26px;border:3px solid var(--russet);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #fff}
+.zprev.empty .focus{display:none}
 </style>
 </head>
 <body>
@@ -443,6 +469,32 @@ const clips = {
   forget(id) { delete this.cache[id]; },
 };
 
+/* ---------------- bilder til zoomspørsmål ---------------- */
+const pics = {
+  urls: {},
+  async url(id) { if (this.urls[id]) return this.urls[id]; const b = await idb.get(id + ':img'); if (!b) return null; return this.urls[id] = URL.createObjectURL(b); },
+  async save(id, file) {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .88));
+    await idb.put(id + ':img', blob); if (this.urls[id]) URL.revokeObjectURL(this.urls[id]); delete this.urls[id];
+  },
+  async del(id) { await idb.del(id + ':img'); if (this.urls[id]) URL.revokeObjectURL(this.urls[id]); delete this.urls[id]; },
+};
+function zoomView(q, z) {
+  const img = h('img', {alt: ''});
+  const box = h('div', {class: 'zoom'}, img);
+  pics.url(q.id).then(u => { if (u) img.src = u; else box.replaceChildren(h('p', {class: 'lead', style: 'padding:4vh', text: 'Ingen bilde lastet opp for dette spørsmålet. Legg det inn under Oppsett.'})); });
+  img.style.transformOrigin = `${(q.fx ?? .5) * 100}% ${(q.fy ?? .5) * 100}%`;
+  if (z) {
+    const el = Math.max(0, (z.pausedAt || Date.now()) - z.started) / 1000;
+    img.style.animation = `zoomout ${z.dur / 1000}s cubic-bezier(.45,0,.85,.55) ${-el}s forwards`;
+    if (z.pausedAt) img.style.animationPlayState = 'paused';
+  }
+  return box;
+}
+
 /* ---------------- transports ---------------- */
 class LocalHost {
   constructor(code, hd) { this.hd = hd; this.ch = new BroadcastChannel('kmjb-' + code); this.ch.onmessage = e => { const m = e.data; if (m && m.to === 'host') hd.onMessage(m.from, m.data); }; setTimeout(() => hd.onReady(), 0); }
@@ -588,8 +640,15 @@ function viewFor(pid) {
     if (passed.length) lines.push(`Du gikk forbi ${list(passed)}.`);
     if (passedMe.length) lines.push(`${list(passedMe)} gikk forbi deg.`);
     let title;
-    if (r === 0) { title = 'Du leder'; const two = B.after[1]; if (two) lines.push(B.now[pid] === B.now[two] ? `Likt med ${pname(two)}.` : `${B.now[pid] - B.now[two]} poeng foran ${pname(two)}.`); }
-    else { title = `Du er nummer ${r + 1}`; const ahead = B.after[r - 1]; lines.push(B.now[ahead] === B.now[pid] ? `Likt med ${pname(ahead)}.` : `${B.now[ahead] - B.now[pid]} poeng bak ${pname(ahead)}.`); }
+    if (r === 0) {
+      title = 'Du leder'; const two = B.after[1];
+      if (two) { const gap = B.now[pid] - B.now[two]; lines.push(gap === 0 ? `Likt med ${pname(two)}.` : `${gap} poeng foran ${pname(two)}.`); if (gap <= 60) lines.push(`${pname(two)} puster deg i nakken.`); }
+    } else {
+      title = `Du er nummer ${r + 1}`; const ahead = B.after[r - 1], gap = B.now[ahead] - B.now[pid];
+      lines.push(gap === 0 ? `Likt med ${pname(ahead)}.` : `${gap} poeng bak ${pname(ahead)}.`);
+      if (gap > 0 && gap <= 140) lines.push(`Ett riktig svar, så er du forbi ${pname(ahead)}.`);
+      else if (r === B.after.length - 1 && B.after.length >= 3) lines.push('Sisteplass. Nå må det skje noe.');
+    }
     const k = S.phase === 'quiz' ? 'bq' + S.quiz.idx : 'bd' + S.draw.round;
     return {...base, s: 'board', key: k, title, sub: lines.join(' '), gain};
   }
@@ -600,7 +659,7 @@ function viewFor(pid) {
       const v = {...base, s: 'q', key: 'q' + z.idx, i: z.idx, n: qs.length, type: q.type, text: q.text, rem: z.started + z.dur - now, dur: z.dur, answered: !!a, my: a ? a.v : null};
       if (q.type === 'choice') v.options = q.options;
       if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
-      if (q.type === 'text' || q.type === 'audio') Object.assign(v, micView(z, pid), {s: 'buzz', title: q.text, tried: !!(z.answers[pid])});
+      if (SPOKEN(q.type)) Object.assign(v, micView(z, pid), {s: 'buzz', title: q.text, tried: !!(z.answers[pid])});
       return v;
     }
     const pts = (z.points || {})[pid];
@@ -635,8 +694,9 @@ function hintText(d) {
   return Array.from(d.word).map((ch, i) => ch === ' ' || ch === '-' ? (ch === ' ' ? '  ' : '-') : (lvl >= 2 && i === d.revealIdx ? ch.toUpperCase() : '_')).join(' ').replace(/ {5}/g, '   ');
 }
 
+const SPOKEN = t => t === 'text' || t === 'audio' || t === 'zoom';
 /* ---- mikrofon: trykk «Jeg vet det», si svaret høyt, verten godkjenner ---- */
-function micZ() { const S = H.S; if (S.phase === 'quiz' && S.quiz && S.quiz.stage === 'question') { const q = hostQuestions()[S.quiz.idx]; return (q.type === 'text' || q.type === 'audio') ? S.quiz : null; } if (S.phase === 'draw' && S.draw && S.draw.stage === 'drawing') return S.draw; return null; }
+function micZ() { const S = H.S; if (S.phase === 'quiz' && S.quiz && S.quiz.stage === 'question') { const q = hostQuestions()[S.quiz.idx]; return SPOKEN(q.type) ? S.quiz : null; } if (S.phase === 'draw' && S.draw && S.draw.stage === 'drawing') return S.draw; return null; }
 function micView(z, pid) {
   const q = z.queue || [], now = Date.now();
   return {mic: z.mic || null, micName: z.mic ? pname(z.mic) : '', me: z.mic === pid, qpos: q.indexOf(pid) + 1, wait: Math.max(0, (z.cool && z.cool[pid] || 0) - now), paused: !!z.pausedAt, pen: WRONG};
@@ -666,7 +726,7 @@ function micJudge(ok) {
   if (H.S.phase === 'quiz') {
     z.answers[pid] = {v: ok ? 'Riktig' : 'Feil', at: elapsed, ok};
     if (ok) { z.queue = []; saveHost(); ding(); return closeQuestion(true); }
-    if (p) p.score -= WRONG;
+    if (p) { p.score -= WRONG; stat(pid).wrong += WRONG; }
     send(pid, {t: 'toast', text: `Feil, −${WRONG} poeng`}); buzz();
   } else {
     if (ok) {
@@ -679,7 +739,7 @@ function micJudge(ok) {
       z.queue = []; z.pausedAt = null; saveHost(); renderHost(); pushViews();
       return setTimeout(endRound, 1200);
     } else {
-      if (p) p.score -= WRONG;
+      if (p) { p.score -= WRONG; stat(pid).wrong += WRONG; }
       z.cool = z.cool || {}; z.cool[pid] = Date.now() + RETRY_MS;
       z.feed.push({pid, miss: true});
       send(pid, {t: 'toast', text: `Feil, −${WRONG} poeng`}); buzz();
@@ -779,6 +839,54 @@ function boardData() {
   const before = rankBy(prev), after = rankBy(now);
   return {prev, now, before, after, rb: pid => before.indexOf(pid), ra: pid => after.indexOf(pid)};
 }
+function stat(pid) { const st = H.S.stats || (H.S.stats = {}); return st[pid] || (st[pid] = {streak: 0, cold: 0, wrong: 0}); }
+function boardFacts(B, headline) {
+  const S = H.S, nm = pname, out = [], n = B.after.length;
+  const pushF = (p, t) => out.push({p: p + Math.random() * .5, t});
+  if (S.phase === 'quiz') {
+    const z = S.quiz, q = hostQuestions()[z.idx], pts = z.points || {};
+    const answered = Object.keys(z.answers).filter(x => S.players[x]);
+    const hits = answered.filter(x => pts[x] > 0);
+    if (q.type === 'slider' && answered.length) {
+      const best = answered.slice().sort((a, b) => Math.abs(z.answers[a].v - q.answer) - Math.abs(z.answers[b].v - q.answer))[0];
+      const diff = +Math.abs(z.answers[best].v - q.answer).toFixed(2);
+      pushF(3, diff === 0 ? `${nm(best)} traff blink` : `Nærmest var ${nm(best)}, bare ${fmtNum(diff, q.unit)} unna`);
+      const worst = answered.slice().sort((a, b) => Math.abs(z.answers[b].v - q.answer) - Math.abs(z.answers[a].v - q.answer))[0];
+      if (worst !== best && answered.length >= 3) pushF(2.5, `${nm(worst)} bommet med ${fmtNum(+Math.abs(z.answers[worst].v - q.answer).toFixed(2), q.unit)}`);
+    } else if (hits.length) {
+      const fast = hits.slice().sort((a, b) => z.answers[a].at - z.answers[b].at)[0];
+      pushF(2.5, `Raskest var ${nm(fast)}, på ${(z.answers[fast].at / 1000).toFixed(1).replace('.', ',')} sekunder`);
+    }
+    if (q.type !== 'slider') {
+      if (n >= 3 && hits.length === 1) pushF(4, `Bare ${nm(hits[0])} visste den`);
+      if (answered.length && !hits.length) pushF(4, 'Ingen fikk den. Noen bør lese katalogen.');
+      if (n >= 3 && hits.length === n) pushF(2, 'Alle fikk den. For lett?');
+    }
+  } else if (S.phase === 'draw') {
+    const d = S.draw, drawer = d.order[d.round], got = Object.keys(d.guessed)[0];
+    if (got) pushF(3, `${nm(got)} knakk tegningen til ${nm(drawer)}`);
+    else pushF(4, `Ingen skjønte hva ${nm(drawer)} tegnet`);
+    const miss = {}; d.feed.filter(f => f.miss).forEach(f => { miss[f.pid] = (miss[f.pid] || 0) + 1; });
+    const [mp, mc] = Object.entries(miss).sort((a, b) => b[1] - a[1])[0] || [];
+    if (mc >= 2) pushF(3, `${nm(mp)} bommet ${mc} ganger på én tegning`);
+  }
+  const ids = Object.keys(S.players);
+  const hot = ids.map(x => [x, stat(x).streak]).sort((a, b) => b[1] - a[1])[0];
+  if (hot && hot[1] >= 3) pushF(3.5, `${nm(hot[0])} har ${hot[1]} riktige på rad`);
+  const cold = ids.map(x => [x, stat(x).cold]).sort((a, b) => b[1] - a[1])[0];
+  if (cold && cold[1] >= 3) pushF(2.5, `${nm(cold[0])} har bommet ${cold[1]} ganger på rad`);
+  const wr = ids.map(x => [x, stat(x).wrong]).sort((a, b) => b[1] - a[1])[0];
+  if (wr && wr[1] >= 100) pushF(2.2, `${nm(wr[0])} har tapt ${wr[1]} poeng på å bomme`);
+  const [a, b] = B.after;
+  if (a && b && !/skiller|leder med|står likt/.test(headline)) {
+    const gap = B.now[a] - B.now[b];
+    if (gap > 0 && gap <= 60) pushF(3, `${nm(b)} er bare ${gap} poeng bak ${nm(a)}`);
+    else if (gap >= 250) pushF(2, `${nm(a)} stikker av med ${gap} poeng`);
+  }
+  const last = B.after[n - 1];
+  if (n >= 4 && B.now[last] < B.now[a]) pushF(1.5, `${nm(last)} ligger sist. Nå må det skje noe.`);
+  return out.sort((x, y) => y.p - x.p).slice(0, 2).map(f => f.t);
+}
 function boardHeadline(B) {
   const nm = pname, [a, b] = B.after;
   if (!a || !B.now[a]) return 'Ingen poeng ennå';
@@ -834,6 +942,7 @@ function closeQuestion() {
     z.points[pid] = pts;
     if (H.S.players[pid]) H.S.players[pid].score += pts;
   }
+  for (const pid of Object.keys(H.S.players)) { const st = stat(pid); if ((z.points[pid] || 0) > 0) { st.streak++; st.cold = 0; } else { st.streak = 0; st.cold++; } }
   saveHost(); renderHost(); pushViews(); ding();
 }
 
@@ -988,30 +1097,41 @@ function stIntro(st) {
 function stBoard(st) {
   const S = H.S, B = boardData(), n = B.after.length;
   const sub = S.phase === 'quiz' ? `Etter spørsmål ${S.quiz.idx + 1} av ${hostQuestions().length}` : `Etter runde ${S.draw.round + 1} av ${S.draw.order.length}`;
-  const rowH = Math.min(9, 64 / Math.max(1, n));
-  const head = h('h1', {class: 'display board-head', text: boardHeadline(B)});
-  add(st, head, h('p', {class: 'lead', style: 'margin-top:1.4vh', text: sub}));
-  setTimeout(() => head.classList.add('in'), 1500);
+  const rowH = Math.min(8.6, 60 / Math.max(1, n));
+  const headline = boardHeadline(B), facts = boardFacts(B, headline);
+  const head = h('h1', {class: 'display board-head', text: headline});
+  add(st, h('p', {class: 'lead', text: sub}), head);
+  setTimeout(() => head.classList.add('in'), 1700);
   const box = h('div', {class: 'board', style: `height:${n * rowH}vh`});
+  const newLeader = B.before[0] !== B.after[0] && B.now[B.after[0]] > 0 ? B.after[0] : null;
   B.before.forEach(pid => {
     const p = H.S.players[pid], from = B.rb(pid), to = B.ra(pid), gain = B.now[pid] - B.prev[pid], jump = from - to;
     const scoreEl = h('span', {class: 'sc', text: B.prev[pid]});
     const rk = h('span', {class: 'rk', text: from + 1});
     const extra = h('span', {class: 'gain'});
-    const row = h('div', {class: 'brow', style: `top:${from * rowH}vh;height:${rowH}vh`}, rk, avatarImg(p.avatar), h('span', {class: 'nm', text: p.name}), extra, scoreEl);
+    const nmEl = h('span', {class: 'nm', text: p.name});
+    const row = h('div', {class: 'brow', style: `top:${from * rowH}vh;height:${rowH}vh`}, rk, avatarImg(p.avatar), nmEl, extra, scoreEl);
     box.append(row);
     setTimeout(() => {
-      row.style.top = to * rowH + 'vh'; rk.textContent = to + 1; if (to === 0 && B.now[pid] > 0) row.classList.add('top');
-      if (gain > 0) extra.textContent = '+' + gain;
-      if (jump > 0) { row.classList.add('up'); extra.textContent = (gain > 0 ? '+' + gain + '  ' : '') + '▲' + jump; }
+      if (gain) { extra.textContent = (gain > 0 ? '+' : '−') + Math.abs(gain); extra.classList.add('pop', gain > 0 ? 'plus' : 'minus'); }
       const t0 = performance.now(), a = B.prev[pid], b = B.now[pid];
-      (function count(t) { const k = Math.min(1, (t - t0) / 900); scoreEl.textContent = Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(count); })(t0);
-    }, 700);
+      (function count(t) { const k = Math.min(1, (t - t0) / 800); scoreEl.textContent = Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(count); })(t0);
+    }, 500);
+    setTimeout(() => {
+      row.style.top = to * rowH + 'vh'; rk.textContent = to + 1;
+      if (jump > 0) { row.classList.add('up'); extra.textContent += '  ▲' + jump; }
+      if (jump < 0) row.classList.add('down');
+      if (pid === newLeader) { row.classList.add('top'); nmEl.append(h('span', {class: 'stamp', text: 'Ny leder'})); }
+      else if (to === 0 && B.now[pid] > 0) row.classList.add('top');
+    }, 1300);
   });
-  add(st, box);
-  setTimeout(() => { if (B.before.join() !== B.after.join()) { beep(523, .08, 'triangle', .08); beep(659, .08, 'triangle', .08, .08); beep(784, .14, 'triangle', .09, .16); } }, 700);
+  const factEls = facts.map((t, i) => { const el = h('div', {class: 'fact', text: t}); setTimeout(() => el.classList.add('in'), 2400 + i * 700); return el; });
+  add(st, h('div', {class: 'board-wrap'}, box, h('div', {class: 'facts'}, factEls)));
+  setTimeout(() => { if (B.before.join() !== B.after.join()) { beep(392, .09, 'triangle', .09); beep(523, .09, 'triangle', .09, .09); beep(659, .09, 'triangle', .09, .18); beep(784, .18, 'triangle', .1, .27); } }, 1300);
+  if (newLeader) setTimeout(() => { beep(1047, .25, 'triangle', .1); beep(1319, .35, 'triangle', .1, .12); }, 1900);
 }
 function stQuiz(st) {
+  const stage0 = st;
   const z = H.S.quiz;
   if (z.stage === 'board') return stBoard(st);
   const qs = hostQuestions(), q = qs[z.idx], count = `${z.idx + 1}/${qs.length}`;
@@ -1023,7 +1143,12 @@ function stQuiz(st) {
     add(st, h('h1', {class: 'display qtext', text: q.text}), audio);
     if (q.type === 'choice') add(st, h('div', {class: 'opts'}, q.options.map((o, i) => h('div', {class: 'opt o' + i}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o})))));
     if (q.type === 'slider') add(st, h('p', {class: 'hintline', text: `Svar med slideren på mobilen, fra ${fmtNum(q.min, q.unit)} til ${fmtNum(q.max, q.unit)}.`}));
-    if (q.type === 'text' || q.type === 'audio') {
+    if (SPOKEN(q.type)) {
+      if (q.type === 'zoom') {
+        add(st, h('div', {class: 'zoom-row'}, zoomView(q, z), h('div', {class: 'zoom-side'}, micPanel(z, `Kjenner du igjen produktet? Trykk «Jeg vet det» og si det høyt. Jo tidligere, jo flere poeng. Feil svar gir −${WRONG}.`))));
+        add(st, ...foot(count, remOf(z), z.dur, !!z.pausedAt));
+        return;
+      }
       add(st, micPanel(z, `Vet du svaret? Trykk «Jeg vet det» på mobilen og si det høyt. Feil svar gir −${WRONG} poeng.`));
       const missed = Object.keys(z.answers).filter(x => !z.answers[x].ok).map(pname);
       if (missed.length && !z.mic) add(st, h('p', {class: 'hintline', style: 'margin-top:1vh', text: 'Bommet: ' + missed.join(', ')}));
@@ -1061,14 +1186,15 @@ function stQuiz(st) {
     scale.append(fas); setTimeout(() => { fas.style.opacity = 1; }, 60);
     add(st, h('div', {style: `flex:1;display:flex;align-items:flex-end;padding-bottom:16vh;padding-top:${6 + Math.min(lanes.length, 4) * 13}vh`}, h('div', {style: 'width:100%'}, scale)));
   } else {
-    add(st, h('div', {class: 'answer-big', text: fasitText(q)}));
+    if (q.type === 'zoom') { const zr = h('div', {class: 'zoom-row'}, zoomView(q, null), h('div', {class: 'zoom-side'}, h('div', {class: 'answer-big', text: fasitText(q)}))); add(st, zr); st = zr.querySelector('.zoom-side'); }
+    else add(st, h('div', {class: 'answer-big', text: fasitText(q)}));
     add(st, h('div', {class: 'rt-list'}, who.map((pid, i) => {
       const ok = pts[pid] > 0;
       const a = ans[pid];
       return h('div', {class: 'rt land ' + (ok ? 'ok' : 'no'), style: `animation-delay:${i * 90}ms`}, avatarImg(pav(pid)), h('span', {text: a.ok != null ? pname(pid) : (a.v || '–')}), h('span', {class: 'p', text: ok ? '+' + pts[pid] : (a.ok === false ? '−' + WRONG : 'feil')}));
     })));
   }
-  add(st, ...foot(`${z.idx + 1}/${qs.length}`));
+  add(stage0, ...foot(`${z.idx + 1}/${qs.length}`));
 }
 function renderAnsweredRow() {
   const el = $('#answered'); if (!el || H.S.phase !== 'quiz') return;
@@ -1162,12 +1288,13 @@ function openSettings() {
   ({q: setQuestions, a: setAudio, w: setWords, p: setPlayers, j: setJump})[H.settingsTab](body, modal);
   document.body.append(modal);
 }
-const Q_TYPES = {choice: 'Flervalg', slider: 'Tall (slider)', text: 'Si svaret høyt', audio: 'Baklengs-lyd'};
+const Q_TYPES = {choice: 'Flervalg', slider: 'Tall (slider)', text: 'Si svaret høyt', zoom: 'Zoombilde', audio: 'Baklengs-lyd'};
 function newQuestion(type) {
   const id = 'q' + rid(6);
   if (type === 'choice') return {id, type, text: '', options: ['', '', '', ''], correct: [0], time: 20, note: ''};
   if (type === 'slider') return {id, type, text: '', min: 0, max: 100, step: 1, answer: 50, unit: '', time: 25, note: ''};
   if (type === 'audio') return {id, type, text: 'Baklengs: hvilket produkt er dette?', accept: [''], time: 45, note: ''};
+  if (type === 'zoom') return {id, type, text: 'Hvilket produkt er dette?', accept: [''], time: 40, fx: .5, fy: .5, note: ''};
   return {id, type: 'text', text: '', accept: [''], time: 30, note: ''};
 }
 function setQuestions(body) {
@@ -1189,6 +1316,17 @@ function setQuestions(body) {
       f.min = h('input', {type: 'number', value: q.min}); f.max = h('input', {type: 'number', value: q.max}); f.step = h('input', {type: 'number', value: q.step, step: 'any'}); f.ans = h('input', {type: 'number', value: q.answer, step: 'any'}); f.unit = h('input', {value: q.unit || '', placeholder: 'f.eks. « kr» eller « cm»'});
       rows.push(h('div', {class: 'r'}, h('label', null, 'Fra', f.min), h('label', null, 'Til', f.max), h('label', null, 'Steg', f.step), h('label', null, 'Fasit', f.ans)));
       rows.push(h('div', {class: 'r'}, h('label', null, 'Enhet', f.unit), h('label', null, 'Sekunder', f.time)));
+    } else if (q.type === 'zoom') {
+      f.acc = h('input', {value: (q.accept || []).join(', '), placeholder: 'Produktnavnet'});
+      const prevImg = h('img', {alt: ''}), mark = h('i', {class: 'focus'}), prev = h('div', {class: 'zprev'}, prevImg, mark);
+      const place = () => { mark.style.left = (q.fx ?? .5) * 100 + '%'; mark.style.top = (q.fy ?? .5) * 100 + '%'; };
+      pics.url(q.id).then(u => { if (u) prevImg.src = u; else prev.classList.add('empty'); }); place();
+      prev.addEventListener('click', e => { const r = prevImg.getBoundingClientRect(); if (!r.width) return; q.fx = +((e.clientX - r.left) / r.width).toFixed(3); q.fy = +((e.clientY - r.top) / r.height).toFixed(3); f.q.fx = q.fx; f.q.fy = q.fy; place(); store.set('kmjb-questions', H.Q); });
+      const file = h('input', {type: 'file', accept: 'image/*', class: 'hidden', onchange: async e => { const fl = e.target.files[0]; if (!fl) return; await pics.save(q.id, fl); const u = await pics.url(q.id); prevImg.src = u; prev.classList.remove('empty'); }});
+      rows.push(h('div', {class: 'zedit'}, prev, h('div', {style: 'display:grid;gap:8px;align-content:start'},
+        h('div', {class: 'arow'}, h('button', {class: 'btn primary', text: 'Last opp bilde', onclick: () => file.click()}), file),
+        h('p', {class: 'mist', text: 'Klikk på bildet der zoomen skal starte, gjerne en detalj som er vanskelig å kjenne igjen.'}),
+        h('label', null, 'Fasit (flere godkjente svar med komma mellom)', f.acc), h('label', null, 'Sekunder', f.time))));
     } else {
       f.acc = h('input', {value: (q.accept || []).join(', '), placeholder: 'Fasit'});
       rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 3'}, 'Fasit (flere godkjente svar med komma mellom). Du godkjenner selv når noen svarer høyt.', f.acc), h('label', null, 'Sekunder', f.time)));
@@ -1199,7 +1337,7 @@ function setQuestions(body) {
         h('label', null, f.on, 'Med i quizen'),
         h('button', {class: 'btn small', 'aria-label': 'Flytt opp', disabled: i === 0, text: '↑', onclick: act(() => { [H.Q[i - 1], H.Q[i]] = [H.Q[i], H.Q[i - 1]]; })}),
         h('button', {class: 'btn small', 'aria-label': 'Flytt ned', disabled: i === H.Q.length - 1, text: '↓', onclick: act(() => { [H.Q[i + 1], H.Q[i]] = [H.Q[i], H.Q[i + 1]]; })}),
-        h('button', {class: 'btn small danger', text: 'Slett', onclick: () => { if (!confirm('Slette spørsmål ' + (i + 1) + '?')) return; act(() => { const [gone] = H.Q.splice(i, 1); if (gone.type === 'audio') { idb.del(gone.id); clips.forget(gone.id); } })(); }})),
+        h('button', {class: 'btn small danger', text: 'Slett', onclick: () => { if (!confirm('Slette spørsmål ' + (i + 1) + '?')) return; act(() => { const [gone] = H.Q.splice(i, 1); if (gone.type === 'audio') { idb.del(gone.id); clips.forget(gone.id); } if (gone.type === 'zoom') pics.del(gone.id); })(); }})),
       h('label', null, 'Spørsmål', f.text), ...rows, h('label', null, 'Fakta ved fasit', f.note)));
     return f;
   });
@@ -1214,7 +1352,7 @@ function setQuestions(body) {
         q.correct = c.length ? c : [0];
       }
       if (q.type === 'slider') { q.min = +f.min.value; q.max = +f.max.value; q.step = +f.step.value || 1; q.answer = +f.ans.value; q.unit = f.unit.value; }
-      if (q.type === 'text' || q.type === 'audio') q.accept = f.acc.value.split(',').map(x => x.trim()).filter(Boolean);
+      if (SPOKEN(q.type)) q.accept = f.acc.value.split(',').map(x => x.trim()).filter(Boolean);
       return q;
     });
   }
@@ -1384,7 +1522,7 @@ function renderPlayer(v) {
   if (s !== 'draw' && P.pad) { clearInterval(P.pad.iv); P.pad = null; }
   if (s === 'wait') return renderPlayerShell(msg(v.title, v.sub));
   if (s === 'res') {
-    if (!v.answered) return renderPlayerShell((v.type === 'text' || v.type === 'audio') ? msg('Svaret var ' + v.fasit) : msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit));
+    if (!v.answered) return renderPlayerShell((v.type === 'text' || v.type === 'audio' || v.type === 'zoom') ? msg('Svaret var ' + v.fasit) : msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit));
     if (v.type === 'slider') {
       if (v.diff === 0) return renderPlayerShell(msg('Helt riktig', 'Svar: ' + v.fasit, '+' + v.pts));
       return renderPlayerShell(msg(`Du var ${fmtNum(v.diff, v.unit)} unna`, `Du svarte ${fmtNum(v.my, v.unit)}. Riktig svar: ${v.fasit}.`, v.pts ? '+' + v.pts : null));
