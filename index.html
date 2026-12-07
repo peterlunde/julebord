@@ -166,6 +166,8 @@ button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
 .qedit .head .tag{font-size:13px;color:var(--mist);font-weight:500}
 .qedit .head label{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto}
 .qedit .head input{width:auto}
+.qedit .head .btn{padding:.35em .7em}
+.btn[disabled]{opacity:.3;pointer-events:none}
 
 /* ---------- PLAYER ---------- */
 .player{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -1154,45 +1156,71 @@ function openSettings() {
   ({q: setQuestions, a: setAudio, w: setWords, p: setPlayers, j: setJump})[H.settingsTab](body, modal);
   document.body.append(modal);
 }
+const Q_TYPES = {choice: 'Flervalg', slider: 'Tall (slider)', text: 'Si svaret høyt', audio: 'Baklengs-lyd'};
+function newQuestion(type) {
+  const id = 'q' + rid(6);
+  if (type === 'choice') return {id, type, text: '', options: ['', '', '', ''], correct: [0], time: 20, note: ''};
+  if (type === 'slider') return {id, type, text: '', min: 0, max: 100, step: 1, answer: 50, unit: '', time: 25, note: ''};
+  if (type === 'audio') return {id, type, text: 'Baklengs: hvilket produkt er dette?', accept: [''], time: 45, note: ''};
+  return {id, type: 'text', text: '', accept: [''], time: 30, note: ''};
+}
 function setQuestions(body) {
-  body.append(h('p', {class: 'mist', text: 'Endringer lagres på denne maskinen når du trykker «Lagre». Fjern haken for å hoppe over et spørsmål.'}));
+  body.append(h('p', {class: 'mist', text: 'Endringer lagres på denne maskinen. Fjern haken for å hoppe over et spørsmål uten å slette det.'}));
   const forms = H.Q.map((q, i) => {
     const f = {q};
-    const tag = {choice: 'Trykk', slider: 'Slider', text: 'Skriv', audio: 'Baklengs-lyd'}[q.type];
-    const on = h('input', {type: 'checkbox', checked: !q.off});
-    f.on = on;
-    f.text = h('input', {value: q.text});
+    f.on = h('input', {type: 'checkbox', checked: !q.off});
+    f.text = h('input', {value: q.text, placeholder: 'Skriv spørsmålet'});
     f.time = h('input', {type: 'number', value: q.time, min: 5, max: 120});
-    f.note = h('input', {value: q.note || '', placeholder: 'Morsom fakta som vises ved fasit (valgfritt)'});
+    f.note = h('input', {value: q.note || '', placeholder: 'Vises ved fasit (valgfritt)'});
     const rows = [];
     if (q.type === 'choice') {
-      f.opts = q.options.map(o => h('input', {value: o}));
+      const o4 = q.options.concat(['', '', '', '']).slice(0, 4);
+      f.opts = o4.map((o, k) => h('input', {value: o, placeholder: k < 2 ? 'Påkrevd' : 'Valgfritt'}));
       f.correct = h('input', {value: q.correct.map(k => k + 1).join(','), placeholder: 'f.eks. 2 eller 2,3'});
       rows.push(h('div', {class: 'r'}, f.opts.map((el, k) => h('label', null, 'Alternativ ' + 'ABCD'[k], el))));
-      rows.push(h('div', {class: 'r'}, h('label', null, 'Riktig (nummer 1–4, flere med komma)', f.correct), h('label', null, 'Sekunder', f.time)));
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Riktig (1–4, flere med komma)', f.correct), h('label', null, 'Sekunder', f.time)));
     } else if (q.type === 'slider') {
-      f.min = h('input', {type: 'number', value: q.min}); f.max = h('input', {type: 'number', value: q.max}); f.step = h('input', {type: 'number', value: q.step, step: 'any'}); f.ans = h('input', {type: 'number', value: q.answer, step: 'any'}); f.unit = h('input', {value: q.unit || ''});
-      rows.push(h('div', {class: 'r'}, h('label', null, 'Min', f.min), h('label', null, 'Maks', f.max), h('label', null, 'Steg', f.step), h('label', null, 'Fasit', f.ans)));
-      rows.push(h('div', {class: 'r'}, h('label', null, 'Enhet (f.eks. « kr»)', f.unit), h('label', null, 'Sekunder', f.time)));
+      f.min = h('input', {type: 'number', value: q.min}); f.max = h('input', {type: 'number', value: q.max}); f.step = h('input', {type: 'number', value: q.step, step: 'any'}); f.ans = h('input', {type: 'number', value: q.answer, step: 'any'}); f.unit = h('input', {value: q.unit || '', placeholder: 'f.eks. « kr» eller « cm»'});
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Fra', f.min), h('label', null, 'Til', f.max), h('label', null, 'Steg', f.step), h('label', null, 'Fasit', f.ans)));
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Enhet', f.unit), h('label', null, 'Sekunder', f.time)));
     } else {
-      f.acc = h('input', {value: (q.accept || []).join(', ')});
-      rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 3'}, 'Godkjente svar (komma mellom, små stavefeil godtas automatisk)', f.acc), h('label', null, 'Sekunder', f.time)));
+      f.acc = h('input', {value: (q.accept || []).join(', '), placeholder: 'Fasit'});
+      rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 3'}, 'Fasit (flere godkjente svar med komma mellom). Du godkjenner selv når noen svarer høyt.', f.acc), h('label', null, 'Sekunder', f.time)));
     }
-    body.append(h('div', {class: 'qedit'}, h('div', {class: 'head'}, h('span', {text: i + 1 + '.'}), h('span', {class: 'tag', text: tag}), h('label', null, on, 'Med i quizen')), h('label', null, 'Spørsmål', f.text), ...rows, h('label', null, 'Fakta ved fasit', f.note)));
+    const act = fn => () => { collect(); fn(); store.set('kmjb-questions', H.Q); $('.modal').remove(); openSettings(); };
+    body.append(h('div', {class: 'qedit'},
+      h('div', {class: 'head'}, h('span', {text: i + 1 + '.'}), h('span', {class: 'tag', text: Q_TYPES[q.type]}),
+        h('label', null, f.on, 'Med i quizen'),
+        h('button', {class: 'btn small', 'aria-label': 'Flytt opp', disabled: i === 0, text: '↑', onclick: act(() => { [H.Q[i - 1], H.Q[i]] = [H.Q[i], H.Q[i - 1]]; })}),
+        h('button', {class: 'btn small', 'aria-label': 'Flytt ned', disabled: i === H.Q.length - 1, text: '↓', onclick: act(() => { [H.Q[i + 1], H.Q[i]] = [H.Q[i], H.Q[i + 1]]; })}),
+        h('button', {class: 'btn small danger', text: 'Slett', onclick: () => { if (!confirm('Slette spørsmål ' + (i + 1) + '?')) return; act(() => { const [gone] = H.Q.splice(i, 1); if (gone.type === 'audio') { idb.del(gone.id); clips.forget(gone.id); } })(); }})),
+      h('label', null, 'Spørsmål', f.text), ...rows, h('label', null, 'Fakta ved fasit', f.note)));
     return f;
   });
-  body.append(h('div', {style: 'display:flex;gap:10px'},
-    h('button', {class: 'btn primary', text: 'Lagre', onclick: () => {
-      H.Q = forms.map(f => {
-        const q = clone(f.q); q.text = f.text.value.trim() || q.text; q.time = Math.max(5, +f.time.value || q.time); q.note = f.note.value.trim(); q.off = !f.on.checked;
-        if (q.type === 'choice') { q.options = f.opts.map((el, k) => el.value.trim() || q.options[k]); const c = f.correct.value.split(/[ ,;]+/).map(x => +x - 1).filter(x => x >= 0 && x < q.options.length); if (c.length) q.correct = c; }
-        if (q.type === 'slider') { q.min = +f.min.value; q.max = +f.max.value; q.step = +f.step.value || 1; q.answer = +f.ans.value; q.unit = f.unit.value; }
-        if (q.type === 'text' || q.type === 'audio') { const a = f.acc.value.split(',').map(s => s.trim()).filter(Boolean); if (a.length) q.accept = a; }
-        return q;
-      });
-      store.set('kmjb-questions', H.Q); toast('Spørsmålene er lagret');
-    }}),
-    h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm('Tilbakestille alle spørsmål?')) { H.Q = clone(DEFAULT_QUESTIONS); store.del('kmjb-questions'); $('.modal').remove(); openSettings(); } }})));
+  function collect() {
+    H.Q = forms.map(f => {
+      const q = clone(f.q); q.text = f.text.value.trim(); q.time = Math.max(5, +f.time.value || q.time); q.note = f.note.value.trim(); q.off = !f.on.checked;
+      if (q.type === 'choice') {
+        const raw = f.opts.map(el => el.value.trim()), keep = raw.map((t, k) => t ? k : -1).filter(k => k >= 0);
+        const want = f.correct.value.split(/[ ,;]+/).map(x => +x - 1);
+        q.options = keep.length >= 2 ? keep.map(k => raw[k]) : raw.slice(0, 4);
+        const c = want.map(k => keep.indexOf(k)).filter(k => k >= 0);
+        q.correct = c.length ? c : [0];
+      }
+      if (q.type === 'slider') { q.min = +f.min.value; q.max = +f.max.value; q.step = +f.step.value || 1; q.answer = +f.ans.value; q.unit = f.unit.value; }
+      if (q.type === 'text' || q.type === 'audio') q.accept = f.acc.value.split(',').map(x => x.trim()).filter(Boolean);
+      return q;
+    });
+  }
+  body.append(h('div', {class: 'qedit'}, h('b', {text: 'Legg til spørsmål'}),
+    h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap'}, Object.entries(Q_TYPES).map(([t, label]) => h('button', {class: 'btn', text: label, onclick: () => {
+      collect(); H.Q.push(newQuestion(t)); store.set('kmjb-questions', H.Q); $('.modal').remove(); openSettings();
+      const bd = $('.modal .body'); if (bd) { bd.scrollTop = bd.scrollHeight; const inputs = bd.querySelectorAll('.qedit input:not([type=checkbox])'); const last = [...bd.querySelectorAll('.qedit')].slice(-2)[0]; last && last.querySelector('input:not([type=checkbox])')?.focus(); }
+    }}))),
+    h('p', {class: 'mist', text: 'Baklengs-lyd spiller du inn under fanen «Lyd (baklengs)».'})));
+  body.append(h('div', {style: 'display:flex;gap:10px;position:sticky;bottom:-18px;background:var(--night);padding:12px 0'},
+    h('button', {class: 'btn primary', text: 'Lagre', onclick: () => { collect(); store.set('kmjb-questions', H.Q); toast('Spørsmålene er lagret'); }}),
+    h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm('Tilbakestille alle spørsmål til de 12 opprinnelige?')) { H.Q = clone(DEFAULT_QUESTIONS); store.del('kmjb-questions'); $('.modal').remove(); openSettings(); } }})));
 }
 function setAudio(body) {
   body.append(h('p', {class: 'mist', text: 'Spill inn produktnavnet med mikrofonen på denne maskinen, eller last opp en lydfil. Appen spiller det av baklengs under spørsmålet, og forlengs når fasiten vises.'}));
