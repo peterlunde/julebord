@@ -256,14 +256,18 @@ const DEFAULT_QUESTIONS = [
   {id:'q12', type:'audio', text:'Baklengs: hvilket produkt er dette?', accept:['Balder'], time:45, note:''},
 ];
 const DEFAULT_WORDS = [
-  ['Sjørøver','Berg-og-dal-bane'],
-  ['Snømann i badstue','Pingvin på ski'],
-  ['Elg i rulletrapp','Nisse som har forsovet seg'],
-  ['Kamel på tur','Pepperkakehus som raser sammen'],
-  ['Klatremus','Ødelagt gamasje i snøstorm'],
-  ['Kunde som vil returnere en jakke','Varetelling'],
-  ['Mathias på julebord','Reinsdyr med solbriller'],
-  ['Julegrøt med mandel','Fjellklatrer på toppen'],
+  ['Snømann','Pingvin'],
+  ['Juletre','Gave'],
+  ['Ski','Fjell'],
+  ['Telt','Bål'],
+  ['Reinsdyr','Julenisse'],
+  ['Isbjørn','Elg'],
+  ['Lue','Votter'],
+  ['Pepperkake','Kakao'],
+  ['Sekk','Mus'],
+  ['Stjerne','Hytte'],
+  ['Snøball','Istapp'],
+  ['Kjelke','Hjerte'],
 ];
 const DRAW_TIME = 75, CHOOSE_TIME = 15, HINT1 = 40, HINT2 = 60;
 
@@ -328,6 +332,7 @@ function judge(guess, accepts) {
     const tol = n.length <= 4 ? 0 : n.length <= 8 ? 1 : 2;
     const d = lev(g, n);
     if (d <= tol) return 'ok';
+    if (n.length >= 3 && g.includes(n)) return 'ok';
     if (d <= tol + 2 || (g.length >= 4 && n.includes(g)) || (n.length >= 4 && g.includes(n))) best = 'close';
   }
   return best;
