@@ -930,7 +930,7 @@ function renderHost() {
   const stage = h('div', {class: 'stage'});
   const builders = {lobby: stLobby, intro: stIntro, quiz: stQuiz, scores: stScores, draw: stDraw, final: stFinal};
   (builders[S.phase] || stLobby)(stage);
-  const corner = S.phase !== 'lobby' ? h('div', {class: 'corner'}, h('div', {class: 'qr'}, qrSvg(joinUrl())), h('b', {text: S.code})) : null;
+  const corner = S.phase !== 'lobby' ? h('div', {class: 'corner'}, h('div', {class: 'qr'}, qrSvg(joinUrl()))) : null;
   const ctrl = h('div', {class: 'ctrl' + ($('.ctrl.show') ? ' show' : '')},
     h('button', {class: 'btn primary', onclick: next, text: nextButtonLabel()}),
     h('button', {class: 'btn small', onclick: openSettings, text: 'Oppsett'}),
@@ -971,7 +971,7 @@ function micPanel(z, idle) {
 function stLobby(st) {
   const ps = players();
   add(st, h('div', {class: 'lobby'},
-    h('div', {class: 'qrbox'}, h('div', {class: 'qr'}, qrSvg(joinUrl()) || h('span', {style: 'color:#000', text: 'Fant ikke QR-biblioteket'})), h('div', {class: 'code', text: H.S.code})),
+    h('div', {class: 'qrbox'}, h('div', {class: 'qr'}, qrSvg(joinUrl()) || h('span', {style: 'color:#000', text: 'Fant ikke QR-biblioteket'}))),
     h('div', null,
       h('h1', {class: 'display', text: 'Skann koden med mobilen for å bli med'}),
       h('div', {class: 'roster'}, ps.length
@@ -1272,7 +1272,7 @@ function setWords(body) {
 }
 function setPlayers(body) {
   const ps = players();
-  body.append(h('p', {class: 'mist', text: `${ps.length} spillere. Spillkode: ${H.S.code}`}));
+  body.append(h('p', {class: 'mist', text: `${ps.length} spillere.`}));
   ps.forEach(p => body.append(h('div', {class: 'qedit', style: 'grid-template-columns:auto 1fr auto auto;align-items:center'}, avatarImg(p.avatar, ''), h('div', null, h('b', {text: p.name}), h('div', {class: 'mist', text: (p.bot ? 'Demospiller' : online(p.pid) ? 'Tilkoblet' : 'Ikke tilkoblet') + ', ' + p.score + ' poeng'})),
     h('button', {class: 'btn small', text: '+50', onclick: () => { H.S.players[p.pid].score += 50; saveHost(); pushView(p.pid); $('.modal').remove(); openSettings(); }}),
     h('button', {class: 'btn small danger', text: 'Fjern', onclick: () => { if (confirm('Fjerne ' + p.name + '?')) { delete H.S.players[p.pid]; saveHost(); send(p.pid, {t: 'view', v: {s: 'join'}}); $('.modal').remove(); openSettings(); } }}))));
