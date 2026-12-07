@@ -394,6 +394,14 @@ textarea{font:inherit;color:inherit;background:var(--night);border:1px solid var
 .ed input[type=checkbox]{width:18px!important;height:18px;flex:none;margin:0;accent-color:var(--russet)}
 .ed-flags label{white-space:nowrap}
 @media (max-width:760px){.ed{grid-template-columns:1fr}.ed-side{position:static;height:auto}.ed-main{height:auto}}
+.numrow{display:flex;align-items:baseline;gap:8px;justify-content:center}
+.bignum{font-size:48px!important;font-weight:800;letter-spacing:-.03em;text-align:center;width:min(70vw,260px)!important;background:var(--night2);border:0;border-radius:14px;padding:6px 10px;color:var(--snow);font-variant-numeric:tabular-nums}
+.bigunit{font-size:24px;font-weight:700;color:var(--mist)}
+.nudges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.nudges .btn{padding:12px 0;font-size:16px}
+input[type=range].untouched{opacity:.45}
+.bignum::-webkit-outer-spin-button,.bignum::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.bignum{-moz-appearance:textfield}
 </style>
 </head>
 <body>
@@ -453,12 +461,12 @@ const DEMO_QUESTIONS = [
   {id:'d4', type:'text', text:'Hvilken farge har nesen til Rudolf?', accept:['Rød','rødt'], time:25, note:''},
   {id:'d10', type:'bluff', text:'Hva er en «ptarmigan»?', answer:'En rype', time:50, note:''},
   {id:'d5', type:'zoom', text:'Hva er dette?', accept:['Pepperkakemann','Pepperkake'], time:30, fx:.47, fy:.24, src:'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MDAgNjAwIj48cmVjdCB3aWR0aD0iODAwIiBoZWlnaHQ9IjYwMCIgZmlsbD0iI2Y1ZjVmNyIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwMCAzMDApIj48cGF0aCBkPSJNMC0yMzBjNDggMCA4MCAzNCA4MCA3OCAwIDI2LTEyIDQ2LTI4IDYwbDk2IDIyYzM0IDggNDIgNTIgMTAgNjhsLTg2IDIwIDUyIDEzMGMxNCAzNC0yOCA1OC01NCAzNEwwIDkybC03MCA5MGMtMjYgMjQtNjggMC01NC0zNGw1Mi0xMzAtODYtMjBjLTMyLTE2LTI0LTYwIDEwLTY4bDk2LTIyYy0xNi0xNC0yOC0zNC0yOC02MCAwLTQ0IDMyLTc4IDgwLTc4eiIgZmlsbD0iI2I4NjkyZSIvPjxnIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI5IiBzdHJva2UtbGluZWNhcD0icm91bmQiPjxwYXRoIGQ9Ik0tMTE4LTYycTEwIDEyIDAgMjRNMTE4LTYycS0xMCAxMiAwIDI0TS01OCAxNTBxMTIgMTAgMjQgME01OCAxNTBxLTEyIDEwLTI0IDAiLz48cGF0aCBkPSJNLTI2LTEyMHEyNiAyMiA1MiAwIi8+PC9nPjxjaXJjbGUgY3g9Ii0yNiIgY3k9Ii0xNjAiIHI9IjEwIiBmaWxsPSIjMmIxYzEyIi8+PGNpcmNsZSBjeD0iMjYiIGN5PSItMTYwIiByPSIxMCIgZmlsbD0iIzJiMWMxMiIvPjxjaXJjbGUgY3g9IjAiIGN5PSItMzAiIHI9IjEyIiBmaWxsPSIjZDIzYzJjIi8+PGNpcmNsZSBjeD0iMCIgY3k9IjEyIiByPSIxMiIgZmlsbD0iIzJmOGY0ZSIvPjxjaXJjbGUgY3g9IjAiIGN5PSI1NCIgcj0iMTIiIGZpbGw9IiNkMjNjMmMiLz48L2c+PC9zdmc+', note:''},
-  {id:'d6', bet:true, type:'slider', text:'Hvor mange meter høyt er Galdhøpiggen?', min:2000, max:2700, step:1, answer:2469, unit:' m', time:25, note:''},
+  {id:'d6', bet:true, type:'slider', text:'Hvor mange meter høyt er Galdhøpiggen?', min:2000, max:2700, step:1, answer:2469, unit:' m', time:35, note:''},
 ];
 const DEMO_WORDS = [
   ['Sol','Bil'], ['Hus','Fisk'], ['Katt','Båt'], ['Tre','Sko'], ['Sykkel','Kake'], ['Paraply','Hund'], ['Bok','Fly'], ['Kopp','Måne'],
 ];
-const CHOOSE_TIME = 15, WRONG = 50, RETRY_MS = 4000, DRAWER_PTS = 100, STEAL = 50, BET_MAX = 200, COUNTDOWN = 3000;
+const CHOOSE_TIME = 15, WRONG = 50, RETRY_MS = 4000, STEAL = 50, BET_MAX = 200, COUNTDOWN = 3000;
 
 /* ---------------- helpers ---------------- */
 const params = new URLSearchParams(location.search);
@@ -810,6 +818,7 @@ function hostMsg(pid, m) {
       break;
     }
     case 'ans': if (p) onAnswer(pid, m); break;
+    case 'draft': if (p) onDraft(pid, m); break;
     case 'pick': if (p) onPick(pid, m.i); break;
     case 'guess': if (p) onGuess(pid, m.text); break;
     case 'buzz': if (p) onBuzz(pid); break;
@@ -937,7 +946,7 @@ function resultView(q, z, pid) {
     const fooled = Object.values(z.votes).filter(vt => { const o = z.opts.find(o => o.id === vt.v); return o && o.by.includes(pid); }).length;
     const my = z.votes[pid] && z.opts.find(o => o.id === z.votes[pid].v);
     let title = z.knew && z.knew[pid] ? 'Du visste svaret' : !my ? 'Du stemte ikke' : my.id === 'T' ? 'Du fant det riktige svaret' : `Du gikk på bløffen til ${my.by.map(pname).join(' og ')}`;
-    return {s: 'res2', key, big, title, sub: (fooled ? `${fooled} gikk på bløffen din. ` : 'Ingen gikk på bløffen din. ') + `Riktig svar: ${q.answer}.${betLine}`};
+    return {s: 'res2', key, big, title, sub: (fooled ? `${fooled} gikk på bløffen din. ` : 'Ingen gikk på bløffen din. ') + `Riktig svar: ${tidy(q.answer)}.${betLine}`};
   }
   const r = {s: 'res', key, ok: pts > 0, pts: total, answered: !!a, fasit: fasitText(q), type: q.type, betLine};
   if (q.type === 'slider' && a) { r.diff = +Math.abs(a.v - q.answer).toFixed(2); r.unit = q.unit; r.my = a.v; }
@@ -989,10 +998,10 @@ function micJudge(ok) {
     send(pid, {t: 'toast', text: `Feil, −${WRONG} poeng`}); buzz();
   } else {
     if (ok) {
-      const pts = Math.max(50, Math.round(150 - 100 * elapsed / z.dur));
+      const pts = 100 + Math.round(50 * Math.max(0, 1 - elapsed / z.dur));
       z.guessed[pid] = {pts}; if (p) p.score += pts;
       const drawer = z.order[z.round];
-      if (H.S.players[drawer]) { H.S.players[drawer].score += DRAWER_PTS; z.drawerPts = (z.drawerPts || 0) + DRAWER_PTS; }
+      if (H.S.players[drawer]) { H.S.players[drawer].score += pts; z.drawerPts = (z.drawerPts || 0) + pts; }
       z.feed.push({pid, ok: true}); ding();
       send(pid, {t: 'toast', text: `Riktig, +${pts} poeng`});
       z.queue = []; z.pausedAt = null; saveHost(); renderHost(); pushViews();
@@ -1354,17 +1363,29 @@ function onAnswer(pid, m) {
   const act = Object.keys(H.S.players).filter(x => online(x) && !(q.type === 'whose' && x === z.owner));
   if (act.length && act.every(x => z.answers[x])) { clearTimeout(H.timer); H.timer = setTimeout(closeQuestion, 700); }
 }
+function onDraft(pid, m) {
+  const z = H.S.quiz; if (H.S.phase !== 'quiz' || !z || z.stage !== 'question' || m.i !== z.idx || z.answers[pid]) return;
+  const q = hostQuestions()[z.idx]; if (q.type !== 'slider') return;
+  const v = Number(m.v); if (!isFinite(v)) return;
+  (z.drafts || (z.drafts = {}))[pid] = {v: Math.min(q.max, Math.max(q.min, v)), at: Date.now() - z.started};
+}
+function tidy(t) {
+  let x = String(t || '').replace(/\s+/g, ' ').trim().replace(/^["'«»“”]+|["'«»“”]+$/g, '').replace(/[\s.,;:!?…]+$/u, '').trim();
+  const letters = x.replace(/[^A-Za-zÆØÅæøåÄÖäö]/g, '');
+  if (letters.length > 3 && letters === letters.toUpperCase()) x = x.toLowerCase();
+  return x ? x[0].toLocaleUpperCase('nb') + x.slice(1) : x;
+}
 function openVote() {
   const z = H.S.quiz, q = hostQuestions()[z.idx];
   clearTimers();
-  const opts = [{id: 'T', text: q.answer || '', by: []}];
+  const opts = [{id: 'T', text: tidy(q.answer), by: []}];
   z.knew = {};
   for (const [pid, a] of Object.entries(z.answers)) {
     if (!H.S.players[pid]) continue;
     if (judge(a.v, [q.answer]) === 'ok') { z.knew[pid] = true; continue; }
     const dup = opts.find(o => norm(o.text) === norm(a.v));
     if (dup) { if (dup.id !== 'T') dup.by.push(pid); else z.knew[pid] = true; }
-    else opts.push({id: 'F' + pid, text: a.v, by: [pid]});
+    else opts.push({id: 'F' + pid, text: tidy(a.v), by: [pid]});
   }
   z.opts = shuffle(opts); z.stage = 'vote'; z.started = Date.now(); z.dur = 30000;
   H.timer = setTimeout(closeQuestion, z.dur);
@@ -1384,6 +1405,7 @@ function closeQuestion() {
   if (z.stage === 'question' && q.type === 'bluff') return openVote();
   if (z.stage !== 'question' && z.stage !== 'vote') return;
   clearTimers();
+  for (const [pid, dr] of Object.entries(z.drafts || {})) if (!z.answers[pid] && H.S.players[pid]) z.answers[pid] = dr;
   z.stage = 'reveal';
   const P = {}, hit = {}, ans = z.answers, add = (pid, n) => { P[pid] = (P[pid] || 0) + n; };
   if (q.type === 'who') {
@@ -1487,9 +1509,9 @@ function onGuess(pid, text) {
   text = String(text || '').trim().slice(0, 40); if (!text) return;
   const r = judge(text, [d.word]);
   if (r === 'ok') {
-    const el = Date.now() - d.started, pts = Math.max(50, Math.round(150 - 100 * el / d.dur));
+    const el = Date.now() - d.started, pts = 100 + Math.round(50 * Math.max(0, 1 - el / d.dur));
     d.guessed[pid] = {pts}; H.S.players[pid].score += pts;
-    if (H.S.players[drawer]) { H.S.players[drawer].score += 50; d.drawerPts = (d.drawerPts || 0) + 50; }
+    if (H.S.players[drawer]) { H.S.players[drawer].score += pts; d.drawerPts = (d.drawerPts || 0) + pts; }
     d.feed.push({pid, ok: true}); ding();
     send(pid, {t: 'toast', text: `Riktig, +${pts} poeng`});
     pushView(pid); pushView(drawer);
@@ -1519,7 +1541,7 @@ function onStroke(pid, m) {
 function goFinal() { setPhase('final'); H.S.final = {shown: 0}; saveHost(); renderHost(); pushViews(); }
 function finalStep() {
   const f = H.S.final, n = players().length;
-  if (f.shown >= n) return;
+  if (f.shown >= n) return endMenu();
   f.shown++;
   saveHost(); renderHost();
   if (f.shown >= n) { confetti(); beep(523, .2, 'triangle', .12); beep(659, .2, 'triangle', .12, .15); beep(784, .2, 'triangle', .12, .3); beep(1047, .5, 'triangle', .14, .45); }
@@ -1565,7 +1587,7 @@ function nextButtonLabel() {
   if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : S.quiz.stage === 'reveal' ? 'Vis stillingen' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : cfg().draw ? 'Til tegn og gjett' : 'Til finalen');
   if (S.phase === 'scores') return S.after === 'quiz' && cfg().draw ? 'Til tegn og gjett' : 'Til finalen';
   if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : S.draw.stage === 'reveal' ? 'Vis stillingen' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : 'Til finalen');
-  if (S.phase === 'final') return H.S.final.shown < players().length ? 'Vis neste' : 'Ferdig';
+  if (S.phase === 'final') return H.S.final.shown < players().length ? 'Vis neste' : 'Avslutt';
   return 'Neste';
 }
 function staticBar(remMs, durMs) { return h('div', {class: 'bar'}, h('i', {style: `width:${Math.max(0, 100 * remMs / durMs)}%`})); }
@@ -1598,7 +1620,7 @@ function stIntro(st) {
   const quiz = H.S.intro === 'quiz';
   const lines = quiz
     ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Ingen kunnskapsprøve. Det handler mest om hverandre, magefølelse og bløff.', `${hostQuestions().length} spørsmål. Før hver ny spørsmålstype får dere reglene.`]
-    : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Første riktige svar vinner runden. Feil svar gir −' + WRONG + ' poeng.', `Alle tegner én gang, ${drawTime()} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
+    : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Riktig svar gir 100 poeng pluss opptil 50 for fart, og tegneren får like mye. Feil svar gir −' + WRONG + '.', `Alle tegner én gang, ${drawTime()} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function stBoard(st) {
@@ -1894,11 +1916,12 @@ function renderFeed() {
   const el = $('#feed'); if (!el) return; const d = H.S.draw;
   const miss = d.feed.filter(f => f.miss);
   if (d.stage === 'reveal') {
-    const got = Object.entries(d.guessed).sort((a, b) => b[1].pts - a[1].pts);
-    fill(el, h('div', {class: 'sec', text: got.length ? 'Riktig' : 'Ingen klarte den'}),
-      got.map(([pid, g]) => h('div', {class: 'g ok'}, avatarImg(pav(pid)), h('span', {text: `${pname(pid)}, +${g.pts}`}))),
-      miss.length ? h('div', {class: 'sec', style: 'margin-top:2vh', text: 'Bommet'}) : null,
-      miss.slice(-8).reverse().map(f => h('div', {class: 'g'}, avatarImg(pav(f.pid)), h('span', {text: `${pname(f.pid)}, −${WRONG}`}))));
+    const got = Object.entries(d.guessed).sort((a, b) => b[1].pts - a[1].pts), drawer = d.order[d.round];
+    const mc = {}; miss.forEach(f => { mc[f.pid] = (mc[f.pid] || 0) + 1; });
+    fill(el, h('div', {class: 'sec', text: 'Poeng denne runden'}),
+      got.length ? h('div', {class: 'g ok'}, avatarImg(pav(drawer)), h('span', {text: `${pname(drawer)} tegnet, +${d.drawerPts || 0}`})) : h('div', {class: 'g'}, h('span', {text: 'Ingen klarte den'})),
+      got.map(([pid, g]) => h('div', {class: 'g ok'}, avatarImg(pav(pid)), h('span', {text: `${pname(pid)} gjettet, +${g.pts}` + (mc[pid] ? `, og −${WRONG * mc[pid]} for feil` : '')}))),
+      Object.keys(mc).filter(pid => !d.guessed[pid]).map(pid => h('div', {class: 'g'}, avatarImg(pav(pid)), h('span', {text: `${pname(pid)} bommet, −${WRONG * mc[pid]}`}))));
     return;
   }
   fill(el, micPanel(d, d.feed.length ? null : 'Vet du hva det er? Trykk «Jeg vet det» på mobilen og si det høyt.'),
@@ -1929,6 +1952,17 @@ function stFinal(st) {
       const rank = n - k, visible = k < shown, win = rank === 1 && visible;
       return h('div', {class: 'fr' + (visible ? (k === shown - 1 ? ' land' : '') : ' hide') + (win ? ' win' : '')}, h('span', {class: 'rk', text: rank}), avatarImg(visible ? p.avatar : ''), h('span', {class: 'nm', text: visible ? p.name : ''}), h('span', {text: visible ? p.score : ''}));
     })));
+}
+function endMenu() {
+  if ($('.modal')) return;
+  const close = () => modal.remove();
+  const modal = h('div', {class: 'modal', onclick: e => { if (e.target === modal) close(); }}, h('div', {class: 'box', style: 'width:min(560px,92vw)'}, h('div', {class: 'body', style: 'gap:14px;padding:28px'},
+    h('h2', {style: 'font-size:28px', text: 'Takk for i kveld'}),
+    h('p', {class: 'mist', text: 'Velg hva som skal skje videre.'}),
+    h('button', {class: 'btn primary', text: 'Spill igjen med de samme', onclick: () => { close(); Object.values(H.S.players).forEach(p => p.score = 0); H.S.qsnaps = {}; H.S.stats = {}; H.S.rulesSeen = {}; H.S.hotCount = {}; H.S.quiz = null; H.S.draw = null; goLobby(); toast('Poengene er nullstilt'); }}),
+    h('button', {class: 'btn', text: 'Til forsiden', onclick: () => { location.search = LOCAL ? '?local=1' : ''; }}),
+    h('button', {class: 'btn quiet', text: 'Bli her', onclick: close}))));
+  document.body.append(modal);
 }
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1962,7 +1996,7 @@ function newQuestion(type) {
   if (type === 'hot') return {id, type, text: 'Hva ville {navn} …', options: ['', '', '', ''], time: 20, note: ''};
   if (type === 'time') return {id, type, text: 'Trykk når du tror det har gått 15 sekunder', target: 15, time: 30, note: ''};
   if (type === 'bluff') return {id, type, text: '', answer: '', time: 60, note: ''};
-  if (type === 'slider') return {id, type, text: '', min: 0, max: 100, step: 1, answer: 50, unit: '', time: 25, note: ''};
+  if (type === 'slider') return {id, type, text: '', min: 0, max: 100, step: 1, answer: 50, unit: '', time: 35, note: ''};
   if (type === 'audio') return {id, type, text: 'Baklengs: hvilket produkt er dette?', accept: [''], time: 45, note: ''};
   if (type === 'zoom') return {id, type, text: 'Hvilket produkt er dette?', accept: [''], time: 40, fx: .5, fy: .5, note: ''};
   return {id, type: 'text', text: '', accept: [''], time: 30, note: ''};
@@ -2369,11 +2403,25 @@ function renderPlayerQuestion(v) {
     requestAnimationFrame(tick);
     body = btn;
   } else if (v.type === 'slider') {
-    const mid = Math.round(((v.min + v.max) / 2) / v.step) * v.step;
-    const out = h('div', {class: 'bigval', text: fmtNum(+mid.toFixed(2), v.unit)});
-    const r = h('input', {type: 'range', min: v.min, max: v.max, step: v.step, value: mid, 'aria-label': 'Svar', oninput: () => { out.textContent = fmtNum(+(+r.value).toFixed(2), v.unit); }});
-    body = h('div', {style: 'display:flex;flex-direction:column;flex:1'}, out, r, h('div', {class: 'p-minmax'}, h('span', {text: fmtNum(v.min, v.unit)}), h('span', {text: fmtNum(v.max, v.unit)})),
-      h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Send svar', onclick: () => sendAns(+r.value)})));
+    const snap = x => { x = Math.min(v.max, Math.max(v.min, x)); return +(Math.round((x - v.min) / v.step) * v.step + v.min).toFixed(4); };
+    const start = snap((v.min + v.max) / 2);
+    let draftT;
+    const draft = val => { clearTimeout(draftT); draftT = setTimeout(() => P.T.send({t: 'draft', i: v.i, v: val}), 120); hint.textContent = 'Svaret sendes automatisk når tiden er ute.'; };
+    const num = h('input', {type: 'number', inputmode: 'decimal', class: 'bignum', min: v.min, max: v.max, step: 'any', placeholder: '?', 'aria-label': 'Skriv tallet'});
+    const unit = h('span', {class: 'bigunit', text: (v.unit || '').trim()});
+    const r = h('input', {type: 'range', class: 'untouched', min: v.min, max: v.max, step: v.step, value: start, 'aria-label': 'Svar'});
+    const lock = h('button', {class: 'btn primary', text: 'Lås svaret', disabled: true, onclick: () => sendAns(snap(+num.value || +r.value))});
+    const set = (x, from) => { x = snap(x); r.classList.remove('untouched'); lock.disabled = false; if (from !== 'r') r.value = x; if (from !== 'n') num.value = x; draft(x); };
+    r.addEventListener('input', () => set(+r.value, 'r'));
+    num.addEventListener('input', () => { if (num.value !== '' && isFinite(+num.value)) { r.classList.remove('untouched'); lock.disabled = false; r.value = snap(+num.value); draft(snap(+num.value)); } });
+    num.addEventListener('change', () => { if (num.value !== '') set(+num.value); });
+    const nudge = d => h('button', {class: 'btn small', text: (d > 0 ? '+' : '−') + fmtNum(Math.abs(d)), onclick: () => set((num.value === '' ? start : +r.value) + d)});
+    const big = Math.max(v.step, +(((v.max - v.min) / 20) / v.step).toFixed(0) * v.step);
+    const hint = h('p', {class: 'mist', style: 'font-size:14px;margin:0', text: 'Skriv tallet eller dra. Svaret sendes automatisk når tiden er ute.'});
+    body = h('div', {style: 'display:flex;flex-direction:column;flex:1;gap:10px'}, h('div', {class: 'numrow'}, num, unit), r,
+      h('div', {class: 'p-minmax'}, h('span', {text: fmtNum(v.min, v.unit)}), h('span', {text: fmtNum(v.max, v.unit)})),
+      h('div', {class: 'nudges'}, nudge(-big), nudge(-v.step), nudge(v.step), nudge(big)), hint,
+      h('div', {class: 'p-bottom'}, lock));
   } else {
     const inp = h('input', {placeholder: v.type === 'bluff' ? 'Et troverdig, falskt svar' : 'Svaret ditt', maxlength: 80, autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', style: 'font-size:20px'});
     const submit = () => { if (inp.value.trim()) sendAns(inp.value.trim()); };
