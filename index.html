@@ -1429,7 +1429,7 @@ function openVote() {
   z.knew = {};
   for (const [pid, a] of Object.entries(z.answers)) {
     if (!H.S.players[pid]) continue;
-    if (judge(a.v, [q.answer]) === 'ok') { z.knew[pid] = true; continue; }
+    if (judge(a.v, [q.answer, ...(q.alsoOk || [])]) === 'ok') { z.knew[pid] = true; continue; }
     const dup = opts.find(o => norm(o.text) === norm(a.v));
     if (dup) { if (dup.id !== 'T') dup.by.push(pid); else z.knew[pid] = true; }
     else opts.push({id: 'F' + pid, text: tidy(a.v), by: [pid]});
@@ -2110,7 +2110,8 @@ function qFields(q) {
     } else if (q.type === 'bluff') {
       f.ans = h('input', {value: q.answer || '', placeholder: 'Ett til tre ord, for eksempel Geitebukker'});
       rows.push(h('p', {class: 'mist', text: 'Fungerer best som en setning med et hull (skriv ___) og en kort fasit på ett til tre ord. Da ligner alle svarene på hverandre. Velg et sant faktum som høres rart ut, og som nesten ingen vet.'}));
-      rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 3'}, 'Fasit', f.ans), h('label', null, 'Sekunder å skrive', f.time)));
+      f.also = h('input', {value: (q.alsoOk || []).join(', '), placeholder: 'For eksempel Jobb'});
+      rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 2'}, 'Fasit', f.ans), h('label', null, 'Godta også (komma mellom)', f.also), h('label', null, 'Sekunder å skrive', f.time)));
     } else if (q.type === 'choice') {
       const o4 = q.options.concat(['', '', '', '']).slice(0, 4);
       f.opts = o4.map((o, k) => h('input', {value: o, placeholder: k < 2 ? 'Påkrevd' : 'Valgfritt'}));
@@ -2144,7 +2145,7 @@ function collectOne(f) {
       const q = clone(f.q); q.text = f.text.value.trim(); q.time = Math.max(5, +f.time.value || q.time); q.note = f.note.value.trim(); q.off = !f.on.checked; q.steal = f.steal.checked; q.bet = f.bet.checked;
       if (q.type === 'hot') { const raw = f.opts.map(el => el.value.trim()).filter(Boolean); q.options = raw.length >= 2 ? raw : f.opts.map(el => el.value.trim()).slice(0, 2); }
       if (q.type === 'time') q.target = Math.max(3, Math.min(60, +f.target.value || 15));
-      if (q.type === 'bluff') q.answer = f.ans.value.trim();
+      if (q.type === 'bluff') { q.answer = f.ans.value.trim(); q.alsoOk = f.also.value.split(',').map(x => x.trim()).filter(Boolean); }
       if (q.type === 'whose') { q.owner = f.owner.value.trim(); q.quote = f.quote.value.trim(); }
       if (q.type === 'draw') { q.words = [...new Set(f.words.value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean))]; q.rounds = Math.max(0, Math.min(30, +f.rounds.value || 0)); q.time = Math.max(10, Math.min(120, +f.time.value || 20)); }
       if (q.type === 'choice') {
