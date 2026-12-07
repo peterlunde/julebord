@@ -409,6 +409,7 @@ input[type=range].untouched{opacity:.45}
 .ed-banner span{flex:1}
 .choose4{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px;width:100%}
 .choose4 .btn{padding:22px 10px;font-size:19px;background:var(--night2);color:var(--snow)}
+.hot-av.ann{width:26vh!important;height:26vh!important}
 </style>
 </head>
 <body>
@@ -890,13 +891,16 @@ function viewFor(pid) {
     const qs = hostQuestions(), z = S.quiz, q = qs[z.idx];
     const rem = z.started + z.dur - now;
     if (z.stage === 'rules') { const r = RULES[z.rule]; return {...base, s: 'wait', key: 'rules' + z.idx + z.rule, title: r.title, sub: r.steps.join(' ')}; }
+    if (z.stage === 'announce') return pid === z.target
+      ? {...base, s: 'wait', key: 'ann' + z.idx, big: 'Det er deg!', title: 'Du svarer denne gangen', sub: 'Velg det alternativet som ligner mest på deg. De andre skal gjette hva du velger.', vib: true}
+      : {...base, s: 'wait', key: 'ann' + z.idx, title: `${pname(z.target)} svarer denne gangen`, sub: `Gjør deg klar til å gjette hva ${pname(z.target)} velger.`};
     if (z.stage === 'bet') return {...base, s: 'bet', key: 'bet' + z.idx, max: BET_MAX, my: z.bets[pid], rem, dur: z.dur};
     if (z.stage === 'question') {
       const a = z.answers[pid];
       const text = q.type === 'hot' ? hotText(q, z) : q.text;
       const v = {...base, s: 'q', key: 'q' + z.idx, i: z.idx, n: qs.length, type: q.type, text, steal: !!q.steal, bet: (z.bets || {})[pid] || 0, rem, dur: z.dur, answered: !!a, my: a ? a.v : null};
       if (q.type === 'choice' || q.type === 'hot') v.options = q.options;
-      if (q.type === 'hot') { v.isTarget = pid === z.target; v.targetName = pname(z.target); if (v.isTarget) v.text = (q.text || '').replace(/mest \{navn\}/gi, 'mest deg').replace(/\{navn\}s\b/gi, 'din').replace(/\{navn\}/gi, 'du'); }
+      if (q.type === 'hot') { v.isTarget = pid === z.target; v.targetName = pname(z.target); if (v.isTarget) v.text = (q.text || '').replace(/\b(mest|til|med|for|om|på|av|fra|hos|ved|enn) \{navn\}/gi, '$1 deg').replace(/\{navn\}s\b/gi, 'din').replace(/\{navn\}/gi, 'du'); }
       if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
       if (q.type === 'who') { v.people = Object.keys(S.players); if (a) v.my = pname(a.v); }
       if (q.type === 'whose') {
@@ -1117,6 +1121,7 @@ function next() {
   if (S.phase === 'quiz') {
     const z = S.quiz, q = hostQuestions()[z.idx];
     if (z.stage === 'rules') return (z.ruleQ && z.ruleQ.length) ? showRule() : proceedQuestion();
+    if (z.stage === 'announce') return proceedQuestion();
     if (z.stage === 'bet') return startQuestion();
     if (z.stage === 'question' || z.stage === 'vote') return closeQuestion();
     if (z.stage === 'reveal') return (q.steal && !z.stole) ? goSteal() : goBoard();
@@ -1357,6 +1362,12 @@ function proceedQuestion() {
   const z = H.S.quiz, q = hostQuestions()[z.idx];
   clearTimers();
   if (q.type === 'draw') return startDraw(z.idx);
+  if (q.type === 'hot' && z.target && !z.announced) {
+    z.announced = true; z.stage = 'announce'; z.started = Date.now(); z.dur = 7000;
+    H.timer = setTimeout(proceedQuestion, z.dur);
+    saveHost(); renderHost(); pushViews(); beep(392, .12, 'triangle', .1); beep(587, .25, 'triangle', .1, .12);
+    return;
+  }
   if (q.bet) {
     z.stage = 'bet'; z.started = Date.now(); z.dur = 20000;
     H.timer = setTimeout(startQuestion, z.dur);
@@ -1647,7 +1658,7 @@ function nextButtonLabel() {
   const S = H.S;
   if (S.phase === 'lobby') return hostQuestions().length ? 'Start quizen' : 'Start';
   if (S.phase === 'intro') return 'Start';
-  if (S.phase === 'quiz' && S.quiz.stage === 'rules') return 'Start spørsmålet';
+  if (S.phase === 'quiz' && (S.quiz.stage === 'rules' || S.quiz.stage === 'announce')) return 'Start spørsmålet';
   if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : S.quiz.stage === 'reveal' ? 'Vis stillingen' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
   if (S.phase === 'scores') return 'Til finalen';
   if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : S.draw.stage === 'reveal' ? 'Vis stillingen' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : S.draw.qi + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
@@ -1804,6 +1815,13 @@ function stQuizExtra(st, z, q, count) {
     add(st, h('div', {class: 'rules'}, h('h1', {class: 'display', text: r.title}), z.rule === 'mic' && RULE_SUB[q.type] ? h('p', {class: 'lead', text: RULE_SUB[q.type]}) : h('div', {style: 'height:3vh'}),
       h('ol', null, r.steps.map((t, i) => h('li', {class: 'land', style: `animation-delay:${300 + i * 450}ms`}, h('span', {class: 'n', text: i + 1}), h('span', {text: t}))))));
     add(st, ...foot(count));
+    return true;
+  }
+  if (z.stage === 'announce') {
+    add(st, h('div', {class: 'center-col'}, avatarImg(pav(z.target), 'hot-av ann land'),
+      h('h1', {class: 'display', text: `${pname(z.target)} svarer denne gangen`}),
+      h('p', {class: 'lead', text: `${pname(z.target)} velger i hemmelighet. Dere andre skal gjette hva.`})));
+    add(st, ...foot(count, z.started + z.dur - now, z.dur));
     return true;
   }
   if (z.stage === 'bet') {
@@ -2388,7 +2406,7 @@ function pTimer(v) { return h('div', {class: 'p-timer'}, timerBar(v.rem, v.dur))
 function renderPlayer(v) {
   const s = v.s;
   if (s !== 'draw' && P.pad) { clearInterval(P.pad.iv); P.pad = null; }
-  if (s === 'wait') return renderPlayerShell(msg(v.title, v.sub));
+  if (s === 'wait') { if (v.vib && navigator.vibrate) navigator.vibrate([200, 100, 200]); return renderPlayerShell(msg(v.title, v.sub, v.big)); }
   if (s === 'res') {
     if (!v.answered && v.betLine) return renderPlayerShell(msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit + '.' + v.betLine, '−' + Math.abs(v.pts)));
     if (!v.answered) return renderPlayerShell((v.type === 'text' || v.type === 'audio' || v.type === 'zoom') ? msg('Svaret var ' + v.fasit) : msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit));
