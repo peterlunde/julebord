@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e171c">
+<title>Julebord – Klättermusen</title>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#0e171c; --panel:#15232b; --panel2:#1c2f39; --line:#2a4250;
+  --ink:#f3ead8; --muted:#93a7b0; --cyan:#22b5e8; --gold:#e9b44c; --red:#e2574c; --green:#5cbf7a; --pink:#f2a7b8;
+  --oA:#2a9fd6; --oB:#d99a2b; --oC:#d95b47; --oD:#46a56b;
+  --r:18px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:.7em .9em;outline:none;width:100%}
+input:focus,textarea:focus{border-color:var(--cyan)}
+#app{height:100%;width:100%}
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;padding:.85em 1.4em;border-radius:14px;background:var(--panel2);border:1.5px solid var(--line);font-weight:700;transition:transform .08s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#06222e}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#2b1c00}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn.small{padding:.45em .8em;border-radius:10px;font-size:.9em}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.avatar{border-radius:50%;object-fit:cover;background:var(--panel2);display:block;flex:none}
+.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.fadein{animation:fadein .4s ease both}
+@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.bar{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--cyan),var(--gold));border-radius:99px}
+
+/* ---------- LANDING ---------- */
+.landing{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+.landing h1{font-size:clamp(28px,6vw,56px);letter-spacing:-.02em}
+.landing .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.brand{font-weight:800;letter-spacing:.18em;font-size:13px;color:var(--cyan);text-transform:uppercase}
+
+/* ---------- HOST ---------- */
+.host{height:100%;display:grid;grid-template-rows:auto 1fr auto}
+.h-top{display:flex;align-items:center;justify-content:space-between;padding:1.4vh 2.2vw;gap:2vw}
+.h-top .phase{font-size:1.6vh;color:var(--muted);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.joinpill{display:flex;align-items:center;gap:12px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:6px 14px 6px 6px}
+.joinpill .qr{width:6.5vh;height:6.5vh;background:#fff;border-radius:8px;padding:3px}
+.joinpill .qr svg{width:100%;height:100%;display:block}
+.joinpill b{font-size:2.6vh;letter-spacing:.15em}
+.joinpill small{display:block;color:var(--muted);font-size:1.3vh}
+.stage{position:relative;overflow:hidden;padding:0 3vw 1vh;display:flex;flex-direction:column;min-height:0}
+.ctrl{display:flex;align-items:center;gap:10px;padding:1vh 2vw 1.4vh;opacity:.55;transition:opacity .2s}
+.ctrl:hover{opacity:1}
+.ctrl .grow{flex:1}
+.ctrl .status{font-size:13px;color:var(--muted)}
+.big-title{font-size:6.2vh;font-weight:800;letter-spacing:-.02em;line-height:1.08}
+.sub{font-size:2.6vh;color:var(--muted)}
+.qnum{font-size:2vh;font-weight:800;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.qtext{font-size:5vh;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:1.2vh 0 2.4vh;max-width:85vw}
+
+.lobby{display:grid;grid-template-columns:auto 1fr;gap:5vw;align-items:center;height:100%}
+.lobby .qrbig{width:34vh;height:34vh;background:#fff;border-radius:22px;padding:12px}
+.lobby .qrbig svg{width:100%;height:100%;display:block}
+.lobby .code{font-size:7vh;font-weight:900;letter-spacing:.2em;margin-top:1.5vh;text-align:center}
+.lobby .url{font-size:1.6vh;color:var(--muted);text-align:center;word-break:break-all;max-width:34vh}
+.pgrid{display:flex;flex-wrap:wrap;gap:2.4vh;margin-top:3vh}
+.pcard{display:flex;flex-direction:column;align-items:center;gap:.8vh;width:13vh}
+.pcard img{width:12vh;height:12vh;border:3px solid var(--panel2)}
+.pcard span{font-weight:700;font-size:2vh;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard.off img{opacity:.35;filter:grayscale(1)}
+
+.intro{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3vh;max-width:80vw}
+.intro ul{list-style:none;display:grid;gap:1.6vh;font-size:3vh}
+.intro li{display:flex;gap:1.2vw;align-items:flex-start}
+.intro li b{color:var(--gold);min-width:3vh}
+
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:2vh}
+.opt{border-radius:var(--r);padding:2.4vh 2.4vw;font-size:3.4vh;font-weight:800;display:flex;align-items:center;gap:1.4vw;min-height:11vh;position:relative}
+.opt .l{width:5.2vh;height:5.2vh;border-radius:12px;background:rgba(0,0,0,.22);display:grid;place-items:center;flex:none}
+.o0{background:var(--oA)}.o1{background:var(--oB)}.o2{background:var(--oC)}.o3{background:var(--oD)}
+.answered-row{display:flex;gap:1vh;align-items:center;margin-top:2.2vh;min-height:6vh;flex-wrap:wrap}
+.answered-row img{width:5.5vh;height:5.5vh}
+.timerline{display:flex;align-items:center;gap:1.5vw;margin-top:auto;padding-top:2vh}
+.timerline .bar{flex:1;height:1.4vh}
+.timerline .secs{font-size:3.6vh;font-weight:900;min-width:6vh;text-align:right;font-variant-numeric:tabular-nums}
+
+.rev-choice{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vw;align-items:end;flex:1;min-height:0}
+.rc-col{display:flex;flex-direction:column;justify-content:flex-end;gap:1vh;height:100%}
+.rc-stack{display:flex;flex-wrap:wrap-reverse;gap:.8vh;justify-content:center;align-content:flex-start}
+.rc-stack .av{position:relative}
+.rc-stack img{width:7vh;height:7vh;border:3px solid var(--bg)}
+.pts{position:absolute;right:-1vh;top:-1vh;background:var(--green);color:#052;font-weight:900;font-size:1.6vh;border-radius:99px;padding:.2vh .7vh}
+.rc-col .opt{min-height:9vh;font-size:2.6vh}
+.rc-col.wrong .opt{opacity:.35}
+.rc-col.right .opt{box-shadow:0 0 0 5px var(--green)}
+.rc-col.right .opt::after{content:"✓";position:absolute;right:1.6vh;font-size:4vh}
+
+.scale{position:relative;margin:10vh 2vw 0;height:1.2vh;background:var(--panel2);border-radius:99px}
+.scale .lab{position:absolute;top:2.4vh;font-size:2.2vh;color:var(--muted);transform:translateX(-50%)}
+.scale .dot{position:absolute;transform:translate(-50%,-100%);transition:left 1s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;align-items:center}
+.scale .dot img{width:6vh;height:6vh;border:3px solid var(--bg)}
+.scale .dot .v{font-size:1.6vh;font-weight:800;background:var(--panel);padding:.2vh .6vh;border-radius:6px;margin-bottom:.4vh;white-space:nowrap}
+.scale .fasit{position:absolute;top:-14vh;bottom:-1vh;width:.6vh;background:var(--green);transform:translateX(-50%);border-radius:99px;transition:opacity .6s .9s;opacity:0}
+.scale .fasit span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--green);color:#052;font-weight:900;font-size:2.6vh;padding:.6vh 1.2vh;border-radius:10px;white-space:nowrap}
+.slider-q .range{display:flex;justify-content:space-between;font-size:3vh;color:var(--muted);margin-top:4vh}
+.slider-q .track{height:1.6vh;border-radius:99px;background:linear-gradient(90deg,var(--panel2),var(--cyan),var(--panel2));margin-top:1vh}
+
+.rev-text{display:grid;grid-template-columns:repeat(auto-fill,minmax(32vh,1fr));gap:1.4vh;align-content:start}
+.rt{display:flex;align-items:center;gap:1.2vh;background:var(--panel);border-radius:14px;padding:1vh 1.4vh;font-size:2.4vh;font-weight:700;border:2px solid transparent}
+.rt img{width:5vh;height:5vh}
+.rt.ok{border-color:var(--green)}
+.rt.no{opacity:.75}
+.rt .mark{margin-left:auto;font-size:2.6vh}
+.fasitbox{display:inline-flex;gap:1vw;align-items:center;background:var(--green);color:#052;font-weight:900;font-size:3.4vh;padding:1.2vh 2vw;border-radius:14px;margin-bottom:2vh}
+.note{font-size:2.3vh;color:var(--gold);margin:-1vh 0 2vh;max-width:80vw}
+
+.audiobar{display:flex;gap:1.2vw;margin-bottom:2vh}
+.audiobar .btn{font-size:2.4vh;padding:1.4vh 2vw}
+
+.scores{display:flex;flex-direction:column;gap:1.1vh;max-width:90vh;width:100%;margin:2vh auto 0}
+.srow{display:grid;grid-template-columns:5vh 6vh 1fr auto;align-items:center;gap:1.6vh;background:var(--panel);border-radius:14px;padding:.9vh 1.6vh;font-size:2.6vh;font-weight:800}
+.srow img{width:6vh;height:6vh}
+.srow .rk{color:var(--muted);text-align:center}
+.srow .sc{font-variant-numeric:tabular-nums}
+.srow .b{height:.8vh;background:var(--panel2);border-radius:99px;margin-top:.6vh;overflow:hidden}
+.srow .b i{display:block;height:100%;background:var(--cyan);border-radius:99px;transition:width 1s}
+
+.draw-wrap{display:grid;grid-template-columns:1fr 30vw;gap:2vw;flex:1;min-height:0}
+.draw-left{display:flex;flex-direction:column;min-height:0}
+.draw-head{display:flex;align-items:center;gap:1.4vh;margin-bottom:1.4vh}
+.draw-head img{width:6.5vh;height:6.5vh;border:3px solid var(--gold)}
+.draw-head .who{font-size:3vh;font-weight:800}
+.draw-head .hint{margin-left:auto;font-size:4.4vh;font-weight:900;letter-spacing:.25em;font-family:ui-monospace,Menlo,monospace}
+.canvas-box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.canvas-box canvas{background:#fbf7ee;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:block}
+.feed{display:flex;flex-direction:column;gap:1vh;overflow:hidden;min-height:0}
+.feed h3{font-size:1.8vh;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:.4vh}
+.bub{display:flex;align-items:center;gap:1vh;animation:bubin .35s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes bubin{from{opacity:0;transform:translateX(30px) scale(.8)}to{opacity:1;transform:none}}
+.bub img{width:5vh;height:5vh}
+.bub span{background:var(--panel);border-radius:14px 14px 14px 4px;padding:1vh 1.4vh;font-size:2.5vh;font-weight:700;word-break:break-word}
+.bub.ok span{background:var(--green);color:#052}
+.word-reveal{font-size:7vh;font-weight:900;color:var(--gold);text-align:center;margin:1vh 0}
+
+.final{display:flex;flex-direction:column;align-items:center;height:100%}
+.podium{display:flex;flex-direction:column-reverse;gap:1.2vh;width:100%;max-width:95vh;margin-top:2vh}
+.fr{display:grid;grid-template-columns:6vh 7vh 1fr auto;gap:2vh;align-items:center;background:var(--panel);border-radius:16px;padding:1vh 2vh;font-size:3vh;font-weight:800;animation:fadein .5s both}
+.fr img{width:7vh;height:7vh}
+.fr.hide{opacity:.15;filter:blur(6px)}
+.fr.win{background:linear-gradient(90deg,#3b2c07,var(--panel));box-shadow:0 0 0 3px var(--gold);font-size:4vh}
+.fr.win img{width:10vh;height:10vh}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+/* ---------- MODAL ---------- */
+.modal{position:fixed;inset:0;background:rgba(3,8,10,.7);display:flex;align-items:center;justify-content:center;z-index:40;padding:3vh}
+.modal .box{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;width:min(1100px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.modal .tabs{display:flex;gap:6px;padding:12px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
+.modal .tabs button{padding:.55em 1em;border-radius:10px;font-weight:700;color:var(--muted)}
+.modal .tabs button.on{background:var(--panel2);color:var(--ink)}
+.modal .body{overflow:auto;padding:18px;display:grid;gap:14px;font-size:15px}
+.qedit{background:var(--panel2);border-radius:14px;padding:14px;display:grid;gap:8px}
+.qedit .r{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
+.qedit label{font-size:12px;color:var(--muted);display:grid;gap:4px}
+.qedit .head{display:flex;gap:10px;align-items:center;font-weight:800}
+.qedit .head .tag{font-size:11px;background:var(--panel);padding:2px 8px;border-radius:99px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+.qedit .head label{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto;font-size:13px}
+.qedit .head input{width:auto}
+
+/* ---------- PLAYER ---------- */
+.player{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.p-top{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.p-top img{width:40px;height:40px}
+.p-top .nm{font-weight:800}
+.p-top .sc{margin-left:auto;font-weight:800;background:var(--panel);padding:6px 12px;border-radius:99px;font-variant-numeric:tabular-nums}
+.p-top .dot{width:9px;height:9px;border-radius:50%;background:var(--red)}
+.p-top .dot.on{background:var(--green)}
+.p-main{flex:1;display:flex;flex-direction:column;padding:8px 16px 16px;gap:14px;min-height:0;overflow:auto}
+.p-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+.p-center h2{font-size:26px;line-height:1.2}
+.p-center p{color:var(--muted);font-size:17px}
+.p-q{font-size:19px;font-weight:800;line-height:1.3}
+.p-opts{display:grid;gap:10px;flex:1}
+.p-opt{border-radius:16px;padding:16px;font-size:18px;font-weight:800;text-align:left;display:flex;gap:12px;align-items:center;min-height:64px}
+.p-opt .l{width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.22);display:grid;place-items:center;flex:none}
+.p-opts.locked .p-opt{opacity:.35}
+.p-opts.locked .p-opt.sel{opacity:1;box-shadow:0 0 0 4px var(--ink)}
+.bigval{font-size:54px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;height:14px;border-radius:99px;background:var(--panel2);border:0;padding:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border-radius:50%;background:var(--cyan);border:4px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(--cyan);border:4px solid var(--ink)}
+.p-minmax{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#2b1c00;font-weight:900;padding:12px 20px;border-radius:14px;z-index:60;animation:pop .4s both;font-size:18px}
+.selfie{width:150px;height:150px;border-radius:50%;border:4px dashed var(--line);display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.selfie img{width:100%;height:100%;object-fit:cover}
+.form{display:grid;gap:14px;width:100%;max-width:360px}
+.pad-wrap{display:flex;flex-direction:column;gap:10px;align-items:center;flex:1;min-height:0}
+.pad-wrap canvas{background:#fbf7ee;border-radius:14px;touch-action:none;display:block}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
+.sw.on{border-color:var(--ink);transform:scale(1.1)}
+.sz{width:36px;height:36px;border-radius:50%;background:var(--panel2);display:grid;place-items:center}
+.sz i{display:block;border-radius:50%;background:var(--ink)}
+.sz.on{box-shadow:0 0 0 3px var(--cyan)}
+.word-chip{background:var(--gold);color:#2b1c00;font-weight:900;padding:6px 14px;border-radius:99px;font-size:18px}
+.guess-row{display:flex;gap:8px}
+.guess-row input{flex:1;font-size:18px}
+.mylog{display:flex;flex-direction:column-reverse;gap:6px;overflow:auto;max-height:40vh;width:100%}
+.mylog div{background:var(--panel);padding:8px 12px;border-radius:12px;font-weight:700;text-align:left}
+.p-timer{display:flex;align-items:center;gap:10px}
+.p-timer .bar{flex:1}
+.p-timer b{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.join-head{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.join-head h2{font-size:24px}
+.row2{display:flex;gap:8px}
+.builder{display:grid;gap:12px}
+.bgroup .blabel{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;background:var(--panel);border:1.5px solid var(--line);font-weight:700;font-size:14px}
+.chip i{width:14px;height:14px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.3)}
+.chip.on{background:var(--cyan);border-color:var(--cyan);color:#06222e}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<canvas id="confetti" class="hidden"></canvas>
+<script>
+'use strict';
+/* =====================================================================
+   JULEBORD-VORSPIEL – Klättermusen
+   Én fil. Storskjerm (laptop) = vert. Mobiler kobler seg til via QR.
+   Spørsmål og ord kan redigeres i appen (⚙ Oppsett på storskjermen).
+   ===================================================================== */
+
+const DEFAULT_QUESTIONS = [
+  {id:'q1', type:'slider', text:'Hvilket år ble Klättermusen grunnlagt?', min:1950, max:2010, step:1, answer:1975, unit:'', time:25, note:''},
+  {id:'q2', type:'choice', text:'Hvor ble Klättermusen grunnlagt?', options:['Stockholm','Åre','Umeå','Uppsala'], correct:[1,2], time:20, note:'Klättermusens egne nettsider sier både Umeå og Åre – så begge gir poeng!'},
+  {id:'q3', type:'text', text:'Hva heter grunnleggeren?', accept:['Peter Askulv','Askulv'], time:30, note:''},
+  {id:'q4', type:'choice', text:'Hvilket utstyr gikk i stykker i snøstormen og startet det hele?', options:['Gamasje','Sekk','Telt','Votter'], correct:[0], time:20, note:''},
+  {id:'q5', type:'choice', text:'Hva er slagordet vårt?', options:['Maximum safety, maximum impact','Minimum safety, maximum impact','Maximum safety, minimum income','Maximum safety, minimum impact'], correct:[3], time:25, note:''},
+  {id:'q6', type:'choice', text:'Hvilken industri hentet vi «Stretch Aramid» fra?', options:['Sykehus','Tømrer/snekker','Amerikansk fotball','Motorsykkel'], correct:[3], time:20, note:''},
+  {id:'q7', type:'choice', text:'Hvilket produkt har vunnet ISPO-pris?', options:['Höner Backpack','Ull Backpack','Ansur Jacket','Hugin'], correct:[0], time:20, note:''},
+  {id:'q8', type:'choice', text:'Hvilket temperaturområde dekker HCR 7?', options:['0 til −10','−5 til −10','−10 til −25','−15 til −30'], correct:[2], time:20, note:''},
+  {id:'q9', type:'slider', text:'Hvor mye kortere er Gere Short enn Regular?', min:0, max:15, step:0.5, answer:5, unit:' cm', time:25, note:''},
+  {id:'q10', type:'slider', text:'Hva er veiledende pris på Balder Hooded Jacket i dag?', min:1500, max:5000, step:50, answer:3200, unit:' kr', time:25, note:''},
+  {id:'q11', type:'audio', text:'Baklengs: hvilket produkt er dette?', accept:['Embla'], time:45, note:''},
+  {id:'q12', type:'audio', text:'Baklengs: hvilket produkt er dette?', accept:['Balder'], time:45, note:''},
+];
+const DEFAULT_WORDS = [
+  ['Sjørøver','Berg-og-dal-bane'],
+  ['Snømann i badstue','Pingvin på ski'],
+  ['Elg i rulletrapp','Nisse som har forsovet seg'],
+  ['Kamel på tur','Pepperkakehus som raser sammen'],
+  ['Klatremus','Ødelagt gamasje i snøstorm'],
+  ['Kunde som vil returnere en jakke','Varetelling'],
+  ['Mathias på julebord','Reinsdyr med solbriller'],
+  ['Julegrøt med mandel','Fjellklatrer på toppen'],
+];
+const DRAW_TIME = 75, CHOOSE_TIME = 15, HINT1 = 40, HINT2 = 60;
+
+/* ---------------- helpers ---------------- */
+const params = new URLSearchParams(location.search);
+const LOCAL = params.has('local');
+const JOIN = (params.get('join') || '').toUpperCase().replace(/[^A-Z]/g, '');
+const app = document.getElementById('app');
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat(3)) {
+    if (kid == null || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn('lagring feilet', e); } },
+  del(k) { try { localStorage.removeItem(k); } catch {} },
+};
+/* i testmodus (flere faner i samme nettleser) må hver fane ha sin egen spiller-id */
+const meStore = params.has('local') ? {
+  get(k, d) { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+} : store;
+const clone = o => JSON.parse(JSON.stringify(o));
+const rid = (n = 10) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[b % 24]).join('');
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function norm(s) {
+  return String(s || '').toLowerCase().replace(/ø/g, 'o').replace(/æ/g, 'ae')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+}
+function lev(a, b) {
+  if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = Array.from({length: b.length + 1}, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+/* returns 'ok' | 'close' | 'no' */
+function judge(guess, accepts) {
+  const g = norm(guess); if (!g) return 'no';
+  let best = 'no';
+  for (const a of [].concat(accepts)) {
+    const n = norm(a); if (!n) continue;
+    const tol = n.length <= 4 ? 0 : n.length <= 8 ? 1 : 2;
+    const d = lev(g, n);
+    if (d <= tol) return 'ok';
+    if (d <= tol + 2 || (g.length >= 4 && n.includes(g)) || (n.length >= 4 && g.includes(n))) best = 'close';
+  }
+  return best;
+}
+function fmtNum(v, unit) {
+  const s = Number.isInteger(v) && Math.abs(v) >= 10000 ? v.toLocaleString('nb-NO') : String(v).replace('.', ',');
+  return s + (unit || '');
+}
+let actx = null;
+function audioCtx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+function beep(freq = 880, dur = 0.12, type = 'sine', vol = 0.12, delay = 0) {
+  try {
+    const c = audioCtx(), o = c.createOscillator(), g = c.createGain(), t = c.currentTime + delay;
+    o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch {}
+}
+const ding = () => { beep(988, .12, 'triangle', .14); beep(1319, .25, 'triangle', .12, .1); };
+const buzz = () => { beep(160, .35, 'sawtooth', .06); };
+
+/* timers: elements with data-ends (performance.now based) */
+function setEnds(el, remMs, durMs) { el.dataset.ends = performance.now() + Math.max(0, remMs); el.dataset.dur = durMs; return el; }
+function timerBar(remMs, durMs) { return setEnds(h('div', {class: 'bar'}, h('i')), remMs, durMs); }
+function timerSecs(remMs, durMs) { return setEnds(h('b', {class: 'secs'}), remMs, durMs); }
+(function tick() {
+  const now = performance.now();
+  document.querySelectorAll('[data-ends]').forEach(el => {
+    const rem = Math.max(0, +el.dataset.ends - now), dur = +el.dataset.dur || 1;
+    if (el.classList.contains('bar')) el.firstChild.style.width = (100 * rem / dur) + '%';
+    else { const s = String(Math.ceil(rem / 1000)); if (el.textContent !== s) el.textContent = s; }
+  });
+  requestAnimationFrame(tick);
+})();
+
+/* ---------- PROFILBILDER: selfie rett fra kamera, eller initialer ---------- */
+async function selfieAvatar(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const S = 200, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const sx = (img.naturalWidth - side) / 2, sy = Math.max(0, (img.naturalHeight - side) / 3);
+    x.drawImage(img, sx, sy, side, side, 0, 0, S, S);
+    return c.toDataURL('image/jpeg', .8);
+  } finally { URL.revokeObjectURL(url); }
+}
+function initialsAvatar(name) {
+  const cols = ['#2a9fd6', '#d99a2b', '#d95b47', '#46a56b', '#8e6bbf', '#c4554b', '#3f8f9b'];
+  const n = String(name || '?').trim(); let hsh = 0; for (const ch of n) hsh = (hsh * 31 + ch.codePointAt(0)) >>> 0;
+  const ini = n.split(/\s+/).map(w => Array.from(w)[0] || '').join('').slice(0, 2).toUpperCase().replace(/[&<>"']/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="${cols[hsh % cols.length]}"/><text x="100" y="128" font-family="system-ui,sans-serif" font-size="84" font-weight="800" fill="#fff" text-anchor="middle">${ini}</text></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function fill(el, ...kids) { el.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); return el; }
+function avatarImg(src, cls) { return h('img', {class: 'avatar ' + (cls || ''), src: src || '', alt: ''}); }
+
+function qrSvg(text) {
+  if (!window.qrcode) return null;
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); const d = document.createElement('div'); d.innerHTML = q.createSvgTag({cellSize: 4, margin: 1, scalable: true}); return d.firstChild; } catch { return null; }
+}
+function toast(msg, ms = 1800) {
+  const t = h('div', {class: 'toast', text: msg}); document.body.append(t); setTimeout(() => t.remove(), ms);
+}
+
+/* ---------------- IndexedDB for audio clips ---------------- */
+const idb = {
+  db: null,
+  open() { if (this.db) return Promise.resolve(this.db); return new Promise((res, rej) => { const r = indexedDB.open('kmjb', 1); r.onupgradeneeded = () => r.result.createObjectStore('audio'); r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
+  async put(k, v) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('audio', 'readwrite'); t.objectStore('audio').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); },
+  async get(k) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('audio'); const r = t.objectStore('audio').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async del(k) { const db = await this.open(); return new Promise(res => { const t = db.transaction('audio', 'readwrite'); t.objectStore('audio').delete(k); t.oncomplete = res; }); },
+};
+const clips = {
+  cache: {}, src: null,
+  async buffer(id) {
+    if (this.cache[id]) return this.cache[id];
+    const blob = await idb.get(id); if (!blob) return null;
+    const buf = await audioCtx().decodeAudioData(await blob.arrayBuffer());
+    const rev = audioCtx().createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+    for (let ch = 0; ch < buf.numberOfChannels; ch++) rev.getChannelData(ch).set(Array.from(buf.getChannelData(ch)).reverse());
+    return this.cache[id] = {fwd: buf, rev};
+  },
+  async play(id, mode) {
+    const b = await this.buffer(id); if (!b) { toast('Ingen lyd spilt inn for dette spørsmålet'); return; }
+    this.stop();
+    const s = audioCtx().createBufferSource(); s.buffer = mode === 'fwd' ? b.fwd : b.rev; s.playbackRate.value = mode === 'slow' ? .62 : 1;
+    s.connect(audioCtx().destination); s.start(); this.src = s;
+  },
+  stop() { try { this.src && this.src.stop(); } catch {} this.src = null; },
+  forget(id) { delete this.cache[id]; },
+};
+
+/* ---------------- transports ---------------- */
+class LocalHost {
+  constructor(code, hd) { this.hd = hd; this.ch = new BroadcastChannel('kmjb-' + code); this.ch.onmessage = e => { const m = e.data; if (m && m.to === 'host') hd.onMessage(m.from, m.data); }; setTimeout(() => hd.onReady(), 0); }
+  send(pid, data) { this.ch.postMessage({to: pid, data}); }
+}
+class LocalPlayer {
+  constructor(code, pid, hd) { this.pid = pid; this.ch = new BroadcastChannel('kmjb-' + code); this.ch.onmessage = e => { const m = e.data; if (m && (m.to === pid || m.to === '*')) hd.onMessage(m.data); }; setTimeout(() => hd.onOpen(), 0); }
+  send(data) { this.ch.postMessage({to: 'host', from: this.pid, data}); }
+}
+class PeerHost {
+  constructor(code, hd) { this.hd = hd; this.code = code; this.conns = new Map(); this.start(); }
+  start() {
+    const hd = this.hd;
+    this.peer = new Peer('kmjb-' + this.code.toLowerCase(), {debug: 1});
+    this.peer.on('open', () => hd.onReady());
+    this.peer.on('connection', conn => {
+      conn.on('data', d => {
+        if (d && d.t === 'hello' && d.pid) {
+          const old = this.conns.get(d.pid);
+          if (old && old !== conn) { try { old.close(); } catch {} }
+          conn._pid = d.pid; this.conns.set(d.pid, conn);
+        }
+        if (conn._pid) hd.onMessage(conn._pid, d);
+      });
+      conn.on('close', () => { if (conn._pid && this.conns.get(conn._pid) === conn) this.conns.delete(conn._pid); });
+    });
+    this.peer.on('error', e => {
+      if (e.type === 'unavailable-id') { hd.onStatus('Koden er opptatt – prøver igjen om litt …'); setTimeout(() => { try { this.peer.destroy(); } catch {} this.start(); }, 5000); }
+      else if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') { hd.onStatus('Nettverksfeil – prøver igjen …'); setTimeout(() => { try { this.peer.reconnect(); } catch {} }, 3000); }
+      else hd.onStatus('Feil: ' + e.type);
+    });
+    this.peer.on('disconnected', () => { hd.onStatus('Mistet kontakt med koblingsserveren – kobler til igjen …'); setTimeout(() => { try { this.peer.reconnect(); } catch {} }, 1500); });
+  }
+  send(pid, data) { const c = this.conns.get(pid); if (c && c.open) { try { c.send(data); } catch {} } }
+}
+class PeerPlayer {
+  constructor(code, pid, hd) {
+    this.hd = hd; this.code = code; this.pid = pid;
+    this.peer = new Peer({debug: 1});
+    this.peer.on('open', () => this.connect());
+    this.peer.on('error', e => { hd.onStatus(false); if (e.type === 'peer-unavailable') { clearTimeout(this.rt); this.rt = setTimeout(() => this.connect(), 3000); } });
+    this.peer.on('disconnected', () => { setTimeout(() => { try { this.peer.reconnect(); } catch {} }, 1500); });
+  }
+  connect() {
+    if (this.peer.destroyed || this.peer.disconnected) return;
+    const c = this.peer.connect('kmjb-' + this.code.toLowerCase(), {reliable: true});
+    this.conn = c;
+    c.on('open', () => { if (this.conn === c) this.hd.onOpen(); });
+    c.on('data', d => { if (this.conn === c) this.hd.onMessage(d); });
+    c.on('close', () => { if (this.conn === c) { this.hd.onStatus(false); clearTimeout(this.rt); this.rt = setTimeout(() => this.connect(), 2000); } });
+  }
+  send(d) { if (this.conn && this.conn.open) { try { this.conn.send(d); } catch {} } }
+}
+
+/* =====================================================================
+   HOST (storskjerm)
+   ===================================================================== */
+const H = {
+  S: null, T: null, Q: [], W: [], timer: null, hintTimers: [], strokes: [], canvas: null, status: '', lastSeen: {}, settingsTab: 'q',
+};
+function hostQuestions() { return H.Q.filter(q => !q.off); }
+function saveHost() { store.set('kmjb-host', H.S); }
+function players() { return Object.entries(H.S.players).map(([pid, p]) => ({pid, ...p})).sort((a, b) => a.joined - b.joined); }
+function online(pid) { return (Date.now() - (H.lastSeen[pid] || 0)) < 15000; }
+function pname(pid) { return (H.S.players[pid] || {}).name || '?'; }
+function pav(pid) { return (H.S.players[pid] || {}).avatar || ''; }
+
+function startHost() {
+  H.Q = store.get('kmjb-questions', null) || clone(DEFAULT_QUESTIONS);
+  H.W = store.get('kmjb-words', null) || clone(DEFAULT_WORDS);
+  let S = store.get('kmjb-host', null);
+  if (!S || !S.code || !!S.local !== LOCAL) S = {code: newCode(), local: LOCAL, players: {}, phase: 'lobby', quiz: null, draw: null, after: null, final: null};
+  H.S = S; saveHost();
+  const hd = {
+    onReady: () => { H.status = 'Klar – mobilene kan koble til'; renderHost(); resumeTimers(); },
+    onMessage: (pid, m) => hostMsg(pid, m),
+    onStatus: s => { H.status = s; renderCtrlStatus(); },
+  };
+  if (!LOCAL && !window.Peer) { app.replaceChildren(h('div', {class: 'landing'}, h('h1', {text: 'Fikk ikke lastet tilkoblingsbiblioteket'}), h('p', {class: 'muted', text: 'Sjekk at maskinen er på nett, og last siden på nytt.'}))); return; }
+  H.T = LOCAL ? new LocalHost(S.code, hd) : new PeerHost(S.code, hd);
+  document.addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input,textarea,select')) return;
+    if ($('.modal')) return;
+    if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
+    if (e.key === 'h' || e.key === 'H') document.querySelector('.ctrl')?.classList.toggle('hidden');
+    if (e.key === 'f' || e.key === 'F') toggleFull();
+  });
+  window.addEventListener('resize', () => { if (H.canvas) fitHostCanvas(); });
+  renderHost();
+}
+function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
+function joinUrl() { return location.origin + location.pathname + '?join=' + H.S.code + (LOCAL ? '&local=1' : ''); }
+
+/* ---- messaging ---- */
+function send(pid, data) { H.T && H.T.send(pid, data); }
+function pushView(pid) { send(pid, {t: 'view', v: viewFor(pid)}); }
+function pushViews() { for (const pid of Object.keys(H.S.players)) pushView(pid); }
+function hostMsg(pid, m) {
+  if (!m || typeof m !== 'object') return;
+  H.lastSeen[pid] = Date.now();
+  const S = H.S, p = S.players[pid];
+  switch (m.t) {
+    case 'hello': case 'ping':
+      if (!p) send(pid, {t: 'view', v: {s: 'join'}}); else if (m.t === 'hello') pushView(pid);
+      if (m.t === 'hello' && S.phase === 'lobby') renderHost();
+      break;
+    case 'join': {
+      const name = String(m.name || '').trim().slice(0, 18) || 'Mus';
+      const photo = typeof m.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.photo) && m.photo.length < 150000 ? m.photo : null;
+      const avatar = photo || (p && p.avatar && !p.avatar.startsWith('data:image/svg') ? p.avatar : initialsAvatar(name));
+      const isNew = !p;
+      S.players[pid] = {name, avatar, score: p ? p.score : 0, joined: p ? p.joined : Date.now()};
+      saveHost(); pushView(pid);
+      if (isNew) beep(660, .1, 'triangle', .1);
+      if (S.phase === 'lobby' || isNew) renderHost();
+      break;
+    }
+    case 'ans': if (p) onAnswer(pid, m); break;
+    case 'pick': if (p) onPick(pid, m.i); break;
+    case 'guess': if (p) onGuess(pid, m.text); break;
+    case 'sb': case 'sp': case 'se': case 'su': case 'sc': if (p) onStroke(pid, m); break;
+  }
+}
+
+/* ---- per-player view ---- */
+function viewFor(pid) {
+  const S = H.S, p = S.players[pid];
+  if (!p) return {s: 'join'};
+  const base = {you: {name: p.name, score: p.score}};
+  const now = Date.now();
+  if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med!', sub: 'Følg med på skjermen – vi starter snart.'};
+  if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Klättermusen-quiz' : 'Tegn og gjett', sub: 'Se på skjermen for reglene.'};
+  if (S.phase === 'quiz') {
+    const qs = hostQuestions(), z = S.quiz, q = qs[z.idx];
+    if (z.stage === 'question') {
+      const a = z.answers[pid];
+      const v = {...base, s: 'q', key: 'q' + z.idx, i: z.idx, n: qs.length, type: q.type, text: q.text, rem: z.started + z.dur - now, dur: z.dur, answered: !!a, my: a ? a.v : null};
+      if (q.type === 'choice') v.options = q.options;
+      if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
+      return v;
+    }
+    const pts = (z.points || {})[pid];
+    return {...base, s: 'res', key: 'qr' + z.idx, ok: pts > 0, pts: pts || 0, answered: !!z.answers[pid], fasit: fasitText(q)};
+  }
+  if (S.phase === 'draw') {
+    const d = S.draw, drawer = d.order[d.round];
+    if (d.stage === 'choose') {
+      if (pid === drawer) return {...base, s: 'choose', key: 'c' + d.round, choices: d.choices, rem: d.started + d.dur - now, dur: d.dur};
+      return {...base, s: 'wait', key: 'cw' + d.round, title: pname(drawer) + ' velger ord …', sub: 'Gjør deg klar til å gjette!'};
+    }
+    if (d.stage === 'drawing') {
+      if (pid === drawer) return {...base, s: 'draw', key: 'd' + d.round, word: d.word, rem: d.started + d.dur - now, dur: d.dur, n: Object.keys(d.guessed).length};
+      return {...base, s: 'guess', key: 'g' + d.round, drawer: pname(drawer), rem: d.started + d.dur - now, dur: d.dur, done: !!d.guessed[pid], hint: hintText(d)};
+    }
+    const g = d.guessed[pid];
+    return {...base, s: 'wait', key: 'dr' + d.round, title: 'Ordet var: ' + d.word, sub: pid === drawer ? `Du fikk ${d.drawerPts || 0} poeng for tegningen` : g ? `Riktig! +${g.pts} poeng` : 'Denne gikk du glipp av …'};
+  }
+  if (S.phase === 'scores') return {...base, s: 'wait', key: 'sc-' + S.after, title: 'Mellomstilling', sub: `Du har ${p.score} poeng`};
+  if (S.phase === 'final') return {...base, s: 'wait', key: 'final', title: 'Hvem vinner? 🥁', sub: 'Følg med på skjermen!'};
+  return {...base, s: 'wait', key: 'x', title: 'Vent litt …', sub: ''};
+}
+function fasitText(q) {
+  if (q.type === 'choice') return q.correct.map(i => q.options[i]).join(' / ');
+  if (q.type === 'slider') return fmtNum(q.answer, q.unit);
+  return (q.accept || [])[0] || '';
+}
+function hintText(d) {
+  const lvl = d.hint || 0; if (!lvl) return '';
+  return Array.from(d.word).map((ch, i) => ch === ' ' || ch === '-' ? (ch === ' ' ? '  ' : '-') : (lvl >= 2 && i === d.revealIdx ? ch.toUpperCase() : '_')).join(' ').replace(/ {5}/g, '   ');
+}
+
+/* ---- flow ---- */
+function clearTimers() { clearTimeout(H.timer); H.hintTimers.forEach(clearTimeout); H.hintTimers = []; }
+function next() {
+  audioCtx();
+  const S = H.S;
+  if (S.phase === 'lobby') return goIntro('quiz');
+  if (S.phase === 'intro') return S.intro === 'quiz' ? openQuestion(0) : startDraw();
+  if (S.phase === 'quiz') {
+    if (S.quiz.stage === 'question') return closeQuestion();
+    if (S.quiz.idx + 1 < hostQuestions().length) return openQuestion(S.quiz.idx + 1);
+    return goScores('quiz');
+  }
+  if (S.phase === 'scores') return S.after === 'quiz' ? goIntro('draw') : goFinal();
+  if (S.phase === 'draw') {
+    const d = S.draw;
+    if (d.stage === 'choose') return pickWord(0);
+    if (d.stage === 'drawing') return endRound();
+    return nextRound();
+  }
+  if (S.phase === 'final') return finalStep();
+}
+function setPhase(ph) { clearTimers(); clips.stop(); H.S.phase = ph; }
+function goIntro(which) { setPhase('intro'); H.S.intro = which; saveHost(); renderHost(); pushViews(); }
+function goScores(after) { setPhase('scores'); H.S.after = after; saveHost(); renderHost(); pushViews(); }
+function goLobby() { setPhase('lobby'); saveHost(); renderHost(); pushViews(); }
+
+function openQuestion(i) {
+  const qs = hostQuestions(); if (!qs.length) return goScores('quiz');
+  setPhase('quiz');
+  const q = qs[i];
+  H.S.quiz = {idx: i, stage: 'question', started: Date.now(), dur: (q.time || 20) * 1000, answers: {}, points: null};
+  H.timer = setTimeout(closeQuestion, H.S.quiz.dur);
+  saveHost(); renderHost(); pushViews();
+  beep(523, .1, 'triangle', .1); beep(784, .15, 'triangle', .1, .1);
+  if (q.type === 'audio') setTimeout(() => clips.play(q.id, 'rev'), 600);
+}
+function onAnswer(pid, m) {
+  const z = H.S.quiz; if (H.S.phase !== 'quiz' || !z || z.stage !== 'question' || m.i !== z.idx || z.answers[pid]) return;
+  const q = hostQuestions()[z.idx];
+  let v = m.v;
+  if (q.type === 'choice') { v = Number(v); if (!(v >= 0 && v < q.options.length)) return; }
+  else if (q.type === 'slider') { v = Number(v); if (!isFinite(v)) return; v = Math.min(q.max, Math.max(q.min, v)); }
+  else v = String(v || '').slice(0, 60);
+  z.answers[pid] = {v, at: Date.now() - z.started};
+  saveHost(); pushView(pid); renderAnsweredRow();
+  const act = Object.keys(H.S.players).filter(online);
+  if (act.length && act.every(p => z.answers[p])) { clearTimeout(H.timer); H.timer = setTimeout(closeQuestion, 700); }
+}
+function closeQuestion() {
+  const z = H.S.quiz; if (!z || z.stage !== 'question') return;
+  clearTimers();
+  const q = hostQuestions()[z.idx];
+  z.stage = 'reveal'; z.points = {};
+  for (const [pid, a] of Object.entries(z.answers)) {
+    const speed = Math.max(0, 1 - a.at / z.dur);
+    let pts = 0;
+    if (q.type === 'choice') pts = q.correct.includes(a.v) ? 100 + Math.round(50 * speed) : 0;
+    else if (q.type === 'slider') { const tol = (q.max - q.min) * .25; pts = Math.round(150 * Math.max(0, 1 - Math.abs(a.v - q.answer) / tol)); }
+    else pts = judge(a.v, q.accept) === 'ok' ? 100 + Math.round(50 * speed) : 0;
+    z.points[pid] = pts;
+    if (H.S.players[pid]) H.S.players[pid].score += pts;
+  }
+  saveHost(); renderHost(); pushViews(); ding();
+}
+
+function startDraw() {
+  const ids = players().map(p => p.pid);
+  if (ids.length < 2) { toast('Tegn og gjett trenger minst 2 spillere'); return; }
+  setPhase('draw');
+  H.S.draw = {order: shuffle(ids), round: -1, stage: 'reveal', guessed: {}, feed: []};
+  nextRound();
+}
+function nextRound() {
+  const d = H.S.draw; clearTimers(); H.strokes = [];
+  d.round++;
+  if (d.round >= d.order.length) return goScores('draw');
+  if (!H.S.players[d.order[d.round]]) return nextRound();
+  const pair = H.W[d.round % H.W.length] || ['Sjørøver', 'Berg-og-dal-bane'];
+  Object.assign(d, {stage: 'choose', choices: pair.slice(0, 2), word: '', started: Date.now(), dur: CHOOSE_TIME * 1000, guessed: {}, feed: [], hint: 0, revealIdx: -1, drawerPts: 0});
+  H.timer = setTimeout(() => pickWord(Math.random() < .5 ? 0 : 1), d.dur);
+  saveHost(); renderHost(); pushViews();
+}
+function onPick(pid, i) { const d = H.S.draw; if (H.S.phase !== 'draw' || d.stage !== 'choose' || pid !== d.order[d.round]) return; pickWord(i === 1 ? 1 : 0); }
+function pickWord(i) {
+  const d = H.S.draw; if (d.stage !== 'choose') return;
+  clearTimers(); H.strokes = [];
+  const word = d.choices[i] || d.choices[0];
+  const letters = Array.from(word).map((c, k) => /[A-Za-zÆØÅæøåÄÖäöÜü]/.test(c) ? k : -1).filter(k => k >= 0);
+  Object.assign(d, {stage: 'drawing', word, started: Date.now(), dur: DRAW_TIME * 1000, guessed: {}, feed: [], hint: 0, revealIdx: letters[Math.floor(Math.random() * letters.length)] ?? 0});
+  H.timer = setTimeout(endRound, d.dur);
+  H.hintTimers.push(setTimeout(() => setHint(1), HINT1 * 1000), setTimeout(() => setHint(2), HINT2 * 1000));
+  saveHost(); renderHost(); pushViews(); beep(700, .12, 'triangle', .1);
+}
+function setHint(l) { const d = H.S.draw; if (d.stage !== 'drawing') return; d.hint = l; saveHost(); renderDrawHead(); for (const pid of Object.keys(H.S.players)) if (pid !== d.order[d.round]) pushView(pid); }
+function onGuess(pid, text) {
+  const d = H.S.draw; if (H.S.phase !== 'draw' || !d || d.stage !== 'drawing') return;
+  const drawer = d.order[d.round]; if (pid === drawer || d.guessed[pid]) return;
+  text = String(text || '').trim().slice(0, 40); if (!text) return;
+  const r = judge(text, [d.word]);
+  if (r === 'ok') {
+    const el = Date.now() - d.started, pts = Math.max(50, Math.round(150 - 100 * el / d.dur));
+    d.guessed[pid] = {pts}; H.S.players[pid].score += pts;
+    if (H.S.players[drawer]) { H.S.players[drawer].score += 50; d.drawerPts = (d.drawerPts || 0) + 50; }
+    d.feed.push({pid, ok: true}); ding();
+    send(pid, {t: 'toast', text: `Riktig! +${pts} poeng 🎉`});
+    pushView(pid); pushView(drawer);
+    const rest = d.order.filter(p => p !== drawer && H.S.players[p] && online(p));
+    if (rest.length && rest.every(p => d.guessed[p])) { clearTimers(); H.timer = setTimeout(endRound, 1200); }
+  } else {
+    d.feed.push({pid, text});
+    if (r === 'close') send(pid, {t: 'toast', text: 'Nesten! 🔥'});
+  }
+  if (d.feed.length > 60) d.feed.splice(0, d.feed.length - 60);
+  saveHost(); renderFeed();
+}
+function endRound() {
+  const d = H.S.draw; if (d.stage !== 'drawing') return;
+  clearTimers(); d.stage = 'reveal'; saveHost(); renderHost(); pushViews(); buzz();
+}
+function onStroke(pid, m) {
+  const d = H.S.draw; if (H.S.phase !== 'draw' || !d || d.stage !== 'drawing' || pid !== d.order[d.round]) return;
+  const S = H.strokes;
+  if (m.t === 'sb') { S.push({id: m.id, c: String(m.c).slice(0, 9), w: +m.w || .01, pts: [m.p]}); drawStrokeTail(S[S.length - 1], 0); }
+  else if (m.t === 'sp') { const s = S.find(x => x.id === m.id); if (!s || !Array.isArray(m.pts)) return; const from = s.pts.length - 1; s.pts.push(...m.pts); drawStrokeTail(s, from); }
+  else if (m.t === 'su') { S.pop(); redrawAll(); }
+  else if (m.t === 'sc') { S.length = 0; redrawAll(); }
+}
+
+function goFinal() { setPhase('final'); H.S.final = {shown: 0}; saveHost(); renderHost(); pushViews(); }
+function finalStep() {
+  const f = H.S.final, n = players().length;
+  if (f.shown >= n) return;
+  f.shown++;
+  saveHost(); renderHost();
+  if (f.shown >= n) { confetti(); beep(523, .2, 'triangle', .12); beep(659, .2, 'triangle', .12, .15); beep(784, .2, 'triangle', .12, .3); beep(1047, .5, 'triangle', .14, .45); }
+  else beep(440 + f.shown * 40, .12, 'triangle', .1);
+}
+function resumeTimers() {
+  const S = H.S, now = Date.now();
+  if (S.phase === 'quiz' && S.quiz && S.quiz.stage === 'question') { const rem = S.quiz.started + S.quiz.dur - now; H.timer = setTimeout(closeQuestion, Math.max(0, rem)); }
+  if (S.phase === 'draw' && S.draw) {
+    const d = S.draw, rem = d.started + d.dur - now;
+    if (d.stage === 'choose') H.timer = setTimeout(() => pickWord(0), Math.max(0, rem));
+    if (d.stage === 'drawing') { H.timer = setTimeout(endRound, Math.max(0, rem)); if (d.hint < 1) H.hintTimers.push(setTimeout(() => setHint(1), Math.max(0, d.started + HINT1 * 1000 - now))); if (d.hint < 2) H.hintTimers.push(setTimeout(() => setHint(2), Math.max(0, d.started + HINT2 * 1000 - now))); }
+  }
+  pushViews();
+}
+
+/* ---- host rendering ---- */
+function renderHost() {
+  const S = H.S;
+  const phaseLabel = {lobby: 'Innsjekk', intro: S.intro === 'draw' ? 'Tegn og gjett' : 'Quiz', quiz: 'Klättermusen-quiz', scores: 'Mellomstilling', draw: 'Tegn og gjett', final: 'Finale'}[S.phase] || '';
+  const top = h('div', {class: 'h-top'},
+    h('div', null, h('div', {class: 'brand', text: 'Klättermusen · Julebord'}), h('div', {class: 'phase', text: phaseLabel})),
+    S.phase !== 'lobby' ? h('div', {class: 'joinpill'}, h('div', {class: 'qr'}, qrSvg(joinUrl())), h('div', null, h('small', {text: 'Bli med'}), h('b', {text: S.code}))) : h('div'));
+  const stage = h('div', {class: 'stage'});
+  const builders = {lobby: stLobby, intro: stIntro, quiz: stQuiz, scores: stScores, draw: stDraw, final: stFinal};
+  (builders[S.phase] || stLobby)(stage);
+  const nextLabel = nextButtonLabel();
+  const ctrl = h('div', {class: 'ctrl'},
+    h('button', {class: 'btn primary', onclick: next, text: nextLabel + '  ▶'}),
+    h('button', {class: 'btn small', onclick: openSettings, text: '⚙ Oppsett'}),
+    h('button', {class: 'btn small', onclick: toggleFull, text: '⛶ Fullskjerm'}),
+    h('div', {class: 'grow'}),
+    h('span', {class: 'status', id: 'hstatus', text: (LOCAL ? 'Testmodus · ' : '') + (H.status || 'Kobler til …') + ' · Mellomrom = neste · H = skjul knapper'}));
+  const wasHidden = document.querySelector('.ctrl.hidden');
+  if (wasHidden) ctrl.classList.add('hidden');
+  app.replaceChildren(h('div', {class: 'host'}, top, stage, ctrl));
+  if (S.phase === 'draw' && S.draw.stage !== 'choose') { renderDrawHead(); renderFeed(); fitHostCanvas(); }
+  if (S.phase === 'quiz' && S.quiz.stage === 'question') renderAnsweredRow();
+}
+function renderCtrlStatus() { const el = $('#hstatus'); if (el) el.textContent = (LOCAL ? 'Testmodus · ' : '') + H.status + ' · Mellomrom = neste · H = skjul knapper'; }
+function nextButtonLabel() {
+  const S = H.S;
+  if (S.phase === 'lobby') return 'Start quizen';
+  if (S.phase === 'intro') return 'Start';
+  if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Se stillingen');
+  if (S.phase === 'scores') return S.after === 'quiz' ? 'Til tegn og gjett' : 'Til finalen';
+  if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : 'Se stillingen');
+  if (S.phase === 'final') return H.S.final.shown < players().length ? 'Avslør neste' : 'Ferdig 🎉';
+  return 'Neste';
+}
+function stLobby(st) {
+  const ps = players();
+  st.append(h('div', {class: 'lobby'},
+    h('div', null, h('div', {class: 'qrbig'}, qrSvg(joinUrl()) || h('div', {style: 'color:#000;padding:20px;font-size:18px', text: 'QR kunne ikke lages'})), h('div', {class: 'code', text: H.S.code}), h('div', {class: 'url', text: joinUrl()})),
+    h('div', null,
+      h('div', {class: 'big-title', text: 'Skann koden og bli med'}),
+      h('div', {class: 'sub', style: 'margin-top:1.4vh', text: ps.length ? `${ps.length} ${ps.length === 1 ? 'spiller' : 'spillere'} er med` : 'Ta et bilde av deg selv og skriv navnet ditt.'}),
+      h('div', {class: 'pgrid'}, ps.map(p => h('div', {class: 'pcard pop' + (online(p.pid) ? '' : ' off')}, avatarImg(p.avatar), h('span', {text: p.name})))))));
+}
+function stIntro(st) {
+  const quiz = H.S.intro === 'quiz';
+  const rules = quiz
+    ? [['1', 'Spørsmålet kommer på skjermen – du svarer på mobilen.'], ['2', 'Trykk på et alternativ, dra i slideren, eller skriv svaret.'], ['3', 'Riktig svar gir 100 poeng, pluss opptil 50 for fart. Slider: jo nærmere, jo mer.'], ['4', `${hostQuestions().length} spørsmål. Lykke til!`]]
+    : [['1', 'Én tegner om gangen på mobilen – alle ser tegningen her.'], ['2', 'Skriv gjetninger på mobilen. Feil svar dukker opp på skjermen …'], ['3', 'Rask riktig gjetning gir opptil 150 poeng. Tegneren får 50 for hver som klarer det.'], ['4', `Alle tegner én gang. ${DRAW_TIME} sekunder per tegning.`]];
+  st.append(h('div', {class: 'intro fadein'}, h('div', {class: 'qnum', text: quiz ? 'Del 1' : 'Del 2'}), h('div', {class: 'big-title', text: quiz ? 'Klättermusen-quiz' : 'Tegn og gjett'}), h('ul', null, rules.map(([n, t]) => h('li', null, h('b', {text: n}), h('span', {text: t}))))));
+}
+function stQuiz(st) {
+  const z = H.S.quiz, qs = hostQuestions(), q = qs[z.idx];
+  st.append(h('div', {class: 'qnum', text: `Spørsmål ${z.idx + 1} av ${qs.length}`}), h('div', {class: 'qtext fadein', text: q.text}));
+  if (q.type === 'audio') {
+    st.append(h('div', {class: 'audiobar'},
+      h('button', {class: 'btn', onclick: () => clips.play(q.id, 'rev'), text: '▶ Baklengs'}),
+      h('button', {class: 'btn', onclick: () => clips.play(q.id, 'slow'), text: '🐢 Baklengs, sakte'}),
+      z.stage === 'reveal' ? h('button', {class: 'btn gold', onclick: () => clips.play(q.id, 'fwd'), text: '▶ Forlengs'}) : null));
+  }
+  if (z.stage === 'question') {
+    if (q.type === 'choice') st.append(h('div', {class: 'opts'}, q.options.map((o, i) => h('div', {class: 'opt fadein o' + i, style: `animation-delay:${i * 80}ms`}, h('span', {class: 'l', text: 'ABCD'[i]}), h('span', {text: o})))));
+    if (q.type === 'slider') st.append(h('div', {class: 'slider-q'}, h('div', {class: 'track'}), h('div', {class: 'range'}, h('span', {text: fmtNum(q.min, q.unit)}), h('span', {text: 'Dra slideren på mobilen'}), h('span', {text: fmtNum(q.max, q.unit)}))));
+    if (q.type === 'text' || q.type === 'audio') st.append(h('div', {class: 'sub', text: '✍️ Skriv svaret på mobilen'}));
+    st.append(h('div', {class: 'answered-row', id: 'answered'}));
+    const rem = z.started + z.dur - Date.now();
+    st.append(h('div', {class: 'timerline'}, timerBar(rem, z.dur), timerSecs(rem, z.dur)));
+    renderAnsweredRow();
+    return;
+  }
+  /* reveal */
+  if (q.note) st.append(h('div', {class: 'note', text: '💡 ' + q.note}));
+  const ans = z.answers, pts = z.points || {};
+  const avWithPts = pid => h('div', {class: 'av pop'}, avatarImg(pav(pid)), pts[pid] ? h('span', {class: 'pts', text: '+' + pts[pid]}) : null);
+  if (q.type === 'choice') {
+    st.append(h('div', {class: 'rev-choice'}, q.options.map((o, i) => {
+      const who = Object.keys(ans).filter(pid => ans[pid].v === i && H.S.players[pid]);
+      return h('div', {class: 'rc-col ' + (q.correct.includes(i) ? 'right' : 'wrong')},
+        h('div', {class: 'rc-stack'}, who.map(avWithPts)),
+        h('div', {class: 'opt o' + i}, h('span', {class: 'l', text: who.length}), h('span', {text: o})));
+    })));
+  } else if (q.type === 'slider') {
+    const pct = v => ((v - q.min) / (q.max - q.min)) * 96 + 2;
+    const scale = h('div', {class: 'scale'},
+      h('span', {class: 'lab', style: 'left:2%', text: fmtNum(q.min, q.unit)}), h('span', {class: 'lab', style: 'left:98%', text: fmtNum(q.max, q.unit)}));
+    const entries = Object.entries(ans).filter(([pid]) => H.S.players[pid]).sort((a, b) => a[1].v - b[1].v);
+    const lanes = [];
+    entries.forEach(([pid, a]) => {
+      const x = pct(a.v); let lane = 0; while (lanes[lane] != null && x - lanes[lane] < 6) lane++; lanes[lane] = x;
+      const dot = h('div', {class: 'dot', style: `left:${pct((q.min + q.max) / 2)}%;top:${-lane * 9}vh`}, h('span', {class: 'v', text: fmtNum(a.v, q.unit) + (pts[pid] ? '  +' + pts[pid] : '')}), avatarImg(pav(pid)));
+      scale.append(dot); setTimeout(() => { dot.style.left = x + '%'; }, 60);
+    });
+    const fas = h('div', {class: 'fasit', style: `left:${pct(q.answer)}%`}, h('span', {text: 'Fasit: ' + fmtNum(q.answer, q.unit)}));
+    scale.append(fas); setTimeout(() => { fas.style.opacity = 1; }, 60);
+    st.append(h('div', {style: 'flex:1;display:flex;align-items:center'}, h('div', {style: 'width:100%;padding-top:' + (8 + Math.min(lanes.length, 5) * 5) + 'vh'}, scale)));
+  } else {
+    st.append(h('div', {class: 'fasitbox pop', text: '✓ ' + fasitText(q)}));
+    st.append(h('div', {class: 'rev-text'}, Object.entries(ans).filter(([pid]) => H.S.players[pid]).map(([pid, a]) => {
+      const ok = pts[pid] > 0;
+      return h('div', {class: 'rt pop ' + (ok ? 'ok' : 'no')}, avatarImg(pav(pid)), h('span', {text: a.v || '–'}), h('span', {class: 'mark', text: ok ? '+' + pts[pid] : '✗'}));
+    })));
+  }
+  if (!Object.keys(ans).length) st.append(h('div', {class: 'sub', text: 'Ingen svarte på dette …'}));
+}
+function renderAnsweredRow() {
+  const el = $('#answered'); if (!el || H.S.phase !== 'quiz') return;
+  const z = H.S.quiz, total = players().length, n = Object.keys(z.answers).length;
+  el.replaceChildren(h('span', {class: 'sub', style: 'margin-right:1vw', text: `${n}/${total} har svart`}), ...Object.keys(z.answers).filter(pid => H.S.players[pid]).map(pid => avatarImg(pav(pid), 'pop')));
+}
+function stScores(st) {
+  const ps = players().sort((a, b) => b.score - a.score), max = Math.max(1, ...ps.map(p => p.score));
+  st.append(h('div', {class: 'big-title', style: 'text-align:center', text: H.S.after === 'quiz' ? 'Stillingen etter quizen' : 'Stillingen etter tegn og gjett'}));
+  const list = h('div', {class: 'scores'}, ps.map((p, i) => {
+    const bar = h('i', {style: 'width:0'});
+    setTimeout(() => { bar.style.width = (100 * p.score / max) + '%'; }, 80 + i * 60);
+    return h('div', {class: 'srow fadein', style: `animation-delay:${i * 70}ms`}, h('span', {class: 'rk', text: i + 1}), avatarImg(p.avatar), h('div', null, h('div', {text: p.name}), h('div', {class: 'b'}, bar)), h('span', {class: 'sc', text: p.score}));
+  }));
+  st.append(list);
+}
+function stDraw(st) {
+  const d = H.S.draw, drawer = d.order[d.round], now = Date.now();
+  if (d.stage === 'choose') {
+    const rem = d.started + d.dur - now;
+    st.append(h('div', {class: 'intro fadein', style: 'align-items:center;max-width:none;text-align:center'},
+      h('div', {class: 'qnum', text: `Runde ${d.round + 1} av ${d.order.length}`}),
+      avatarImg(pav(drawer), 'pop'), h('div', {class: 'big-title', text: pname(drawer) + ' tegner'}), h('div', {class: 'sub', text: 'velger ord på mobilen …'}),
+      h('div', {style: 'width:40vw'}, timerBar(rem, d.dur))));
+    st.querySelector('.avatar').style.cssText = 'width:22vh;height:22vh;border:5px solid var(--gold)';
+    return;
+  }
+  if (!H.canvas) H.canvas = h('canvas');
+  const left = h('div', {class: 'draw-left'},
+    h('div', {class: 'draw-head', id: 'drawhead'}),
+    d.stage === 'reveal' ? h('div', {class: 'word-reveal pop', text: d.word}) : null,
+    h('div', {class: 'canvas-box', id: 'cbox'}, H.canvas));
+  const right = h('div', {class: 'feed', id: 'feed'});
+  st.append(h('div', {class: 'draw-wrap'}, left, right));
+  if (d.stage === 'drawing') { const rem = d.started + d.dur - now; st.append(h('div', {class: 'timerline'}, timerBar(rem, d.dur), timerSecs(rem, d.dur))); }
+  renderDrawHead(); renderFeed();
+}
+function renderDrawHead() {
+  const el = $('#drawhead'); if (!el) return; const d = H.S.draw, drawer = d.order[d.round];
+  fill(el, avatarImg(pav(drawer)), h('div', null, h('div', {class: 'qnum', text: `Runde ${d.round + 1} av ${d.order.length}`}), h('div', {class: 'who', text: pname(drawer) + (d.stage === 'reveal' ? ' tegnet:' : ' tegner …')})),
+    d.stage === 'drawing' ? h('div', {class: 'hint', text: hintText(d)}) : null);
+}
+function renderFeed() {
+  const el = $('#feed'); if (!el) return; const d = H.S.draw;
+  if (d.stage === 'reveal') {
+    const got = Object.entries(d.guessed);
+    fill(el, h('h3', {text: got.length ? 'Klarte det' : 'Ingen klarte det 😅'}), ...got.sort((a, b) => b[1].pts - a[1].pts).map(([pid, g]) => h('div', {class: 'bub ok'}, avatarImg(pav(pid)), h('span', {text: `${pname(pid)}  +${g.pts}`}))),
+      d.feed.filter(f => !f.ok).length ? h('h3', {style: 'margin-top:1.6vh', text: 'Beste bomskudd'}) : null,
+      ...d.feed.filter(f => !f.ok).slice(-8).reverse().map(f => h('div', {class: 'bub'}, avatarImg(pav(f.pid)), h('span', {text: f.text}))));
+    return;
+  }
+  const items = d.feed.slice(-12).reverse().map(f => f.ok
+    ? h('div', {class: 'bub ok'}, avatarImg(pav(f.pid)), h('span', {text: `✓ ${pname(f.pid)} har det!`}))
+    : h('div', {class: 'bub'}, avatarImg(pav(f.pid)), h('span', {text: f.text})));
+  el.replaceChildren(h('h3', {text: 'Gjetninger'}), ...items);
+}
+function fitHostCanvas() {
+  const box = $('#cbox'); if (!box || !H.canvas) return;
+  const r = box.getBoundingClientRect(); let w = r.width, hh = w * 3 / 4; if (hh > r.height) { hh = r.height; w = hh * 4 / 3; }
+  const dpr = window.devicePixelRatio || 1;
+  H.canvas.style.width = w + 'px'; H.canvas.style.height = hh + 'px'; H.canvas.width = Math.round(w * dpr); H.canvas.height = Math.round(hh * dpr);
+  redrawAll();
+}
+function strokeSeg(ctx, s, from) {
+  const W = ctx.canvas.width, Hh = ctx.canvas.height, p = s.pts;
+  ctx.strokeStyle = s.c; ctx.fillStyle = s.c; ctx.lineWidth = Math.max(1, s.w * W); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (p.length === 1) { ctx.beginPath(); ctx.arc(p[0][0] * W, p[0][1] * Hh, ctx.lineWidth / 2, 0, 7); ctx.fill(); return; }
+  ctx.beginPath(); ctx.moveTo(p[Math.max(0, from)][0] * W, p[Math.max(0, from)][1] * Hh);
+  for (let i = Math.max(1, from + 1); i < p.length; i++) ctx.lineTo(p[i][0] * W, p[i][1] * Hh);
+  ctx.stroke();
+}
+function drawStrokeTail(s, from) { if (!H.canvas) return; strokeSeg(H.canvas.getContext('2d'), s, from); }
+function redrawAll() { if (!H.canvas) return; const ctx = H.canvas.getContext('2d'); ctx.clearRect(0, 0, H.canvas.width, H.canvas.height); H.strokes.forEach(s => strokeSeg(ctx, s, 0)); }
+
+function stFinal(st) {
+  const ps = players().sort((a, b) => b.score - a.score), n = ps.length, shown = H.S.final.shown;
+  st.append(h('div', {class: 'final'}, h('div', {class: 'big-title', text: shown >= n ? '🏆 Vinneren er …' : 'Hvem vinner? 🥁'}),
+    h('div', {class: 'podium'}, ps.slice().reverse().map((p, k) => {
+      const rank = n - k, visible = k < shown, win = rank === 1 && visible;
+      return h('div', {class: 'fr' + (visible ? '' : ' hide') + (win ? ' win' : '')}, h('span', {class: 'rk', text: rank + '.'}), avatarImg(visible ? p.avatar : ''), h('span', {text: visible ? p.name : '???'}), h('span', {text: visible ? p.score + ' p' : ''}));
+    }))));
+}
+function confetti() {
+  const c = $('#confetti'); c.classList.remove('hidden'); const x = c.getContext('2d');
+  c.width = innerWidth; c.height = innerHeight;
+  const cols = ['#22b5e8', '#e9b44c', '#e2574c', '#5cbf7a', '#f3ead8', '#f2a7b8'];
+  const P = Array.from({length: 220}, () => ({x: Math.random() * c.width, y: -20 - Math.random() * c.height, vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3, r: 4 + Math.random() * 6, a: Math.random() * 6, va: -.2 + Math.random() * .4, c: cols[Math.floor(Math.random() * cols.length)]}));
+  const t0 = performance.now();
+  (function f(t) {
+    x.clearRect(0, 0, c.width, c.height);
+    P.forEach(p => { p.y += p.vy; p.x += p.vx; p.a += p.va; if (p.y > c.height + 20 && t - t0 < 6000) { p.y = -20; p.x = Math.random() * c.width; } x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); });
+    if (t - t0 < 9000) requestAnimationFrame(f); else c.classList.add('hidden');
+  })(t0);
+}
+
+/* ---- settings modal ---- */
+function openSettings() {
+  const tabs = [['q', 'Spørsmål'], ['a', 'Lyd (baklengs)'], ['w', 'Ord'], ['p', 'Spillere'], ['j', 'Hopp til']];
+  const body = h('div', {class: 'body'});
+  const tabBar = h('div', {class: 'tabs'}, tabs.map(([k, l]) => h('button', {class: H.settingsTab === k ? 'on' : '', onclick: () => { H.settingsTab = k; modal.remove(); openSettings(); }, text: l})), h('div', {style: 'flex:1'}), h('button', {class: 'btn small', onclick: () => { modal.remove(); renderHost(); }, text: 'Lukk ✕'}));
+  const modal = h('div', {class: 'modal', onclick: e => { if (e.target === modal) { modal.remove(); renderHost(); } }}, h('div', {class: 'box'}, tabBar, body));
+  ({q: setQuestions, a: setAudio, w: setWords, p: setPlayers, j: setJump})[H.settingsTab](body, modal);
+  document.body.append(modal);
+}
+function setQuestions(body) {
+  body.append(h('p', {class: 'muted', text: 'Endringer lagres på denne maskinen når du trykker «Lagre». Fjern haken for å hoppe over et spørsmål.'}));
+  const forms = H.Q.map((q, i) => {
+    const f = {q};
+    const tag = {choice: 'Trykk', slider: 'Slider', text: 'Skriv', audio: 'Baklengs-lyd'}[q.type];
+    const on = h('input', {type: 'checkbox', checked: !q.off});
+    f.on = on;
+    f.text = h('input', {value: q.text});
+    f.time = h('input', {type: 'number', value: q.time, min: 5, max: 120});
+    f.note = h('input', {value: q.note || '', placeholder: 'Morsom fakta som vises ved fasit (valgfritt)'});
+    const rows = [];
+    if (q.type === 'choice') {
+      f.opts = q.options.map(o => h('input', {value: o}));
+      f.correct = h('input', {value: q.correct.map(k => k + 1).join(','), placeholder: 'f.eks. 2 eller 2,3'});
+      rows.push(h('div', {class: 'r'}, f.opts.map((el, k) => h('label', null, 'Alternativ ' + 'ABCD'[k], el))));
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Riktig (nummer 1–4, flere med komma)', f.correct), h('label', null, 'Sekunder', f.time)));
+    } else if (q.type === 'slider') {
+      f.min = h('input', {type: 'number', value: q.min}); f.max = h('input', {type: 'number', value: q.max}); f.step = h('input', {type: 'number', value: q.step, step: 'any'}); f.ans = h('input', {type: 'number', value: q.answer, step: 'any'}); f.unit = h('input', {value: q.unit || ''});
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Min', f.min), h('label', null, 'Maks', f.max), h('label', null, 'Steg', f.step), h('label', null, 'Fasit', f.ans)));
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Enhet (f.eks. « kr»)', f.unit), h('label', null, 'Sekunder', f.time)));
+    } else {
+      f.acc = h('input', {value: (q.accept || []).join(', ')});
+      rows.push(h('div', {class: 'r'}, h('label', {style: 'grid-column:span 3'}, 'Godkjente svar (komma mellom, små stavefeil godtas automatisk)', f.acc), h('label', null, 'Sekunder', f.time)));
+    }
+    body.append(h('div', {class: 'qedit'}, h('div', {class: 'head'}, h('span', {text: i + 1 + '.'}), h('span', {class: 'tag', text: tag}), h('label', null, on, 'Med i quizen')), h('label', null, 'Spørsmål', f.text), ...rows, h('label', null, 'Fakta ved fasit', f.note)));
+    return f;
+  });
+  body.append(h('div', {style: 'display:flex;gap:10px'},
+    h('button', {class: 'btn primary', text: 'Lagre', onclick: () => {
+      H.Q = forms.map(f => {
+        const q = clone(f.q); q.text = f.text.value.trim() || q.text; q.time = Math.max(5, +f.time.value || q.time); q.note = f.note.value.trim(); q.off = !f.on.checked;
+        if (q.type === 'choice') { q.options = f.opts.map((el, k) => el.value.trim() || q.options[k]); const c = f.correct.value.split(/[ ,;]+/).map(x => +x - 1).filter(x => x >= 0 && x < q.options.length); if (c.length) q.correct = c; }
+        if (q.type === 'slider') { q.min = +f.min.value; q.max = +f.max.value; q.step = +f.step.value || 1; q.answer = +f.ans.value; q.unit = f.unit.value; }
+        if (q.type === 'text' || q.type === 'audio') { const a = f.acc.value.split(',').map(s => s.trim()).filter(Boolean); if (a.length) q.accept = a; }
+        return q;
+      });
+      store.set('kmjb-questions', H.Q); toast('Spørsmålene er lagret ✓');
+    }}),
+    h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm('Tilbakestille alle spørsmål?')) { H.Q = clone(DEFAULT_QUESTIONS); store.del('kmjb-questions'); $('.modal').remove(); openSettings(); } }})));
+}
+function setAudio(body) {
+  body.append(h('p', {class: 'muted', text: 'Spill inn produktnavnet med mikrofonen på denne maskinen, eller last opp en lydfil. Appen spiller det av baklengs under spørsmålet, og forlengs når fasiten vises.'}));
+  H.Q.filter(q => q.type === 'audio').forEach(q => {
+    const st = h('span', {class: 'muted', text: 'Sjekker …'});
+    idb.get(q.id).then(b => { st.textContent = b ? '✓ Lyd lagret' : 'Ingen lyd ennå'; });
+    let rec = null, chunks = [];
+    const recBtn = h('button', {class: 'btn', text: '● Spill inn', onclick: async () => {
+      if (rec) { rec.stop(); return; }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+        rec = new MediaRecorder(stream); chunks = [];
+        rec.ondataavailable = e => chunks.push(e.data);
+        rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); await idb.put(q.id, new Blob(chunks, {type: rec.mimeType})); clips.forget(q.id); rec = null; recBtn.textContent = '● Spill inn'; st.textContent = '✓ Lyd lagret'; };
+        rec.start(); recBtn.textContent = '■ Stopp opptak'; st.textContent = 'Tar opp … si navnet tydelig';
+      } catch (e) { toast('Fikk ikke tilgang til mikrofonen'); }
+    }});
+    const file = h('input', {type: 'file', accept: 'audio/*', style: 'width:auto', onchange: async e => { const f = e.target.files[0]; if (!f) return; await idb.put(q.id, f); clips.forget(q.id); st.textContent = '✓ Lyd lagret'; }});
+    body.append(h('div', {class: 'qedit'}, h('div', {class: 'head'}, h('span', {text: q.text}), h('span', {class: 'tag', text: 'Fasit: ' + (q.accept || [])[0]})),
+      h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center'}, recBtn, file,
+        h('button', {class: 'btn small', text: '▶ Forlengs', onclick: () => clips.play(q.id, 'fwd')}),
+        h('button', {class: 'btn small', text: '▶ Baklengs', onclick: () => clips.play(q.id, 'rev')}),
+        h('button', {class: 'btn small', text: '🐢 Sakte', onclick: () => clips.play(q.id, 'slow')}),
+        h('button', {class: 'btn small danger', text: 'Slett', onclick: async () => { await idb.del(q.id); clips.forget(q.id); st.textContent = 'Ingen lyd ennå'; }}), st)));
+  });
+}
+function setWords(body) {
+  const ta = h('textarea', {rows: 12, value: H.W.map(p => p.join(' / ')).join('\n')});
+  body.append(h('p', {class: 'muted', text: 'Én runde per linje: to ord med skråstrek mellom. Tegneren velger ett av dem. Runde 1 = første linje.'}), ta,
+    h('div', {style: 'display:flex;gap:10px'},
+      h('button', {class: 'btn primary', text: 'Lagre', onclick: () => {
+        const W = ta.value.split('\n').map(l => l.split('/').map(s => s.trim()).filter(Boolean)).filter(p => p.length).map(p => p.length === 1 ? [p[0], p[0]] : p.slice(0, 2));
+        if (!W.length) return toast('Lista er tom'); H.W = W; store.set('kmjb-words', W); toast('Ordlista er lagret ✓');
+      }}),
+      h('button', {class: 'btn danger', text: 'Tilbakestill', onclick: () => { H.W = clone(DEFAULT_WORDS); store.del('kmjb-words'); ta.value = H.W.map(p => p.join(' / ')).join('\n'); }})));
+}
+function setPlayers(body) {
+  const ps = players();
+  body.append(h('p', {class: 'muted', text: `${ps.length} spillere. Spillkode: ${H.S.code}`}));
+  ps.forEach(p => body.append(h('div', {class: 'qedit', style: 'grid-template-columns:auto 1fr auto auto;align-items:center'}, avatarImg(p.avatar, ''), h('div', null, h('b', {text: p.name}), h('div', {class: 'muted', text: (online(p.pid) ? '🟢 tilkoblet' : '⚪ ikke tilkoblet') + ' · ' + p.score + ' poeng'})),
+    h('button', {class: 'btn small', text: '+50', onclick: () => { H.S.players[p.pid].score += 50; saveHost(); pushView(p.pid); $('.modal').remove(); openSettings(); }}),
+    h('button', {class: 'btn small danger', text: 'Fjern', onclick: () => { if (confirm('Fjerne ' + p.name + '?')) { delete H.S.players[p.pid]; saveHost(); send(p.pid, {t: 'view', v: {s: 'join'}}); $('.modal').remove(); openSettings(); } }}))));
+  body.querySelectorAll('.qedit img').forEach(i => { i.style.width = i.style.height = '48px'; });
+  body.append(h('div', {style: 'display:flex;gap:10px;flex-wrap:wrap'},
+    h('button', {class: 'btn', text: 'Nullstill alle poeng', onclick: () => { if (confirm('Sette alle poeng til 0?')) { Object.values(H.S.players).forEach(p => p.score = 0); saveHost(); pushViews(); toast('Poengene er nullstilt'); } }}),
+    h('button', {class: 'btn danger', text: 'Start helt på nytt (ny kode)', onclick: () => { if (confirm('Slette alle spillere og starte med ny kode?')) { store.del('kmjb-host'); location.reload(); } }})));
+}
+function setJump(body, modal) {
+  const go = fn => () => { modal.remove(); fn(); };
+  body.append(h('p', {class: 'muted', text: 'Hopp rett til en del av kvelden. Poengene beholdes.'}),
+    h('div', {style: 'display:flex;gap:10px;flex-wrap:wrap'},
+      h('button', {class: 'btn', text: 'Innsjekk', onclick: go(goLobby)}),
+      h('button', {class: 'btn', text: 'Quiz – start', onclick: go(() => goIntro('quiz'))}),
+      h('button', {class: 'btn', text: 'Tegn og gjett – start', onclick: go(() => goIntro('draw'))}),
+      h('button', {class: 'btn', text: 'Mellomstilling', onclick: go(() => goScores(H.S.phase === 'draw' ? 'draw' : 'quiz'))}),
+      h('button', {class: 'btn gold', text: 'Finale', onclick: go(goFinal)})));
+}
+
+/* =====================================================================
+   PLAYER (mobil)
+   ===================================================================== */
+const P = {code: '', me: null, T: null, view: null, key: null, connected: false, pad: null, log: []};
+function startPlayer(code) {
+  P.code = code;
+  const saved = meStore.get('kmjb-me-' + code, null);
+  P.me = saved || {pid: rid(), name: '', photo: ''};
+  P.me.avatar = P.me.photo || initialsAvatar(P.me.name);
+  if (!saved) meStore.set('kmjb-me-' + code, P.me);
+  const hd = {
+    onOpen: () => { P.connected = true; P.T.send({t: 'hello', pid: P.me.pid}); if (P.me.name) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); updateDot(); },
+    onMessage: m => playerMsg(m),
+    onStatus: ok => { P.connected = !!ok; updateDot(); },
+  };
+  if (!LOCAL && !window.Peer) { app.replaceChildren(h('div', {class: 'landing'}, h('h2', {text: 'Fikk ikke lastet siden helt'}), h('p', {class: 'muted', text: 'Sjekk nettet og last siden på nytt.'}), h('button', {class: 'btn primary', text: 'Last på nytt', onclick: () => location.reload()}))); return; }
+  P.T = LOCAL ? new LocalPlayer(code, P.me.pid, hd) : new PeerPlayer(code, P.me.pid, hd);
+  setInterval(() => P.T && P.T.send({t: 'ping'}), 4000);
+  if (!P.me.name) renderJoin(); else renderPlayerShell(h('div', {class: 'p-center'}, h('h2', {text: 'Kobler til …'}), h('p', {text: 'Kode ' + code})));
+}
+function updateDot() { const d = $('.p-top .dot'); if (d) d.classList.toggle('on', P.connected); }
+function playerMsg(m) {
+  if (!m) return;
+  P.connected = true; updateDot();
+  if (m.t === 'toast') { toast(m.text); if (navigator.vibrate) navigator.vibrate(60); return; }
+  if (m.t === 'view') {
+    const v = m.v;
+    if (v.s === 'join') { if (P.me.name) { P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); } else renderJoin(); return; }
+    const sameKey = v.key && v.key === P.key;
+    P.view = v;
+    if (sameKey && patchPlayer(v)) { updateTopScore(v); return; }
+    P.key = v.key; renderPlayer(v);
+  }
+}
+function renderJoin() {
+  P.key = null;
+  let photo = P.me.photo || '';
+  const preview = h('div', {class: 'selfie'});
+  const showPrev = () => preview.replaceChildren(photo ? h('img', {src: photo}) : h('span', {style: 'font-size:46px', text: '📸'}));
+  const fileIn = h('input', {type: 'file', accept: 'image/*', capture: 'user', class: 'hidden', onchange: async e => {
+    const f = e.target.files[0]; if (!f) return;
+    preview.replaceChildren(h('span', {class: 'muted', text: 'Laster …'}));
+    try { photo = await selfieAvatar(f); } catch { toast('Fikk ikke lest bildet'); }
+    showPrev();
+  }});
+  preview.addEventListener('click', () => fileIn.click());
+  const name = h('input', {placeholder: 'Navnet ditt', value: P.me.name || '', maxlength: 18, autocomplete: 'off'});
+  const go = h('button', {class: 'btn primary', style: 'font-size:19px;padding:16px', text: 'Bli med', onclick: () => {
+    const n = name.value.trim(); if (!n) { name.focus(); return toast('Skriv navnet ditt'); }
+    P.me.name = n; P.me.photo = photo; P.me.avatar = photo || initialsAvatar(n); meStore.set('kmjb-me-' + P.code, P.me);
+    P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo});
+    renderPlayerShell(h('div', {class: 'p-center'}, h('h2', {text: 'Kobler til …'})));
+  }});
+  app.replaceChildren(h('div', {class: 'player'}, h('div', {class: 'p-main'}, h('div', {class: 'p-center'},
+    h('div', {class: 'brand', text: 'Klättermusen · Julebord'}),
+    h('h2', {text: 'Bli med!'}), h('p', {text: 'Trykk på sirkelen for å ta et bilde, og skriv navnet ditt.'}),
+    preview, fileIn, h('div', {class: 'form'}, name, go),
+    h('p', {style: 'font-size:12px', text: 'Bildet vises bare på storskjermen i kveld.'})))));
+  showPrev();
+}
+function renderPlayerShell(main) {
+  const you = (P.view && P.view.you) || {name: P.me.name, score: 0};
+  app.replaceChildren(h('div', {class: 'player'},
+    h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'dot' + (P.connected ? ' on' : '')}), h('span', {class: 'sc', id: 'myscore', text: (you.score || 0) + ' p'})),
+    h('div', {class: 'p-main'}, main)));
+}
+function updateTopScore(v) { const el = $('#myscore'); if (el && v.you) el.textContent = v.you.score + ' p'; }
+function pTimer(v) { return h('div', {class: 'p-timer'}, timerBar(v.rem, v.dur), setEnds(h('b'), v.rem, v.dur)); }
+function renderPlayer(v) {
+  const s = v.s;
+  if (s !== 'draw' && P.pad) { clearInterval(P.pad.iv); P.pad = null; }
+  if (s === 'wait') return renderPlayerShell(h('div', {class: 'p-center fadein'}, h('h2', {text: v.title}), h('p', {text: v.sub || ''})));
+  if (s === 'res') {
+    return renderPlayerShell(h('div', {class: 'p-center pop'},
+      h('div', {style: 'font-size:70px', text: !v.answered ? '⏰' : v.ok ? '🎉' : '🙈'}),
+      h('h2', {text: !v.answered ? 'Du rakk ikke å svare' : v.ok ? `+${v.pts} poeng!` : 'Ikke helt …'}),
+      h('p', {text: 'Fasit: ' + v.fasit})));
+  }
+  if (s === 'q') return renderPlayerQuestion(v);
+  if (s === 'choose') {
+    return renderPlayerShell(h('div', {class: 'p-center fadein'}, h('h2', {text: 'Din tur å tegne! ✏️'}), h('p', {text: 'Velg hva du vil tegne:'}),
+      h('div', {class: 'form'}, v.choices.map((c, i) => h('button', {class: 'btn ' + (i ? 'gold' : 'primary'), style: 'font-size:20px;padding:18px', text: c, onclick: () => P.T.send({t: 'pick', i})}))),
+      h('div', {style: 'width:100%;max-width:360px'}, pTimer(v))));
+  }
+  if (s === 'draw') return renderPad(v);
+  if (s === 'guess') return renderGuess(v);
+}
+function patchPlayer(v) {
+  if (v.s === 'q') { if (v.answered && !$('.p-answered')) { renderPlayerQuestion(v); } return true; }
+  if (v.s === 'draw') { const n = $('#gcount'); if (n) n.textContent = v.n ? `${v.n} har gjettet riktig` : ''; return true; }
+  if (v.s === 'guess') {
+    const hint = $('#ghint'); if (hint) hint.textContent = v.hint || '';
+    if (v.done && !$('.p-done')) renderGuess(v);
+    return true;
+  }
+  if (v.s === 'choose') return true;
+  return false;
+}
+function renderPlayerQuestion(v) {
+  const head = [h('div', {class: 'muted', text: `Spørsmål ${v.i + 1} av ${v.n}`}), h('div', {class: 'p-q', text: v.text}), pTimer(v)];
+  if (v.answered) {
+    let mine = v.my;
+    if (v.type === 'choice' && v.options) mine = v.options[v.my];
+    if (v.type === 'slider') mine = fmtNum(v.my, v.unit);
+    return renderPlayerShell(h('div', null, ...head, h('div', {class: 'p-center p-answered pop', style: 'margin-top:40px'}, h('div', {style: 'font-size:56px', text: '✅'}), h('h2', {text: 'Svar sendt'}), h('p', {text: String(mine ?? '')}), h('p', {text: 'Følg med på skjermen 👀'}))));
+  }
+  const sendAns = val => { P.T.send({t: 'ans', i: v.i, v: val}); if (navigator.vibrate) navigator.vibrate(30); };
+  let body;
+  if (v.type === 'choice') {
+    body = h('div', {class: 'p-opts'}, v.options.map((o, i) => h('button', {class: 'p-opt o' + i, onclick: e => { e.currentTarget.classList.add('sel'); e.currentTarget.parentNode.classList.add('locked'); sendAns(i); }}, h('span', {class: 'l', text: 'ABCD'[i]}), h('span', {text: o}))));
+  } else if (v.type === 'slider') {
+    const mid = Math.round(((v.min + v.max) / 2) / v.step) * v.step;
+    const out = h('div', {class: 'bigval', text: fmtNum(+mid.toFixed(2), v.unit)});
+    const r = h('input', {type: 'range', min: v.min, max: v.max, step: v.step, value: mid, oninput: () => { out.textContent = fmtNum(+(+r.value).toFixed(2), v.unit); }});
+    body = h('div', {style: 'display:grid;gap:18px;margin-top:20px'}, out, r, h('div', {class: 'p-minmax'}, h('span', {text: fmtNum(v.min, v.unit)}), h('span', {text: fmtNum(v.max, v.unit)})),
+      h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Send svar', onclick: () => sendAns(+r.value)}));
+  } else {
+    const inp = h('input', {placeholder: 'Skriv svaret ditt', autocomplete: 'off', autocapitalize: 'off', style: 'font-size:20px'});
+    const submit = () => { if (inp.value.trim()) sendAns(inp.value.trim()); };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
+    body = h('div', {style: 'display:grid;gap:14px;margin-top:20px'}, v.type === 'audio' ? h('p', {class: 'muted', text: '🎧 Lytt til lyden fra storskjermen'}) : null, inp, h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Send svar', onclick: submit}));
+    setTimeout(() => inp.focus(), 100);
+  }
+  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'}, ...head, body));
+}
+function renderGuess(v) {
+  if (v.done) {
+    return renderPlayerShell(h('div', {class: 'p-center p-done pop'}, h('div', {style: 'font-size:64px', text: '🎯'}), h('h2', {text: 'Du har det!'}), h('p', {text: 'Se de andre slite på skjermen 😄'}), h('div', {style: 'width:100%'}, pTimer(v))));
+  }
+  P.log = [];
+  const log = h('div', {class: 'mylog'});
+  const inp = h('input', {placeholder: 'Hva er det?', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send'});
+  const submit = () => { const t = inp.value.trim(); if (!t) return; P.T.send({t: 'guess', text: t}); log.prepend(h('div', {text: t})); inp.value = ''; inp.focus(); };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'},
+    h('div', {class: 'muted', text: `${v.drawer} tegner – se på skjermen!`}), pTimer(v),
+    h('div', {id: 'ghint', style: 'font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:900;letter-spacing:.15em;text-align:center;min-height:30px', text: v.hint || ''}),
+    h('div', {class: 'guess-row'}, inp, h('button', {class: 'btn primary', text: 'Gjett', onclick: submit})),
+    h('p', {class: 'muted', style: 'font-size:13px', text: 'Gjett så mye du vil – feil svar vises på skjermen 😅'}), log));
+  setTimeout(() => inp.focus(), 100);
+}
+function renderPad(v) {
+  const COLS = ['#1f1f1f', '#e2574c', '#2a9fd6', '#46a56b', '#e9b44c', '#8a5a3c', '#f2a7b8'];
+  const SIZES = [.006, .014, .03];
+  const pad = P.pad = {c: COLS[0], w: SIZES[1], strokes: [], cur: null, buf: [], id: 0};
+  const cv = h('canvas');
+  const sw = COLS.map((c, i) => h('button', {class: 'sw' + (i ? '' : ' on'), style: 'background:' + c, onclick: e => { pad.c = c; document.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}));
+  const sz = SIZES.map((w, i) => h('button', {class: 'sz' + (i === 1 ? ' on' : ''), onclick: e => { pad.w = w; document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}, h('i', {style: `width:${6 + i * 7}px;height:${6 + i * 7}px`})));
+  const undo = h('button', {class: 'btn small', text: '↶ Angre', onclick: () => { pad.strokes.pop(); P.T.send({t: 'su'}); redrawPad(); }});
+  const clear = h('button', {class: 'btn small danger', text: '🗑 Tøm', onclick: () => { pad.strokes = []; P.T.send({t: 'sc'}); redrawPad(); }});
+  renderPlayerShell(h('div', {class: 'pad-wrap'},
+    h('div', {style: 'display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%'}, h('span', {class: 'muted', text: 'Tegn:'}), h('span', {class: 'word-chip', text: v.word}), h('span', {class: 'muted', id: 'gcount', style: 'font-size:13px'})),
+    h('div', {style: 'width:100%'}, pTimer(v)),
+    cv, h('div', {class: 'tools'}, sw), h('div', {class: 'tools'}, sz, undo, clear)));
+  const fit = () => {
+    const main = $('.pad-wrap'); if (!main) return;
+    const W = main.clientWidth, Hmax = innerHeight - 330; let w = W, hh = w * 3 / 4; if (hh > Hmax) { hh = Math.max(180, Hmax); w = hh * 4 / 3; }
+    const dpr = devicePixelRatio || 1; cv.style.width = w + 'px'; cv.style.height = hh + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); redrawPad();
+  };
+  function redrawPad() { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); pad.strokes.forEach(s => strokeSeg(x, s, 0)); }
+  const pos = e => { const r = cv.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4)]; };
+  cv.addEventListener('pointerdown', e => {
+    e.preventDefault(); cv.setPointerCapture(e.pointerId);
+    const s = {id: ++pad.id, c: pad.c, w: pad.w, pts: [pos(e)]}; pad.cur = s; pad.strokes.push(s);
+    strokeSeg(cv.getContext('2d'), s, 0); P.T.send({t: 'sb', id: s.id, c: s.c, w: s.w, p: s.pts[0]});
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!pad.cur) return; e.preventDefault();
+    const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+    const s = pad.cur, from = s.pts.length - 1;
+    evs.forEach(ev => { const p = pos(ev); s.pts.push(p); pad.buf.push(p); });
+    strokeSeg(cv.getContext('2d'), s, from);
+  });
+  const end = () => { if (!pad.cur) return; flush(); pad.cur = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
+  function flush() { if (pad.cur && pad.buf.length) { P.T.send({t: 'sp', id: pad.cur.id, pts: pad.buf}); pad.buf = []; } }
+  clearInterval(pad.iv); pad.iv = setInterval(flush, 45);
+  requestAnimationFrame(fit); window.onresize = fit;
+}
+
+/* =====================================================================
+   LANDING
+   ===================================================================== */
+function renderLanding() {
+  const code = h('input', {placeholder: 'Kode (4 bokstaver)', maxlength: 4, style: 'text-align:center;font-size:24px;letter-spacing:.3em;text-transform:uppercase;max-width:240px'});
+  app.replaceChildren(h('div', {class: 'landing'},
+    h('div', {class: 'brand', text: 'Klättermusen · Julebord'}),
+    h('h1', {text: 'Quiz og tegn og gjett 🐭'}),
+    h('p', {class: 'muted', style: 'max-width:520px', text: 'Åpne denne siden på maskinen som er koblet til storskjermen og trykk «Start storskjerm». Alle andre skanner QR-koden med mobilen.'}),
+    h('div', {class: 'row'},
+      h('button', {class: 'btn primary', style: 'font-size:20px', text: '🖥  Start storskjerm', onclick: () => { location.search = LOCAL ? '?host=1&local=1' : '?host=1'; }})),
+    h('div', {class: 'row', style: 'margin-top:12px'}, code, h('button', {class: 'btn', text: 'Bli med som spiller', onclick: () => { const c = code.value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) location.search = '?join=' + c + (LOCAL ? '&local=1' : ''); }})),
+    h('p', {class: 'muted', style: 'font-size:13px;margin-top:20px', text: LOCAL ? 'Testmodus: storskjerm og spillere i faner i samme nettleser.' : 'Vil du teste alene først? Legg til ?local=1 i adressen og åpne spillere i nye faner.'})));
+}
+
+/* ---------------- boot ---------------- */
+if (JOIN && JOIN.length === 4) startPlayer(JOIN);
+else if (params.has('host')) startHost();
+else renderLanding();
+</script>
+</body>
+</html>
