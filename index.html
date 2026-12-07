@@ -282,7 +282,7 @@ const DEFAULT_WORDS = [
   ['Snøball','Istapp'],
   ['Kjelke','Hjerte'],
 ];
-const DRAW_TIME = 75, CHOOSE_TIME = 15, HINT1 = 40, HINT2 = 60, WRONG = 50, RETRY_MS = 4000;
+const DRAW_TIME = 75, CHOOSE_TIME = 15, HINT1 = 40, HINT2 = 60, WRONG = 50, RETRY_MS = 4000, DRAWER_PTS = 100;
 
 /* ---------------- helpers ---------------- */
 const params = new URLSearchParams(location.search);
@@ -669,9 +669,11 @@ function micJudge(ok) {
       const pts = Math.max(50, Math.round(150 - 100 * elapsed / z.dur));
       z.guessed[pid] = {pts}; if (p) p.score += pts;
       const drawer = z.order[z.round];
-      if (H.S.players[drawer]) { H.S.players[drawer].score += 50; z.drawerPts = (z.drawerPts || 0) + 50; }
+      if (H.S.players[drawer]) { H.S.players[drawer].score += DRAWER_PTS; z.drawerPts = (z.drawerPts || 0) + DRAWER_PTS; }
       z.feed.push({pid, ok: true}); ding();
       send(pid, {t: 'toast', text: `Riktig, +${pts} poeng`});
+      z.queue = []; z.pausedAt = null; saveHost(); renderHost(); pushViews();
+      return setTimeout(endRound, 1200);
     } else {
       if (p) p.score -= WRONG;
       z.cool = z.cool || {}; z.cool[pid] = Date.now() + RETRY_MS;
@@ -976,7 +978,7 @@ function stIntro(st) {
   const quiz = H.S.intro === 'quiz';
   const lines = quiz
     ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Raske, riktige svar gir mest poeng. På tallspørsmål teller det hvor nærme du kommer.', `${hostQuestions().length} spørsmål.`]
-    : ['Én tegner på mobilen, og alle andre gjetter.', 'Gjett så mye du vil. Alle feil svar dukker opp her.', `Alle tegner én gang, ${DRAW_TIME} sekunder hver.`];
+    : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Første riktige svar vinner runden. Feil svar gir −' + WRONG + ' poeng.', `Alle tegner én gang, ${DRAW_TIME} sekunder hver.`];
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Klättermusen-quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function stBoard(st) {
