@@ -2068,8 +2068,9 @@ function qFields(q) {
       rows.push(h('div', {class: 'r'}, h('label', null, 'Riktig (1–4, flere med komma)', f.correct), h('label', null, 'Sekunder', f.time)));
     } else if (q.type === 'slider') {
       f.min = h('input', {type: 'number', value: q.min}); f.max = h('input', {type: 'number', value: q.max}); f.step = h('input', {type: 'number', value: q.step, step: 'any'}); f.ans = h('input', {type: 'number', value: q.answer, step: 'any'}); f.unit = h('input', {value: q.unit || '', placeholder: 'f.eks. « kr» eller « cm»'});
-      rows.push(h('div', {class: 'r'}, h('label', null, 'Fra', f.min), h('label', null, 'Til', f.max), h('label', null, 'Steg', f.step), h('label', null, 'Fasit', f.ans)));
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Fra', f.min), h('label', null, 'Til', f.max), h('label', {title: 'Hvor mye tallet hopper for hvert hakk. 1 gir hele tall, 0,5 gir halve, 50 gir bare 50, 100, 150 osv.'}, 'Hopper med', f.step), h('label', null, 'Fasit', f.ans)));
       rows.push(h('div', {class: 'r'}, h('label', null, 'Enhet', f.unit), h('label', null, 'Sekunder', f.time)));
+      rows.push(h('p', {class: 'mist', style: 'margin:0', text: '«Hopper med» er hvor mye tallet endrer seg for hvert hakk på slideren. 1 gir hele tall, 0,5 gir halve, 50 gir 50, 100, 150 osv. Folk kan uansett skrive tallet selv.'}));
     } else if (q.type === 'zoom') {
       f.acc = h('input', {value: (q.accept || []).join(', '), placeholder: 'Produktnavnet'});
       const prevImg = h('img', {alt: ''}), mark = h('i', {class: 'focus'}), prev = h('div', {class: 'zprev'}, prevImg, mark);
