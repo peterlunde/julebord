@@ -896,7 +896,7 @@ function viewFor(pid) {
       const text = q.type === 'hot' ? hotText(q, z) : q.text;
       const v = {...base, s: 'q', key: 'q' + z.idx, i: z.idx, n: qs.length, type: q.type, text, steal: !!q.steal, bet: (z.bets || {})[pid] || 0, rem, dur: z.dur, answered: !!a, my: a ? a.v : null};
       if (q.type === 'choice' || q.type === 'hot') v.options = q.options;
-      if (q.type === 'hot') { v.isTarget = pid === z.target; v.targetName = pname(z.target); if (v.isTarget) v.text = (q.text || '').replace(/\{navn\}/gi, 'du'); }
+      if (q.type === 'hot') { v.isTarget = pid === z.target; v.targetName = pname(z.target); if (v.isTarget) v.text = (q.text || '').replace(/mest \{navn\}/gi, 'mest deg').replace(/\{navn\}s\b/gi, 'din').replace(/\{navn\}/gi, 'du'); }
       if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
       if (q.type === 'who') { v.people = Object.keys(S.players); if (a) v.my = pname(a.v); }
       if (q.type === 'whose') {
@@ -1328,8 +1328,8 @@ const RULES = {
     'Stem på den som passer best.',
     'Stemmer du på samme som de fleste andre, får du 100 poeng.']},
   hot: {title: 'Hva svarte kollegaen?', steps: [
-    'Én av dere svarer i hemmelighet.',
-    'Resten gjetter hva hen svarte.',
+    'Én av dere velger i hemmelighet det alternativet som ligner mest på seg selv.',
+    'Resten gjetter hva hen valgte.',
     'Riktig gjetning gir 100 poeng. Den som svarte, får 30 for hver som gjettet riktig.']},
   time: {title: 'Tidsfølelse', steps: [
     'Vent til det står «Klokka går».',
@@ -2101,7 +2101,7 @@ function qFields(q) {
     } else if (q.type === 'hot') {
       const o4 = q.options.concat(['', '', '', '']).slice(0, 4);
       f.opts = o4.map((o, k) => h('input', {value: o, placeholder: k < 2 ? 'Påkrevd' : 'Valgfritt'}));
-      rows.push(h('p', {class: 'mist', text: 'Skriv {navn} der navnet skal stå. Appen velger en ny person hver gang. Den personen svarer ærlig, de andre gjetter. 100 poeng for riktig gjetning, og personen får 30 for hver som traff.'}));
+      rows.push(h('p', {class: 'mist', text: 'Skriv {navn} der navnet skal stå, for eksempel «Fredag kveld. Hva er mest {navn}?». Appen velger en ny person hver gang. Personen velger det som ligner mest, og de andre gjetter. Hold spørsmålet bredt, så det alltid finnes et alternativ som passer noenlunde.'}));
       rows.push(h('div', {class: 'r'}, f.opts.map((el, k) => h('label', null, 'Alternativ ' + 'ABCD'[k], el))));
       rows.push(h('div', {class: 'r'}, h('label', null, 'Sekunder', f.time)));
     } else if (q.type === 'time') {
@@ -2469,8 +2469,8 @@ function renderPlayerQuestion(v) {
   if (v.steal || v.bet) head.push(h('div', {class: 'p-flag', text: [v.bet ? `Du har satset ${v.bet}` : '', v.steal ? `Raskeste riktige svar får stjele ${STEAL} poeng` : ''].filter(Boolean).join('. ')}));
   let body;
   if (v.type === 'hot') {
-    head[2] = h('div', {class: 'p-q', text: v.isTarget ? v.text : `Hva svarte ${v.targetName}?`});
-    head.push(h('p', {class: 'mist', text: v.isTarget ? 'Svar ærlig. De andre prøver å gjette hva du velger.' : v.text}));
+    head[2] = h('div', {class: 'p-q', text: v.isTarget ? 'Av disse, hva er mest deg?' : `Hva svarte ${v.targetName}?`});
+    head.push(h('p', {class: 'mist', text: v.isTarget ? v.text + ' Velg det som ligner mest, selv om ingen passer helt. De andre gjetter hva du velger.' : v.text}));
   }
   if (v.type === 'choice' || v.type === 'hot') {
     body = h('div', {class: 'p-opts'}, v.options.map((o, i) => h('button', {class: 'p-opt o' + i, onclick: () => sendAns(i)}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o}))));
