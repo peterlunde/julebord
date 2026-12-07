@@ -3,227 +3,220 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0e171c">
+<meta name="theme-color" content="#231a23">
 <title>Julebord – Klättermusen</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/schibsted-grotesk/index.css">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <style>
 :root{
-  --bg:#0e171c; --panel:#15232b; --panel2:#1c2f39; --line:#2a4250;
-  --ink:#f3ead8; --muted:#93a7b0; --cyan:#22b5e8; --gold:#e9b44c; --red:#e2574c; --green:#5cbf7a; --pink:#f2a7b8;
-  --oA:#2a9fd6; --oB:#d99a2b; --oC:#d95b47; --oD:#46a56b;
-  --r:18px;
+  --night:#231a23; --night2:#2f2530; --line:#463a46;
+  --snow:#f1ebe2; --mist:#a3979f; --russet:#cf6a33;
+  --o0:#7f93b8; --o1:#c79a52; --o2:#b04a3a; --o3:#788547;
+  --paper:#f5f0e7;
+  --font:"Schibsted Grotesk Variable","Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{height:100%;background:var(--night);color:var(--snow);font-family:var(--font);-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
 body{overflow:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
-input,textarea,select{font:inherit;color:var(--ink);background:var(--panel2);border:1.5px solid var(--line);border-radius:12px;padding:.7em .9em;outline:none;width:100%}
-input:focus,textarea:focus{border-color:var(--cyan)}
+input,textarea,select{font:inherit;color:var(--snow);background:var(--night2);border:2px solid var(--line);border-radius:10px;padding:.75em .9em;outline:none;width:100%}
+input:focus,textarea:focus{border-color:var(--snow)}
+button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
 #app{height:100%;width:100%}
 .hidden{display:none!important}
-.muted{color:var(--muted)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;padding:.85em 1.4em;border-radius:14px;background:var(--panel2);border:1.5px solid var(--line);font-weight:700;transition:transform .08s,background .2s}
-.btn:active{transform:scale(.97)}
-.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#06222e}
-.btn.gold{background:var(--gold);border-color:var(--gold);color:#2b1c00}
-.btn.danger{border-color:var(--red);color:var(--red)}
-.btn.small{padding:.45em .8em;border-radius:10px;font-size:.9em}
-.btn[disabled]{opacity:.4;pointer-events:none}
-.avatar{border-radius:50%;object-fit:cover;background:var(--panel2);display:block;flex:none}
-.pop{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
-.fadein{animation:fadein .4s ease both}
-@keyframes fadein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.bar{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}
-.bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--cyan),var(--gold));border-radius:99px}
+.mist{color:var(--mist)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:.8em 1.3em;border-radius:10px;background:var(--night2);font-weight:650}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--russet);color:#1d1208}
+.btn.quiet{background:none;color:var(--mist);font-weight:500}
+.btn.small{padding:.5em .9em;font-size:.9em}
+.btn.danger{color:#e48c7c}
+.avatar{border-radius:50%;object-fit:cover;background:var(--night2);display:block;flex:none}
+.bar{height:4px;background:rgba(241,235,226,.12);overflow:hidden}
+.bar>i{display:block;height:100%;width:100%;background:var(--russet)}
+@media (prefers-reduced-motion:no-preference){
+  .land{animation:land .5s cubic-bezier(.2,1.3,.4,1) both}
+  @keyframes land{from{opacity:0;transform:translateY(1.5vh) scale(.92)}to{opacity:1;transform:none}}
+}
 
 /* ---------- LANDING ---------- */
-.landing{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
-.landing h1{font-size:clamp(28px,6vw,56px);letter-spacing:-.02em}
-.landing .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.brand{font-weight:800;letter-spacing:.18em;font-size:13px;color:var(--cyan);text-transform:uppercase}
+.landing{height:100%;display:flex;flex-direction:column;justify-content:center;gap:28px;padding:8vw;max-width:900px}
+.landing h1{font-size:clamp(44px,8vw,96px);font-weight:800;letter-spacing:-.03em;line-height:.95}
+.landing p{font-size:20px;color:var(--mist);max-width:34ch;line-height:1.4}
+.landing .btn{align-self:flex-start;font-size:20px;padding:18px 30px}
 
 /* ---------- HOST ---------- */
-.host{height:100%;display:grid;grid-template-rows:auto 1fr auto}
-.h-top{display:flex;align-items:center;justify-content:space-between;padding:1.4vh 2.2vw;gap:2vw}
-.h-top .phase{font-size:1.6vh;color:var(--muted);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
-.joinpill{display:flex;align-items:center;gap:12px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:6px 14px 6px 6px}
-.joinpill .qr{width:6.5vh;height:6.5vh;background:#fff;border-radius:8px;padding:3px}
-.joinpill .qr svg{width:100%;height:100%;display:block}
-.joinpill b{font-size:2.6vh;letter-spacing:.15em}
-.joinpill small{display:block;color:var(--muted);font-size:1.3vh}
-.stage{position:relative;overflow:hidden;padding:0 3vw 1vh;display:flex;flex-direction:column;min-height:0}
-.ctrl{display:flex;align-items:center;gap:10px;padding:1vh 2vw 1.4vh;opacity:.55;transition:opacity .2s}
-.ctrl:hover{opacity:1}
-.ctrl .grow{flex:1}
-.ctrl .status{font-size:13px;color:var(--muted)}
-.big-title{font-size:6.2vh;font-weight:800;letter-spacing:-.02em;line-height:1.08}
-.sub{font-size:2.6vh;color:var(--muted)}
-.qnum{font-size:2vh;font-weight:800;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
-.qtext{font-size:5vh;font-weight:800;line-height:1.15;letter-spacing:-.01em;margin:1.2vh 0 2.4vh;max-width:85vw}
+.host{height:100%;position:relative;display:flex;flex-direction:column;padding:6vh 6vw 0}
+.corner{position:absolute;top:3vh;right:3vw;display:flex;align-items:center;gap:1.2vh;opacity:.75}
+.corner .qr{width:8vh;height:8vh;background:#fff;border-radius:6px;padding:4px}
+.corner .qr svg{width:100%;height:100%;display:block}
+.corner b{font-size:2.6vh;letter-spacing:.12em;font-weight:700}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column}
+.display{font-size:8vh;font-weight:800;letter-spacing:-.03em;line-height:1.02;max-width:22ch}
+.h2{font-size:4.6vh;font-weight:750;letter-spacing:-.02em;line-height:1.1;max-width:30ch}
+.lead{font-size:3vh;color:var(--mist);line-height:1.35;max-width:40ch}
+.foot{display:flex;align-items:baseline;justify-content:space-between;padding:2vh 0 1.6vh;font-size:2.4vh;color:var(--mist)}
+.foot .secs{font-size:4vh;font-weight:750;color:var(--snow);min-width:3ch;text-align:right}
+.timeline{position:absolute;left:0;right:0;bottom:0}
+.timeline .bar{height:.9vh}
+.ctrl{position:fixed;left:2vw;bottom:2.4vh;display:flex;gap:8px;align-items:center;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
+.ctrl.show{opacity:1;pointer-events:auto}
+.ctrl .status{font-size:13px;color:var(--mist);margin-left:8px}
 
-.lobby{display:grid;grid-template-columns:auto 1fr;gap:5vw;align-items:center;height:100%}
-.lobby .qrbig{width:34vh;height:34vh;background:#fff;border-radius:22px;padding:12px}
-.lobby .qrbig svg{width:100%;height:100%;display:block}
-.lobby .code{font-size:7vh;font-weight:900;letter-spacing:.2em;margin-top:1.5vh;text-align:center}
-.lobby .url{font-size:1.6vh;color:var(--muted);text-align:center;word-break:break-all;max-width:34vh}
-.pgrid{display:flex;flex-wrap:wrap;gap:2.4vh;margin-top:3vh}
-.pcard{display:flex;flex-direction:column;align-items:center;gap:.8vh;width:13vh}
-.pcard img{width:12vh;height:12vh;border:3px solid var(--panel2)}
-.pcard span{font-weight:700;font-size:2vh;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pcard.off img{opacity:.35;filter:grayscale(1)}
+.lobby{flex:1;display:grid;grid-template-columns:auto 1fr;gap:6vw;align-items:center;padding-bottom:6vh}
+.lobby .qrbox{display:flex;flex-direction:column;align-items:center;gap:2vh}
+.lobby .qr{width:38vh;height:38vh;background:#fff;border-radius:14px;padding:2vh}
+.lobby .qr svg{width:100%;height:100%;display:block}
+.lobby .code{font-size:5vh;font-weight:800;letter-spacing:.18em}
+.roster{display:flex;flex-wrap:wrap;gap:3vh 2.6vh;margin-top:5vh}
+.roster figure{display:flex;flex-direction:column;align-items:center;gap:1vh;width:13vh}
+.roster img{width:12vh;height:12vh}
+.roster figcaption{font-size:2.2vh;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roster figure.off{opacity:.35}
 
-.intro{height:100%;display:flex;flex-direction:column;justify-content:center;gap:3vh;max-width:80vw}
-.intro ul{list-style:none;display:grid;gap:1.6vh;font-size:3vh}
-.intro li{display:flex;gap:1.2vw;align-items:flex-start}
-.intro li b{color:var(--gold);min-width:3vh}
+.intro{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4vh;padding-bottom:8vh}
+.intro .lead{display:grid;gap:1.2vh}
 
+.qtext{margin-bottom:5vh}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:2vh}
-.opt{border-radius:var(--r);padding:2.4vh 2.4vw;font-size:3.4vh;font-weight:800;display:flex;align-items:center;gap:1.4vw;min-height:11vh;position:relative}
-.opt .l{width:5.2vh;height:5.2vh;border-radius:12px;background:rgba(0,0,0,.22);display:grid;place-items:center;flex:none}
-.o0{background:var(--oA)}.o1{background:var(--oB)}.o2{background:var(--oC)}.o3{background:var(--oD)}
-.answered-row{display:flex;gap:1vh;align-items:center;margin-top:2.2vh;min-height:6vh;flex-wrap:wrap}
-.answered-row img{width:5.5vh;height:5.5vh}
-.timerline{display:flex;align-items:center;gap:1.5vw;margin-top:auto;padding-top:2vh}
-.timerline .bar{flex:1;height:1.4vh}
-.timerline .secs{font-size:3.6vh;font-weight:900;min-width:6vh;text-align:right;font-variant-numeric:tabular-nums}
+.opt{border-radius:12px;padding:3vh 2.6vw;font-size:3.6vh;font-weight:700;display:flex;align-items:center;gap:2vw;color:#1b1418;min-height:12vh;position:relative}
+.opt .k{font-weight:800;opacity:.55}
+.o0{background:var(--o0)}.o1{background:var(--o1)}.o2{background:var(--o2)}.o3{background:var(--o3)}
+.o2{color:#fbeee8}
+.hintline{font-size:3vh;color:var(--mist)}
+.answered{display:flex;gap:1vh;align-items:center;margin-top:auto;min-height:6vh}
+.answered img{width:6vh;height:6vh}
+.answered span{font-size:2.4vh;color:var(--mist);margin-left:1vh}
+.audio{display:flex;gap:1.2vw;margin:-2vh 0 4vh}
+.audio .btn{font-size:2.6vh;padding:1.4vh 2.2vw}
 
-.rev-choice{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vw;align-items:end;flex:1;min-height:0}
-.rc-col{display:flex;flex-direction:column;justify-content:flex-end;gap:1vh;height:100%}
-.rc-stack{display:flex;flex-wrap:wrap-reverse;gap:.8vh;justify-content:center;align-content:flex-start}
-.rc-stack .av{position:relative}
-.rc-stack img{width:7vh;height:7vh;border:3px solid var(--bg)}
-.pts{position:absolute;right:-1vh;top:-1vh;background:var(--green);color:#052;font-weight:900;font-size:1.6vh;border-radius:99px;padding:.2vh .7vh}
-.rc-col .opt{min-height:9vh;font-size:2.6vh}
-.rc-col.wrong .opt{opacity:.35}
-.rc-col.right .opt{box-shadow:0 0 0 5px var(--green)}
-.rc-col.right .opt::after{content:"✓";position:absolute;right:1.6vh;font-size:4vh}
+.rev-q{margin-bottom:3vh}
+.note{font-size:2.6vh;color:var(--mist);max-width:60ch;margin:-1.4vh 0 3vh}
+.rc{display:grid;grid-template-columns:repeat(4,1fr);gap:1.6vw;flex:1;min-height:0;align-items:end;padding-bottom:1vh}
+.rc-col{display:flex;flex-direction:column;justify-content:flex-end;gap:1.4vh;height:100%}
+.rc-who{display:flex;flex-wrap:wrap-reverse;gap:1vh;justify-content:center}
+.pic{position:relative}
+.pic img{width:8vh;height:8vh}
+.pts{position:absolute;left:50%;bottom:-1.2vh;transform:translateX(-50%);background:var(--snow);color:var(--night);font-weight:800;font-size:1.7vh;border-radius:6px;padding:.1vh .7vh;white-space:nowrap}
+.rc .opt{min-height:10vh;font-size:2.8vh}
+.rc-col.no .opt{opacity:.28}
+.rc-col.yes .opt{box-shadow:0 0 0 .6vh var(--snow)}
+.scale{position:relative;margin:0 2vw;height:.5vh;background:var(--snow);border-radius:2px}
+.scale .lab{position:absolute;top:2.4vh;font-size:2.4vh;color:var(--mist);transform:translateX(-50%)}
+.scale .dot{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:.6vh;transition:left 1.1s cubic-bezier(.2,.8,.2,1)}
+.scale .dot img{width:7vh;height:7vh}
+.scale .dot span{font-size:2vh;font-weight:700;white-space:nowrap}
+.scale .dot em{font-style:normal;color:var(--mist);font-weight:500}
+.scale .fasit{position:absolute;top:-2vh;height:4.5vh;width:.6vh;background:var(--russet);transform:translateX(-50%);opacity:0;transition:opacity .5s 1s}
+.scale .fasit span{position:absolute;top:5.5vh;left:50%;transform:translateX(-50%);color:var(--russet);font-weight:800;font-size:4vh;white-space:nowrap}
+.answer-big{font-size:7vh;font-weight:800;letter-spacing:-.02em;color:var(--russet);margin-bottom:4vh}
+.rt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(36vh,1fr));gap:1.6vh 3vw;align-content:start}
+.rt{display:flex;align-items:center;gap:1.6vh;font-size:2.8vh;font-weight:600}
+.rt img{width:6vh;height:6vh}
+.rt .p{margin-left:auto;font-weight:800}
+.rt.no{color:var(--mist)}
+.rt.no .p{font-weight:500}
 
-.scale{position:relative;margin:10vh 2vw 0;height:1.2vh;background:var(--panel2);border-radius:99px}
-.scale .lab{position:absolute;top:2.4vh;font-size:2.2vh;color:var(--muted);transform:translateX(-50%)}
-.scale .dot{position:absolute;transform:translate(-50%,-100%);transition:left 1s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;align-items:center}
-.scale .dot img{width:6vh;height:6vh;border:3px solid var(--bg)}
-.scale .dot .v{font-size:1.6vh;font-weight:800;background:var(--panel);padding:.2vh .6vh;border-radius:6px;margin-bottom:.4vh;white-space:nowrap}
-.scale .fasit{position:absolute;top:-14vh;bottom:-1vh;width:.6vh;background:var(--green);transform:translateX(-50%);border-radius:99px;transition:opacity .6s .9s;opacity:0}
-.scale .fasit span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--green);color:#052;font-weight:900;font-size:2.6vh;padding:.6vh 1.2vh;border-radius:10px;white-space:nowrap}
-.slider-q .range{display:flex;justify-content:space-between;font-size:3vh;color:var(--muted);margin-top:4vh}
-.slider-q .track{height:1.6vh;border-radius:99px;background:linear-gradient(90deg,var(--panel2),var(--cyan),var(--panel2));margin-top:1vh}
+.scores{display:grid;gap:1.4vh;max-width:110vh;margin-top:4vh}
+.srow{display:grid;grid-template-columns:5vh 7vh 1fr auto;align-items:center;gap:2vh;font-size:3.4vh;font-weight:700}
+.srow img{width:7vh;height:7vh}
+.srow .rk{color:var(--mist);font-weight:500}
+.srow.lead1 .nm{color:var(--russet)}
 
-.rev-text{display:grid;grid-template-columns:repeat(auto-fill,minmax(32vh,1fr));gap:1.4vh;align-content:start}
-.rt{display:flex;align-items:center;gap:1.2vh;background:var(--panel);border-radius:14px;padding:1vh 1.4vh;font-size:2.4vh;font-weight:700;border:2px solid transparent}
-.rt img{width:5vh;height:5vh}
-.rt.ok{border-color:var(--green)}
-.rt.no{opacity:.75}
-.rt .mark{margin-left:auto;font-size:2.6vh}
-.fasitbox{display:inline-flex;gap:1vw;align-items:center;background:var(--green);color:#052;font-weight:900;font-size:3.4vh;padding:1.2vh 2vw;border-radius:14px;margin-bottom:2vh}
-.note{font-size:2.3vh;color:var(--gold);margin:-1vh 0 2vh;max-width:80vw}
+.center-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2.4vh;padding-bottom:6vh}
+.center-col img{width:24vh;height:24vh}
+.draw{flex:1;min-height:0;display:grid;grid-template-columns:1fr 32vw;gap:3vw}
+.draw-l{display:flex;flex-direction:column;min-height:0}
+.draw-head{display:flex;align-items:center;gap:1.6vh;margin-bottom:2vh;min-height:7vh}
+.draw-head img{width:6.5vh;height:6.5vh}
+.draw-head .who{font-size:3.4vh;font-weight:700}
+.draw-head .hint{margin-left:auto;font-size:4.6vh;font-weight:800;letter-spacing:.3em}
+.draw-head .word{margin-left:auto;font-size:6vh;font-weight:800;color:var(--russet);letter-spacing:-.02em}
+.cbox{flex:1;min-height:0;display:flex;align-items:flex-start;justify-content:center}
+.cbox canvas{background:var(--paper);border-radius:6px;display:block}
+.feed{display:flex;flex-direction:column;gap:1.4vh;overflow:hidden;min-height:0;padding-top:9vh}
+.feed .sec{font-size:2.2vh;color:var(--mist);margin:1vh 0 .2vh}
+.g{display:flex;align-items:center;gap:1.4vh;font-size:3vh;font-weight:650;line-height:1.15}
+.g img{width:5.4vh;height:5.4vh}
+.g.ok{color:var(--russet)}
 
-.audiobar{display:flex;gap:1.2vw;margin-bottom:2vh}
-.audiobar .btn{font-size:2.4vh;padding:1.4vh 2vw}
-
-.scores{display:flex;flex-direction:column;gap:1.1vh;max-width:90vh;width:100%;margin:2vh auto 0}
-.srow{display:grid;grid-template-columns:5vh 6vh 1fr auto;align-items:center;gap:1.6vh;background:var(--panel);border-radius:14px;padding:.9vh 1.6vh;font-size:2.6vh;font-weight:800}
-.srow img{width:6vh;height:6vh}
-.srow .rk{color:var(--muted);text-align:center}
-.srow .sc{font-variant-numeric:tabular-nums}
-.srow .b{height:.8vh;background:var(--panel2);border-radius:99px;margin-top:.6vh;overflow:hidden}
-.srow .b i{display:block;height:100%;background:var(--cyan);border-radius:99px;transition:width 1s}
-
-.draw-wrap{display:grid;grid-template-columns:1fr 30vw;gap:2vw;flex:1;min-height:0}
-.draw-left{display:flex;flex-direction:column;min-height:0}
-.draw-head{display:flex;align-items:center;gap:1.4vh;margin-bottom:1.4vh}
-.draw-head img{width:6.5vh;height:6.5vh;border:3px solid var(--gold)}
-.draw-head .who{font-size:3vh;font-weight:800}
-.draw-head .hint{margin-left:auto;font-size:4.4vh;font-weight:900;letter-spacing:.25em;font-family:ui-monospace,Menlo,monospace}
-.canvas-box{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.canvas-box canvas{background:#fbf7ee;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:block}
-.feed{display:flex;flex-direction:column;gap:1vh;overflow:hidden;min-height:0}
-.feed h3{font-size:1.8vh;letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-bottom:.4vh}
-.bub{display:flex;align-items:center;gap:1vh;animation:bubin .35s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes bubin{from{opacity:0;transform:translateX(30px) scale(.8)}to{opacity:1;transform:none}}
-.bub img{width:5vh;height:5vh}
-.bub span{background:var(--panel);border-radius:14px 14px 14px 4px;padding:1vh 1.4vh;font-size:2.5vh;font-weight:700;word-break:break-word}
-.bub.ok span{background:var(--green);color:#052}
-.word-reveal{font-size:7vh;font-weight:900;color:var(--gold);text-align:center;margin:1vh 0}
-
-.final{display:flex;flex-direction:column;align-items:center;height:100%}
-.podium{display:flex;flex-direction:column-reverse;gap:1.2vh;width:100%;max-width:95vh;margin-top:2vh}
-.fr{display:grid;grid-template-columns:6vh 7vh 1fr auto;gap:2vh;align-items:center;background:var(--panel);border-radius:16px;padding:1vh 2vh;font-size:3vh;font-weight:800;animation:fadein .5s both}
-.fr img{width:7vh;height:7vh}
-.fr.hide{opacity:.15;filter:blur(6px)}
-.fr.win{background:linear-gradient(90deg,#3b2c07,var(--panel));box-shadow:0 0 0 3px var(--gold);font-size:4vh}
-.fr.win img{width:10vh;height:10vh}
+.podium{display:flex;flex-direction:column-reverse;gap:1.4vh;max-width:110vh;margin-top:4vh}
+.fr{display:grid;grid-template-columns:5vh 8vh 1fr auto;gap:2vh;align-items:center;font-size:3.6vh;font-weight:700}
+.fr img{width:8vh;height:8vh}
+.fr .rk{color:var(--mist);font-weight:500}
+.fr.hide{opacity:.12}
+.fr.win{font-size:6vh;font-weight:800;margin-bottom:2vh}
+.fr.win img{width:14vh;height:14vh}
+.fr.win .nm{color:var(--russet)}
+.fr.win{grid-template-columns:5vh 14vh 1fr auto}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
 
 /* ---------- MODAL ---------- */
-.modal{position:fixed;inset:0;background:rgba(3,8,10,.7);display:flex;align-items:center;justify-content:center;z-index:40;padding:3vh}
-.modal .box{background:var(--panel);border:1.5px solid var(--line);border-radius:20px;width:min(1100px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
-.modal .tabs{display:flex;gap:6px;padding:12px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
-.modal .tabs button{padding:.55em 1em;border-radius:10px;font-weight:700;color:var(--muted)}
-.modal .tabs button.on{background:var(--panel2);color:var(--ink)}
-.modal .body{overflow:auto;padding:18px;display:grid;gap:14px;font-size:15px}
-.qedit{background:var(--panel2);border-radius:14px;padding:14px;display:grid;gap:8px}
+.modal{position:fixed;inset:0;background:rgba(10,6,10,.75);display:flex;align-items:center;justify-content:center;z-index:40;padding:3vh}
+.modal .box{background:var(--night);border:2px solid var(--line);border-radius:14px;width:min(1100px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+.modal .tabs{display:flex;gap:4px;padding:12px;border-bottom:2px solid var(--line);flex-wrap:wrap}
+.modal .tabs button{padding:.55em 1em;border-radius:8px;font-weight:600;color:var(--mist)}
+.modal .tabs button.on{background:var(--night2);color:var(--snow)}
+.modal .body{overflow:auto;padding:18px;display:grid;gap:12px;font-size:15px}
+.qedit{background:var(--night2);border-radius:10px;padding:14px;display:grid;gap:8px}
 .qedit .r{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}
-.qedit label{font-size:12px;color:var(--muted);display:grid;gap:4px}
-.qedit .head{display:flex;gap:10px;align-items:center;font-weight:800}
-.qedit .head .tag{font-size:11px;background:var(--panel);padding:2px 8px;border-radius:99px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
-.qedit .head label{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto;font-size:13px}
+.qedit label{font-size:13px;color:var(--mist);display:grid;gap:4px}
+.qedit .head{display:flex;gap:10px;align-items:center;font-weight:700}
+.qedit .head .tag{font-size:13px;color:var(--mist);font-weight:500}
+.qedit .head label{display:flex;flex-direction:row;align-items:center;gap:6px;margin-left:auto}
 .qedit .head input{width:auto}
 
 /* ---------- PLAYER ---------- */
 .player{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.p-top{display:flex;align-items:center;gap:10px;padding:12px 16px}
-.p-top img{width:40px;height:40px}
-.p-top .nm{font-weight:800}
-.p-top .sc{margin-left:auto;font-weight:800;background:var(--panel);padding:6px 12px;border-radius:99px;font-variant-numeric:tabular-nums}
-.p-top .dot{width:9px;height:9px;border-radius:50%;background:var(--red)}
-.p-top .dot.on{background:var(--green)}
-.p-main{flex:1;display:flex;flex-direction:column;padding:8px 16px 16px;gap:14px;min-height:0;overflow:auto}
-.p-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
-.p-center h2{font-size:26px;line-height:1.2}
-.p-center p{color:var(--muted);font-size:17px}
-.p-q{font-size:19px;font-weight:800;line-height:1.3}
-.p-opts{display:grid;gap:10px;flex:1}
-.p-opt{border-radius:16px;padding:16px;font-size:18px;font-weight:800;text-align:left;display:flex;gap:12px;align-items:center;min-height:64px}
-.p-opt .l{width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.22);display:grid;place-items:center;flex:none}
-.p-opts.locked .p-opt{opacity:.35}
-.p-opts.locked .p-opt.sel{opacity:1;box-shadow:0 0 0 4px var(--ink)}
-.bigval{font-size:54px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums}
-input[type=range]{-webkit-appearance:none;appearance:none;height:14px;border-radius:99px;background:var(--panel2);border:0;padding:0}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;border-radius:50%;background:var(--cyan);border:4px solid var(--ink)}
-input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:var(--cyan);border:4px solid var(--ink)}
-.p-minmax{display:flex;justify-content:space-between;color:var(--muted);font-size:14px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--gold);color:#2b1c00;font-weight:900;padding:12px 20px;border-radius:14px;z-index:60;animation:pop .4s both;font-size:18px}
-.selfie{width:150px;height:150px;border-radius:50%;border:4px dashed var(--line);display:grid;place-items:center;overflow:hidden;cursor:pointer}
-.selfie img{width:100%;height:100%;object-fit:cover}
-.form{display:grid;gap:14px;width:100%;max-width:360px}
-.pad-wrap{display:flex;flex-direction:column;gap:10px;align-items:center;flex:1;min-height:0}
-.pad-wrap canvas{background:#fbf7ee;border-radius:14px;touch-action:none;display:block}
-.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
-.sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent}
-.sw.on{border-color:var(--ink);transform:scale(1.1)}
-.sz{width:36px;height:36px;border-radius:50%;background:var(--panel2);display:grid;place-items:center}
-.sz i{display:block;border-radius:50%;background:var(--ink)}
-.sz.on{box-shadow:0 0 0 3px var(--cyan)}
-.word-chip{background:var(--gold);color:#2b1c00;font-weight:900;padding:6px 14px;border-radius:99px;font-size:18px}
+.p-top{display:flex;align-items:center;gap:10px;padding:14px 20px}
+.p-top img{width:34px;height:34px}
+.p-top .nm{font-weight:650}
+.p-top .sc{margin-left:auto;font-weight:700}
+.p-top .sc em{font-style:normal;color:var(--mist);font-weight:500}
+.offline{background:var(--o2);color:#fbeee8;font-size:14px;padding:8px 20px}
+.p-main{flex:1;display:flex;flex-direction:column;padding:8px 20px 22px;gap:16px;min-height:0;overflow:auto}
+.p-msg{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding-bottom:12vh}
+.p-msg h2{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.08}
+.p-msg p{color:var(--mist);font-size:18px;line-height:1.4}
+.p-msg .big{font-size:56px;font-weight:800;color:var(--russet);letter-spacing:-.03em;line-height:1}
+.p-q{font-size:22px;font-weight:750;line-height:1.25;letter-spacing:-.01em}
+.p-count{font-size:14px;color:var(--mist)}
+.p-opts{display:grid;gap:10px;flex:1;align-content:start}
+.p-opt{border-radius:12px;padding:18px;font-size:19px;font-weight:700;text-align:left;display:flex;gap:14px;align-items:center;min-height:64px;color:#1b1418}
+.p-opt.o2{color:#fbeee8}
+.p-opt .k{opacity:.55;font-weight:800}
+.bigval{font-size:60px;font-weight:800;letter-spacing:-.03em;margin-top:24px}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:3px;background:var(--line);border:0;padding:0;margin:26px 0 8px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:var(--russet);border:0}
+input[type=range]::-moz-range-thumb{width:40px;height:40px;border-radius:50%;background:var(--russet);border:0}
+.p-minmax{display:flex;justify-content:space-between;color:var(--mist);font-size:15px}
+.p-bottom{margin-top:auto;display:grid;gap:10px}
+.p-bottom .btn{font-size:19px;padding:17px}
+.p-timer .bar{height:4px;border-radius:2px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--snow);color:var(--night);font-weight:750;padding:12px 20px;border-radius:10px;z-index:60;font-size:18px;white-space:nowrap}
+.join{flex:1;display:flex;flex-direction:column;gap:18px;padding-top:12vh}
+.join h2{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.08}
+.join p{color:var(--mist);font-size:17px;line-height:1.4}
+.join input{font-size:22px;padding:16px}
+.shot{width:180px;height:180px;border-radius:50%;background:var(--night2);display:grid;place-items:center;overflow:hidden;align-self:center;margin:8px 0}
+.shot img{width:100%;height:100%;object-fit:cover}
+.shot svg{width:56px;height:56px;opacity:.6}
+.pad{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.pad .word{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.pad canvas{background:var(--paper);border-radius:6px;touch-action:none;display:block;align-self:center}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sw{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+.sw.on{box-shadow:0 0 0 3px var(--night),0 0 0 5px var(--snow)}
+.sz{width:34px;height:34px;border-radius:50%;background:var(--night2);display:grid;place-items:center}
+.sz i{display:block;border-radius:50%;background:var(--snow)}
+.sz.on{box-shadow:0 0 0 2px var(--snow)}
+.tools .sp{flex:1}
 .guess-row{display:flex;gap:8px}
-.guess-row input{flex:1;font-size:18px}
-.mylog{display:flex;flex-direction:column-reverse;gap:6px;overflow:auto;max-height:40vh;width:100%}
-.mylog div{background:var(--panel);padding:8px 12px;border-radius:12px;font-weight:700;text-align:left}
-.p-timer{display:flex;align-items:center;gap:10px}
-.p-timer .bar{flex:1}
-.p-timer b{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
-.steps{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
-.join-head{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
-.join-head h2{font-size:24px}
-.row2{display:flex;gap:8px}
-.builder{display:grid;gap:12px}
-.bgroup .blabel{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-.chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;background:var(--panel);border:1.5px solid var(--line);font-weight:700;font-size:14px}
-.chip i{width:14px;height:14px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.3)}
-.chip.on{background:var(--cyan);border-color:var(--cyan);color:#06222e}
+.guess-row input{flex:1;font-size:19px}
+.mylog{display:flex;flex-direction:column;gap:6px}
+.mylog div{color:var(--mist);font-size:17px}
+.hintp{font-size:26px;font-weight:800;letter-spacing:.3em;min-height:32px}
 </style>
 </head>
 <body>
@@ -234,12 +227,12 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border-radius:50%;bac
 /* =====================================================================
    JULEBORD-VORSPIEL – Klättermusen
    Én fil. Storskjerm (laptop) = vert. Mobiler kobler seg til via QR.
-   Spørsmål og ord kan redigeres i appen (⚙ Oppsett på storskjermen).
+   Spørsmål og ord kan redigeres i appen (Oppsett på storskjermen).
    ===================================================================== */
 
 const DEFAULT_QUESTIONS = [
   {id:'q1', type:'slider', text:'Hvilket år ble Klättermusen grunnlagt?', min:1950, max:2010, step:1, answer:1975, unit:'', time:25, note:''},
-  {id:'q2', type:'choice', text:'Hvor ble Klättermusen grunnlagt?', options:['Stockholm','Åre','Umeå','Uppsala'], correct:[1,2], time:20, note:'Klättermusens egne nettsider sier både Umeå og Åre – så begge gir poeng!'},
+  {id:'q2', type:'choice', text:'Hvor ble Klättermusen grunnlagt?', options:['Stockholm','Åre','Umeå','Uppsala'], correct:[1,2], time:20, note:'Klättermusens egne nettsider sier både Umeå og Åre, så begge gir poeng.'},
   {id:'q3', type:'text', text:'Hva heter grunnleggeren?', accept:['Peter Askulv','Askulv'], time:30, note:''},
   {id:'q4', type:'choice', text:'Hvilket utstyr gikk i stykker i snøstormen og startet det hele?', options:['Gamasje','Sekk','Telt','Votter'], correct:[0], time:20, note:''},
   {id:'q5', type:'choice', text:'Hva er slagordet vårt?', options:['Maximum safety, maximum impact','Minimum safety, maximum impact','Maximum safety, minimum income','Maximum safety, minimum impact'], correct:[3], time:25, note:''},
@@ -377,6 +370,7 @@ function initialsAvatar(name) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><rect width="200" height="200" fill="${cols[hsh % cols.length]}"/><text x="100" y="128" font-family="system-ui,sans-serif" font-size="84" font-weight="800" fill="#fff" text-anchor="middle">${ini}</text></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
+function add(el, ...kids) { el.append(...kids.flat().filter(k => k != null && k !== false)); return el; }
 function fill(el, ...kids) { el.replaceChildren(...kids.flat().filter(k => k != null && k !== false)); return el; }
 function avatarImg(src, cls) { return h('img', {class: 'avatar ' + (cls || ''), src: src || '', alt: ''}); }
 
@@ -490,20 +484,21 @@ function startHost() {
   if (!S || !S.code || !!S.local !== LOCAL) S = {code: newCode(), local: LOCAL, players: {}, phase: 'lobby', quiz: null, draw: null, after: null, final: null};
   H.S = S; saveHost();
   const hd = {
-    onReady: () => { H.status = 'Klar – mobilene kan koble til'; renderHost(); resumeTimers(); },
+    onReady: () => { H.status = 'Klar.'; renderHost(); resumeTimers(); },
     onMessage: (pid, m) => hostMsg(pid, m),
     onStatus: s => { H.status = s; renderCtrlStatus(); },
   };
-  if (!LOCAL && !window.Peer) { app.replaceChildren(h('div', {class: 'landing'}, h('h1', {text: 'Fikk ikke lastet tilkoblingsbiblioteket'}), h('p', {class: 'muted', text: 'Sjekk at maskinen er på nett, og last siden på nytt.'}))); return; }
+  if (!LOCAL && !window.Peer) { app.replaceChildren(h('div', {class: 'landing'}, h('h1', {text: 'Fikk ikke lastet tilkoblingsbiblioteket'}), h('p', {class: 'mist', text: 'Sjekk at maskinen er på nett, og last siden på nytt.'}))); return; }
   H.T = LOCAL ? new LocalHost(S.code, hd) : new PeerHost(S.code, hd);
   document.addEventListener('keydown', e => {
     if (e.target.closest && e.target.closest('input,textarea,select')) return;
     if ($('.modal')) return;
     if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); }
-    if (e.key === 'h' || e.key === 'H') document.querySelector('.ctrl')?.classList.toggle('hidden');
+    if (e.key === 'h' || e.key === 'H') showCtrl();
     if (e.key === 'f' || e.key === 'F') toggleFull();
   });
   window.addEventListener('resize', () => { if (H.canvas) fitHostCanvas(); });
+  document.addEventListener('mousemove', showCtrl);
   renderHost();
 }
 function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
@@ -546,8 +541,8 @@ function viewFor(pid) {
   if (!p) return {s: 'join'};
   const base = {you: {name: p.name, score: p.score}};
   const now = Date.now();
-  if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med!', sub: 'Følg med på skjermen – vi starter snart.'};
-  if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Klättermusen-quiz' : 'Tegn og gjett', sub: 'Se på skjermen for reglene.'};
+  if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.'};
+  if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if (S.phase === 'quiz') {
     const qs = hostQuestions(), z = S.quiz, q = qs[z.idx];
     if (z.stage === 'question') {
@@ -564,17 +559,17 @@ function viewFor(pid) {
     const d = S.draw, drawer = d.order[d.round];
     if (d.stage === 'choose') {
       if (pid === drawer) return {...base, s: 'choose', key: 'c' + d.round, choices: d.choices, rem: d.started + d.dur - now, dur: d.dur};
-      return {...base, s: 'wait', key: 'cw' + d.round, title: pname(drawer) + ' velger ord …', sub: 'Gjør deg klar til å gjette!'};
+      return {...base, s: 'wait', key: 'cw' + d.round, title: pname(drawer) + ' skal tegne', sub: 'Gjør deg klar til å gjette.'};
     }
     if (d.stage === 'drawing') {
       if (pid === drawer) return {...base, s: 'draw', key: 'd' + d.round, word: d.word, rem: d.started + d.dur - now, dur: d.dur, n: Object.keys(d.guessed).length};
       return {...base, s: 'guess', key: 'g' + d.round, drawer: pname(drawer), rem: d.started + d.dur - now, dur: d.dur, done: !!d.guessed[pid], hint: hintText(d)};
     }
     const g = d.guessed[pid];
-    return {...base, s: 'wait', key: 'dr' + d.round, title: 'Ordet var: ' + d.word, sub: pid === drawer ? `Du fikk ${d.drawerPts || 0} poeng for tegningen` : g ? `Riktig! +${g.pts} poeng` : 'Denne gikk du glipp av …'};
+    return {...base, s: 'wait', key: 'dr' + d.round, title: d.word, sub: pid === drawer ? `Du fikk ${d.drawerPts || 0} poeng for tegningen.` : g ? `Du gjettet riktig og fikk ${g.pts} poeng.` : 'Den klarte du ikke.'};
   }
-  if (S.phase === 'scores') return {...base, s: 'wait', key: 'sc-' + S.after, title: 'Mellomstilling', sub: `Du har ${p.score} poeng`};
-  if (S.phase === 'final') return {...base, s: 'wait', key: 'final', title: 'Hvem vinner? 🥁', sub: 'Følg med på skjermen!'};
+  if (S.phase === 'scores') return {...base, s: 'wait', key: 'sc-' + S.after, title: `Du har ${p.score} poeng`, sub: 'Se stillingen på skjermen.'};
+  if (S.phase === 'final') return {...base, s: 'wait', key: 'final', title: 'Hvem vinner?', sub: 'Se på skjermen.'};
   return {...base, s: 'wait', key: 'x', title: 'Vent litt …', sub: ''};
 }
 function fasitText(q) {
@@ -691,13 +686,13 @@ function onGuess(pid, text) {
     d.guessed[pid] = {pts}; H.S.players[pid].score += pts;
     if (H.S.players[drawer]) { H.S.players[drawer].score += 50; d.drawerPts = (d.drawerPts || 0) + 50; }
     d.feed.push({pid, ok: true}); ding();
-    send(pid, {t: 'toast', text: `Riktig! +${pts} poeng 🎉`});
+    send(pid, {t: 'toast', text: `Riktig, +${pts} poeng`});
     pushView(pid); pushView(drawer);
     const rest = d.order.filter(p => p !== drawer && H.S.players[p] && online(p));
     if (rest.length && rest.every(p => d.guessed[p])) { clearTimers(); H.timer = setTimeout(endRound, 1200); }
   } else {
     d.feed.push({pid, text});
-    if (r === 'close') send(pid, {t: 'toast', text: 'Nesten! 🔥'});
+    if (r === 'close') send(pid, {t: 'toast', text: 'Nesten'});
   }
   if (d.feed.length > 60) d.feed.splice(0, d.feed.length - 60);
   saveHost(); renderFeed();
@@ -736,162 +731,146 @@ function resumeTimers() {
 }
 
 /* ---- host rendering ---- */
+let ctrlTimer = null;
+function showCtrl() { const c = $('.ctrl'); if (!c) return; c.classList.add('show'); clearTimeout(ctrlTimer); ctrlTimer = setTimeout(() => { if (!c.matches(':hover')) c.classList.remove('show'); }, 2500); }
 function renderHost() {
   const S = H.S;
-  const phaseLabel = {lobby: 'Innsjekk', intro: S.intro === 'draw' ? 'Tegn og gjett' : 'Quiz', quiz: 'Klättermusen-quiz', scores: 'Mellomstilling', draw: 'Tegn og gjett', final: 'Finale'}[S.phase] || '';
-  const top = h('div', {class: 'h-top'},
-    h('div', null, h('div', {class: 'brand', text: 'Klättermusen · Julebord'}), h('div', {class: 'phase', text: phaseLabel})),
-    S.phase !== 'lobby' ? h('div', {class: 'joinpill'}, h('div', {class: 'qr'}, qrSvg(joinUrl())), h('div', null, h('small', {text: 'Bli med'}), h('b', {text: S.code}))) : h('div'));
   const stage = h('div', {class: 'stage'});
   const builders = {lobby: stLobby, intro: stIntro, quiz: stQuiz, scores: stScores, draw: stDraw, final: stFinal};
   (builders[S.phase] || stLobby)(stage);
-  const nextLabel = nextButtonLabel();
-  const ctrl = h('div', {class: 'ctrl'},
-    h('button', {class: 'btn primary', onclick: next, text: nextLabel + '  ▶'}),
-    h('button', {class: 'btn small', onclick: openSettings, text: '⚙ Oppsett'}),
-    h('button', {class: 'btn small', onclick: toggleFull, text: '⛶ Fullskjerm'}),
-    h('div', {class: 'grow'}),
-    h('span', {class: 'status', id: 'hstatus', text: (LOCAL ? 'Testmodus · ' : '') + (H.status || 'Kobler til …') + ' · Mellomrom = neste · H = skjul knapper'}));
-  const wasHidden = document.querySelector('.ctrl.hidden');
-  if (wasHidden) ctrl.classList.add('hidden');
-  app.replaceChildren(h('div', {class: 'host'}, top, stage, ctrl));
+  const corner = S.phase !== 'lobby' ? h('div', {class: 'corner'}, h('div', {class: 'qr'}, qrSvg(joinUrl())), h('b', {text: S.code})) : null;
+  const ctrl = h('div', {class: 'ctrl' + ($('.ctrl.show') ? ' show' : '')},
+    h('button', {class: 'btn primary', onclick: next, text: nextButtonLabel()}),
+    h('button', {class: 'btn small', onclick: openSettings, text: 'Oppsett'}),
+    h('button', {class: 'btn small', onclick: toggleFull, text: 'Fullskjerm'}),
+    h('span', {class: 'status', id: 'hstatus', text: hostStatusText()}));
+  app.replaceChildren(h('div', {class: 'host'}, corner, stage, ctrl));
   if (S.phase === 'draw' && S.draw.stage !== 'choose') { renderDrawHead(); renderFeed(); fitHostCanvas(); }
   if (S.phase === 'quiz' && S.quiz.stage === 'question') renderAnsweredRow();
 }
-function renderCtrlStatus() { const el = $('#hstatus'); if (el) el.textContent = (LOCAL ? 'Testmodus · ' : '') + H.status + ' · Mellomrom = neste · H = skjul knapper'; }
+function hostStatusText() { return (LOCAL ? 'Testmodus. ' : '') + (H.status || 'Kobler til …') + ' Mellomrom går videre.'; }
+function renderCtrlStatus() { const el = $('#hstatus'); if (el) el.textContent = hostStatusText(); }
 function nextButtonLabel() {
   const S = H.S;
   if (S.phase === 'lobby') return 'Start quizen';
   if (S.phase === 'intro') return 'Start';
-  if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Se stillingen');
+  if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Vis stillingen');
   if (S.phase === 'scores') return S.after === 'quiz' ? 'Til tegn og gjett' : 'Til finalen';
-  if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : 'Se stillingen');
-  if (S.phase === 'final') return H.S.final.shown < players().length ? 'Avslør neste' : 'Ferdig 🎉';
+  if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : 'Vis stillingen');
+  if (S.phase === 'final') return H.S.final.shown < players().length ? 'Vis neste' : 'Ferdig';
   return 'Neste';
+}
+function foot(left, remMs, durMs) {
+  return [h('div', {class: 'foot'}, h('span', {text: left || ''}), remMs != null ? timerSecs(remMs, durMs) : h('span')),
+    remMs != null ? h('div', {class: 'timeline'}, timerBar(remMs, durMs)) : null];
 }
 function stLobby(st) {
   const ps = players();
-  st.append(h('div', {class: 'lobby'},
-    h('div', null, h('div', {class: 'qrbig'}, qrSvg(joinUrl()) || h('div', {style: 'color:#000;padding:20px;font-size:18px', text: 'QR kunne ikke lages'})), h('div', {class: 'code', text: H.S.code}), h('div', {class: 'url', text: joinUrl()})),
+  add(st, h('div', {class: 'lobby'},
+    h('div', {class: 'qrbox'}, h('div', {class: 'qr'}, qrSvg(joinUrl()) || h('span', {style: 'color:#000', text: 'Fant ikke QR-biblioteket'})), h('div', {class: 'code', text: H.S.code})),
     h('div', null,
-      h('div', {class: 'big-title', text: 'Skann koden og bli med'}),
-      h('div', {class: 'sub', style: 'margin-top:1.4vh', text: ps.length ? `${ps.length} ${ps.length === 1 ? 'spiller' : 'spillere'} er med` : 'Ta et bilde av deg selv og skriv navnet ditt.'}),
-      h('div', {class: 'pgrid'}, ps.map(p => h('div', {class: 'pcard pop' + (online(p.pid) ? '' : ' off')}, avatarImg(p.avatar), h('span', {text: p.name})))))));
+      h('h1', {class: 'display', text: 'Skann koden med mobilen for å bli med'}),
+      h('div', {class: 'roster'}, ps.length
+        ? ps.map(p => h('figure', {class: 'land' + (online(p.pid) ? '' : ' off')}, avatarImg(p.avatar), h('figcaption', {text: p.name})))
+        : h('p', {class: 'lead', text: 'Ingen har sjekket inn ennå.'})))));
 }
 function stIntro(st) {
   const quiz = H.S.intro === 'quiz';
-  const rules = quiz
-    ? [['1', 'Spørsmålet kommer på skjermen – du svarer på mobilen.'], ['2', 'Trykk på et alternativ, dra i slideren, eller skriv svaret.'], ['3', 'Riktig svar gir 100 poeng, pluss opptil 50 for fart. Slider: jo nærmere, jo mer.'], ['4', `${hostQuestions().length} spørsmål. Lykke til!`]]
-    : [['1', 'Én tegner om gangen på mobilen – alle ser tegningen her.'], ['2', 'Skriv gjetninger på mobilen. Feil svar dukker opp på skjermen …'], ['3', 'Rask riktig gjetning gir opptil 150 poeng. Tegneren får 50 for hver som klarer det.'], ['4', `Alle tegner én gang. ${DRAW_TIME} sekunder per tegning.`]];
-  st.append(h('div', {class: 'intro fadein'}, h('div', {class: 'qnum', text: quiz ? 'Del 1' : 'Del 2'}), h('div', {class: 'big-title', text: quiz ? 'Klättermusen-quiz' : 'Tegn og gjett'}), h('ul', null, rules.map(([n, t]) => h('li', null, h('b', {text: n}), h('span', {text: t}))))));
+  const lines = quiz
+    ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Raske, riktige svar gir mest poeng. På tallspørsmål teller det hvor nærme du kommer.', `${hostQuestions().length} spørsmål.`]
+    : ['Én tegner på mobilen, og alle andre gjetter.', 'Gjett så mye du vil. Alle feil svar dukker opp her.', `Alle tegner én gang, ${DRAW_TIME} sekunder hver.`];
+  add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Klättermusen-quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function stQuiz(st) {
-  const z = H.S.quiz, qs = hostQuestions(), q = qs[z.idx];
-  st.append(h('div', {class: 'qnum', text: `Spørsmål ${z.idx + 1} av ${qs.length}`}), h('div', {class: 'qtext fadein', text: q.text}));
-  if (q.type === 'audio') {
-    st.append(h('div', {class: 'audiobar'},
-      h('button', {class: 'btn', onclick: () => clips.play(q.id, 'rev'), text: '▶ Baklengs'}),
-      h('button', {class: 'btn', onclick: () => clips.play(q.id, 'slow'), text: '🐢 Baklengs, sakte'}),
-      z.stage === 'reveal' ? h('button', {class: 'btn gold', onclick: () => clips.play(q.id, 'fwd'), text: '▶ Forlengs'}) : null));
-  }
+  const z = H.S.quiz, qs = hostQuestions(), q = qs[z.idx], count = `${z.idx + 1}/${qs.length}`;
+  const audio = q.type === 'audio' ? h('div', {class: 'audio'},
+    h('button', {class: 'btn', onclick: () => clips.play(q.id, 'rev'), text: 'Spill baklengs'}),
+    h('button', {class: 'btn', onclick: () => clips.play(q.id, 'slow'), text: 'Spill sakte'}),
+    z.stage === 'reveal' ? h('button', {class: 'btn primary', onclick: () => clips.play(q.id, 'fwd'), text: 'Spill forlengs'}) : null) : null;
   if (z.stage === 'question') {
-    if (q.type === 'choice') st.append(h('div', {class: 'opts'}, q.options.map((o, i) => h('div', {class: 'opt fadein o' + i, style: `animation-delay:${i * 80}ms`}, h('span', {class: 'l', text: 'ABCD'[i]}), h('span', {text: o})))));
-    if (q.type === 'slider') st.append(h('div', {class: 'slider-q'}, h('div', {class: 'track'}), h('div', {class: 'range'}, h('span', {text: fmtNum(q.min, q.unit)}), h('span', {text: 'Dra slideren på mobilen'}), h('span', {text: fmtNum(q.max, q.unit)}))));
-    if (q.type === 'text' || q.type === 'audio') st.append(h('div', {class: 'sub', text: '✍️ Skriv svaret på mobilen'}));
-    st.append(h('div', {class: 'answered-row', id: 'answered'}));
-    const rem = z.started + z.dur - Date.now();
-    st.append(h('div', {class: 'timerline'}, timerBar(rem, z.dur), timerSecs(rem, z.dur)));
-    renderAnsweredRow();
+    add(st, h('h1', {class: 'display qtext', text: q.text}), audio);
+    if (q.type === 'choice') add(st, h('div', {class: 'opts'}, q.options.map((o, i) => h('div', {class: 'opt o' + i}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o})))));
+    if (q.type === 'slider') add(st, h('p', {class: 'hintline', text: `Svar med slideren på mobilen, fra ${fmtNum(q.min, q.unit)} til ${fmtNum(q.max, q.unit)}.`}));
+    if (q.type === 'text' || q.type === 'audio') add(st, h('p', {class: 'hintline', text: 'Skriv svaret på mobilen.'}));
+    add(st, h('div', {class: 'answered', id: 'answered'}));
+    add(st, ...foot(count, z.started + z.dur - Date.now(), z.dur));
     return;
   }
   /* reveal */
-  if (q.note) st.append(h('div', {class: 'note', text: '💡 ' + q.note}));
+  add(st, h('h2', {class: 'h2 rev-q', text: q.text}), audio);
+  if (q.note) add(st, h('p', {class: 'note', text: q.note}));
   const ans = z.answers, pts = z.points || {};
-  const avWithPts = pid => h('div', {class: 'av pop'}, avatarImg(pav(pid)), pts[pid] ? h('span', {class: 'pts', text: '+' + pts[pid]}) : null);
+  const who = Object.keys(ans).filter(pid => H.S.players[pid]);
+  const pic = (pid, i) => h('div', {class: 'pic land', style: `animation-delay:${i * 90}ms`}, avatarImg(pav(pid)), pts[pid] ? h('span', {class: 'pts', text: '+' + pts[pid]}) : null);
+  if (!who.length) add(st, h('p', {class: 'lead', text: 'Ingen svarte på dette.'}));
   if (q.type === 'choice') {
-    st.append(h('div', {class: 'rev-choice'}, q.options.map((o, i) => {
-      const who = Object.keys(ans).filter(pid => ans[pid].v === i && H.S.players[pid]);
-      return h('div', {class: 'rc-col ' + (q.correct.includes(i) ? 'right' : 'wrong')},
-        h('div', {class: 'rc-stack'}, who.map(avWithPts)),
-        h('div', {class: 'opt o' + i}, h('span', {class: 'l', text: who.length}), h('span', {text: o})));
+    add(st, h('div', {class: 'rc'}, q.options.map((o, i) => {
+      const these = who.filter(pid => ans[pid].v === i);
+      return h('div', {class: 'rc-col ' + (q.correct.includes(i) ? 'yes' : 'no')},
+        h('div', {class: 'rc-who'}, these.map(pic)),
+        h('div', {class: 'opt o' + i}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o})));
     })));
   } else if (q.type === 'slider') {
     const pct = v => ((v - q.min) / (q.max - q.min)) * 96 + 2;
-    const scale = h('div', {class: 'scale'},
-      h('span', {class: 'lab', style: 'left:2%', text: fmtNum(q.min, q.unit)}), h('span', {class: 'lab', style: 'left:98%', text: fmtNum(q.max, q.unit)}));
-    const entries = Object.entries(ans).filter(([pid]) => H.S.players[pid]).sort((a, b) => a[1].v - b[1].v);
+    const scale = h('div', {class: 'scale'}, h('span', {class: 'lab', style: 'left:2%', text: fmtNum(q.min, q.unit)}), h('span', {class: 'lab', style: 'left:98%', text: fmtNum(q.max, q.unit)}));
     const lanes = [];
-    entries.forEach(([pid, a]) => {
-      const x = pct(a.v); let lane = 0; while (lanes[lane] != null && x - lanes[lane] < 6) lane++; lanes[lane] = x;
-      const dot = h('div', {class: 'dot', style: `left:${pct((q.min + q.max) / 2)}%;top:${-lane * 9}vh`}, h('span', {class: 'v', text: fmtNum(a.v, q.unit) + (pts[pid] ? '  +' + pts[pid] : '')}), avatarImg(pav(pid)));
+    who.sort((a, b) => ans[a].v - ans[b].v).forEach(pid => {
+      const x = pct(ans[pid].v); let lane = 0; while (lanes[lane] != null && x - lanes[lane] < 7) lane++; lanes[lane] = x;
+      const dot = h('div', {class: 'dot', style: `left:${pct((q.min + q.max) / 2)}%;top:${-2 - lane * 13}vh`}, avatarImg(pav(pid)), h('span', null, fmtNum(ans[pid].v, q.unit), pts[pid] ? h('em', {text: '  +' + pts[pid]}) : null));
       scale.append(dot); setTimeout(() => { dot.style.left = x + '%'; }, 60);
     });
-    const fas = h('div', {class: 'fasit', style: `left:${pct(q.answer)}%`}, h('span', {text: 'Fasit: ' + fmtNum(q.answer, q.unit)}));
+    const fas = h('div', {class: 'fasit', style: `left:${pct(q.answer)}%`}, h('span', {text: fmtNum(q.answer, q.unit)}));
     scale.append(fas); setTimeout(() => { fas.style.opacity = 1; }, 60);
-    st.append(h('div', {style: 'flex:1;display:flex;align-items:center'}, h('div', {style: 'width:100%;padding-top:' + (8 + Math.min(lanes.length, 5) * 5) + 'vh'}, scale)));
+    add(st, h('div', {style: `flex:1;display:flex;align-items:flex-end;padding-bottom:16vh;padding-top:${6 + Math.min(lanes.length, 4) * 13}vh`}, h('div', {style: 'width:100%'}, scale)));
   } else {
-    st.append(h('div', {class: 'fasitbox pop', text: '✓ ' + fasitText(q)}));
-    st.append(h('div', {class: 'rev-text'}, Object.entries(ans).filter(([pid]) => H.S.players[pid]).map(([pid, a]) => {
+    add(st, h('div', {class: 'answer-big', text: fasitText(q)}));
+    add(st, h('div', {class: 'rt-list'}, who.map((pid, i) => {
       const ok = pts[pid] > 0;
-      return h('div', {class: 'rt pop ' + (ok ? 'ok' : 'no')}, avatarImg(pav(pid)), h('span', {text: a.v || '–'}), h('span', {class: 'mark', text: ok ? '+' + pts[pid] : '✗'}));
+      return h('div', {class: 'rt land ' + (ok ? 'ok' : 'no'), style: `animation-delay:${i * 90}ms`}, avatarImg(pav(pid)), h('span', {text: ans[pid].v || '–'}), h('span', {class: 'p', text: ok ? '+' + pts[pid] : 'feil'}));
     })));
   }
-  if (!Object.keys(ans).length) st.append(h('div', {class: 'sub', text: 'Ingen svarte på dette …'}));
+  add(st, ...foot(`${z.idx + 1}/${qs.length}`));
 }
 function renderAnsweredRow() {
   const el = $('#answered'); if (!el || H.S.phase !== 'quiz') return;
-  const z = H.S.quiz, total = players().length, n = Object.keys(z.answers).length;
-  el.replaceChildren(h('span', {class: 'sub', style: 'margin-right:1vw', text: `${n}/${total} har svart`}), ...Object.keys(z.answers).filter(pid => H.S.players[pid]).map(pid => avatarImg(pav(pid), 'pop')));
+  const z = H.S.quiz, total = players().length, ids = Object.keys(z.answers).filter(pid => H.S.players[pid]);
+  fill(el, ids.map(pid => avatarImg(pav(pid), 'land')), h('span', {text: ids.length ? `${ids.length} av ${total} har svart` : ''}));
 }
 function stScores(st) {
-  const ps = players().sort((a, b) => b.score - a.score), max = Math.max(1, ...ps.map(p => p.score));
-  st.append(h('div', {class: 'big-title', style: 'text-align:center', text: H.S.after === 'quiz' ? 'Stillingen etter quizen' : 'Stillingen etter tegn og gjett'}));
-  const list = h('div', {class: 'scores'}, ps.map((p, i) => {
-    const bar = h('i', {style: 'width:0'});
-    setTimeout(() => { bar.style.width = (100 * p.score / max) + '%'; }, 80 + i * 60);
-    return h('div', {class: 'srow fadein', style: `animation-delay:${i * 70}ms`}, h('span', {class: 'rk', text: i + 1}), avatarImg(p.avatar), h('div', null, h('div', {text: p.name}), h('div', {class: 'b'}, bar)), h('span', {class: 'sc', text: p.score}));
-  }));
-  st.append(list);
+  const ps = players().sort((a, b) => b.score - a.score);
+  add(st, h('h1', {class: 'display', text: H.S.after === 'quiz' ? 'Stillingen etter quizen' : 'Stillingen før finalen'}));
+  add(st, h('div', {class: 'scores'}, ps.map((p, i) => h('div', {class: 'srow land' + (i === 0 ? ' lead1' : ''), style: `animation-delay:${i * 80}ms`}, h('span', {class: 'rk', text: i + 1}), avatarImg(p.avatar), h('span', {class: 'nm', text: p.name}), h('span', {text: p.score})))));
 }
 function stDraw(st) {
-  const d = H.S.draw, drawer = d.order[d.round], now = Date.now();
+  const d = H.S.draw, drawer = d.order[d.round], now = Date.now(), count = `Runde ${d.round + 1} av ${d.order.length}`;
   if (d.stage === 'choose') {
-    const rem = d.started + d.dur - now;
-    st.append(h('div', {class: 'intro fadein', style: 'align-items:center;max-width:none;text-align:center'},
-      h('div', {class: 'qnum', text: `Runde ${d.round + 1} av ${d.order.length}`}),
-      avatarImg(pav(drawer), 'pop'), h('div', {class: 'big-title', text: pname(drawer) + ' tegner'}), h('div', {class: 'sub', text: 'velger ord på mobilen …'}),
-      h('div', {style: 'width:40vw'}, timerBar(rem, d.dur))));
-    st.querySelector('.avatar').style.cssText = 'width:22vh;height:22vh;border:5px solid var(--gold)';
+    add(st, h('div', {class: 'center-col'}, avatarImg(pav(drawer), 'land'), h('h1', {class: 'display', text: pname(drawer) + ' tegner'}), h('p', {class: 'lead', text: 'Velger hva som skal tegnes …'})));
+    add(st, ...foot(count, d.started + d.dur - now, d.dur));
     return;
   }
   if (!H.canvas) H.canvas = h('canvas');
-  const left = h('div', {class: 'draw-left'},
-    h('div', {class: 'draw-head', id: 'drawhead'}),
-    d.stage === 'reveal' ? h('div', {class: 'word-reveal pop', text: d.word}) : null,
-    h('div', {class: 'canvas-box', id: 'cbox'}, H.canvas));
-  const right = h('div', {class: 'feed', id: 'feed'});
-  st.append(h('div', {class: 'draw-wrap'}, left, right));
-  if (d.stage === 'drawing') { const rem = d.started + d.dur - now; st.append(h('div', {class: 'timerline'}, timerBar(rem, d.dur), timerSecs(rem, d.dur))); }
-  renderDrawHead(); renderFeed();
+  add(st, h('div', {class: 'draw'},
+    h('div', {class: 'draw-l'}, h('div', {class: 'draw-head', id: 'drawhead'}), h('div', {class: 'cbox', id: 'cbox'}, H.canvas)),
+    h('div', {class: 'feed', id: 'feed'})));
+  add(st, ...foot(count, d.stage === 'drawing' ? d.started + d.dur - now : null, d.dur));
 }
 function renderDrawHead() {
   const el = $('#drawhead'); if (!el) return; const d = H.S.draw, drawer = d.order[d.round];
-  fill(el, avatarImg(pav(drawer)), h('div', null, h('div', {class: 'qnum', text: `Runde ${d.round + 1} av ${d.order.length}`}), h('div', {class: 'who', text: pname(drawer) + (d.stage === 'reveal' ? ' tegnet:' : ' tegner …')})),
-    d.stage === 'drawing' ? h('div', {class: 'hint', text: hintText(d)}) : null);
+  fill(el, avatarImg(pav(drawer)), h('div', {class: 'who', text: pname(drawer) + (d.stage === 'reveal' ? ' tegnet' : ' tegner')}),
+    d.stage === 'drawing' ? h('div', {class: 'hint', text: hintText(d)}) : h('div', {class: 'word land', text: d.word}));
 }
 function renderFeed() {
   const el = $('#feed'); if (!el) return; const d = H.S.draw;
+  const miss = d.feed.filter(f => !f.ok);
   if (d.stage === 'reveal') {
-    const got = Object.entries(d.guessed);
-    fill(el, h('h3', {text: got.length ? 'Klarte det' : 'Ingen klarte det 😅'}), ...got.sort((a, b) => b[1].pts - a[1].pts).map(([pid, g]) => h('div', {class: 'bub ok'}, avatarImg(pav(pid)), h('span', {text: `${pname(pid)}  +${g.pts}`}))),
-      d.feed.filter(f => !f.ok).length ? h('h3', {style: 'margin-top:1.6vh', text: 'Beste bomskudd'}) : null,
-      ...d.feed.filter(f => !f.ok).slice(-8).reverse().map(f => h('div', {class: 'bub'}, avatarImg(pav(f.pid)), h('span', {text: f.text}))));
+    const got = Object.entries(d.guessed).sort((a, b) => b[1].pts - a[1].pts);
+    fill(el, h('div', {class: 'sec', text: got.length ? 'Riktig' : 'Ingen klarte den'}),
+      got.map(([pid, g]) => h('div', {class: 'g ok'}, avatarImg(pav(pid)), h('span', {text: `${pname(pid)}, +${g.pts}`}))),
+      miss.length ? h('div', {class: 'sec', style: 'margin-top:2vh', text: 'Bomskudd'}) : null,
+      miss.slice(-8).reverse().map(f => h('div', {class: 'g'}, avatarImg(pav(f.pid)), h('span', {text: f.text}))));
     return;
   }
-  const items = d.feed.slice(-12).reverse().map(f => f.ok
-    ? h('div', {class: 'bub ok'}, avatarImg(pav(f.pid)), h('span', {text: `✓ ${pname(f.pid)} har det!`}))
-    : h('div', {class: 'bub'}, avatarImg(pav(f.pid)), h('span', {text: f.text})));
-  el.replaceChildren(h('h3', {text: 'Gjetninger'}), ...items);
+  fill(el, d.feed.slice(-11).reverse().map((f, i) => h('div', {class: 'g' + (f.ok ? ' ok' : '') + (i === 0 ? ' land' : '')}, avatarImg(pav(f.pid)), h('span', {text: f.ok ? `${pname(f.pid)} har det` : f.text}))));
 }
 function fitHostCanvas() {
   const box = $('#cbox'); if (!box || !H.canvas) return;
@@ -913,22 +892,23 @@ function redrawAll() { if (!H.canvas) return; const ctx = H.canvas.getContext('2
 
 function stFinal(st) {
   const ps = players().sort((a, b) => b.score - a.score), n = ps.length, shown = H.S.final.shown;
-  st.append(h('div', {class: 'final'}, h('div', {class: 'big-title', text: shown >= n ? '🏆 Vinneren er …' : 'Hvem vinner? 🥁'}),
+  add(st, h('h1', {class: 'display', text: shown >= n ? 'Gratulerer, ' + (ps[0] ? ps[0].name : '') : 'Hvem vinner?'}),
     h('div', {class: 'podium'}, ps.slice().reverse().map((p, k) => {
       const rank = n - k, visible = k < shown, win = rank === 1 && visible;
-      return h('div', {class: 'fr' + (visible ? '' : ' hide') + (win ? ' win' : '')}, h('span', {class: 'rk', text: rank + '.'}), avatarImg(visible ? p.avatar : ''), h('span', {text: visible ? p.name : '???'}), h('span', {text: visible ? p.score + ' p' : ''}));
-    }))));
+      return h('div', {class: 'fr' + (visible ? (k === shown - 1 ? ' land' : '') : ' hide') + (win ? ' win' : '')}, h('span', {class: 'rk', text: rank}), avatarImg(visible ? p.avatar : ''), h('span', {class: 'nm', text: visible ? p.name : ''}), h('span', {text: visible ? p.score : ''}));
+    })));
 }
 function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = $('#confetti'); c.classList.remove('hidden'); const x = c.getContext('2d');
   c.width = innerWidth; c.height = innerHeight;
-  const cols = ['#22b5e8', '#e9b44c', '#e2574c', '#5cbf7a', '#f3ead8', '#f2a7b8'];
-  const P = Array.from({length: 220}, () => ({x: Math.random() * c.width, y: -20 - Math.random() * c.height, vy: 2 + Math.random() * 4, vx: -1.5 + Math.random() * 3, r: 4 + Math.random() * 6, a: Math.random() * 6, va: -.2 + Math.random() * .4, c: cols[Math.floor(Math.random() * cols.length)]}));
+  const cols = ['#cf6a33', '#f1ebe2', '#7f93b8', '#c79a52', '#788547', '#b04a3a'];
+  const P = Array.from({length: 180}, () => ({x: Math.random() * c.width, y: -20 - Math.random() * c.height, vy: 2 + Math.random() * 3.5, vx: -1.2 + Math.random() * 2.4, r: 4 + Math.random() * 6, a: Math.random() * 6, va: -.15 + Math.random() * .3, c: cols[Math.floor(Math.random() * cols.length)]}));
   const t0 = performance.now();
   (function f(t) {
     x.clearRect(0, 0, c.width, c.height);
-    P.forEach(p => { p.y += p.vy; p.x += p.vx; p.a += p.va; if (p.y > c.height + 20 && t - t0 < 6000) { p.y = -20; p.x = Math.random() * c.width; } x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); });
-    if (t - t0 < 9000) requestAnimationFrame(f); else c.classList.add('hidden');
+    P.forEach(p => { p.y += p.vy; p.x += p.vx; p.a += p.va; if (p.y > c.height + 20 && t - t0 < 5000) { p.y = -20; p.x = Math.random() * c.width; } x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); x.restore(); });
+    if (t - t0 < 8000) requestAnimationFrame(f); else c.classList.add('hidden');
   })(t0);
 }
 
@@ -936,13 +916,13 @@ function confetti() {
 function openSettings() {
   const tabs = [['q', 'Spørsmål'], ['a', 'Lyd (baklengs)'], ['w', 'Ord'], ['p', 'Spillere'], ['j', 'Hopp til']];
   const body = h('div', {class: 'body'});
-  const tabBar = h('div', {class: 'tabs'}, tabs.map(([k, l]) => h('button', {class: H.settingsTab === k ? 'on' : '', onclick: () => { H.settingsTab = k; modal.remove(); openSettings(); }, text: l})), h('div', {style: 'flex:1'}), h('button', {class: 'btn small', onclick: () => { modal.remove(); renderHost(); }, text: 'Lukk ✕'}));
+  const tabBar = h('div', {class: 'tabs'}, tabs.map(([k, l]) => h('button', {class: H.settingsTab === k ? 'on' : '', onclick: () => { H.settingsTab = k; modal.remove(); openSettings(); }, text: l})), h('div', {style: 'flex:1'}), h('button', {class: 'btn small', onclick: () => { modal.remove(); renderHost(); }, text: 'Lukk'}));
   const modal = h('div', {class: 'modal', onclick: e => { if (e.target === modal) { modal.remove(); renderHost(); } }}, h('div', {class: 'box'}, tabBar, body));
   ({q: setQuestions, a: setAudio, w: setWords, p: setPlayers, j: setJump})[H.settingsTab](body, modal);
   document.body.append(modal);
 }
 function setQuestions(body) {
-  body.append(h('p', {class: 'muted', text: 'Endringer lagres på denne maskinen når du trykker «Lagre». Fjern haken for å hoppe over et spørsmål.'}));
+  body.append(h('p', {class: 'mist', text: 'Endringer lagres på denne maskinen når du trykker «Lagre». Fjern haken for å hoppe over et spørsmål.'}));
   const forms = H.Q.map((q, i) => {
     const f = {q};
     const tag = {choice: 'Trykk', slider: 'Slider', text: 'Skriv', audio: 'Baklengs-lyd'}[q.type];
@@ -977,49 +957,49 @@ function setQuestions(body) {
         if (q.type === 'text' || q.type === 'audio') { const a = f.acc.value.split(',').map(s => s.trim()).filter(Boolean); if (a.length) q.accept = a; }
         return q;
       });
-      store.set('kmjb-questions', H.Q); toast('Spørsmålene er lagret ✓');
+      store.set('kmjb-questions', H.Q); toast('Spørsmålene er lagret');
     }}),
     h('button', {class: 'btn danger', text: 'Tilbakestill til standard', onclick: () => { if (confirm('Tilbakestille alle spørsmål?')) { H.Q = clone(DEFAULT_QUESTIONS); store.del('kmjb-questions'); $('.modal').remove(); openSettings(); } }})));
 }
 function setAudio(body) {
-  body.append(h('p', {class: 'muted', text: 'Spill inn produktnavnet med mikrofonen på denne maskinen, eller last opp en lydfil. Appen spiller det av baklengs under spørsmålet, og forlengs når fasiten vises.'}));
+  body.append(h('p', {class: 'mist', text: 'Spill inn produktnavnet med mikrofonen på denne maskinen, eller last opp en lydfil. Appen spiller det av baklengs under spørsmålet, og forlengs når fasiten vises.'}));
   H.Q.filter(q => q.type === 'audio').forEach(q => {
-    const st = h('span', {class: 'muted', text: 'Sjekker …'});
-    idb.get(q.id).then(b => { st.textContent = b ? '✓ Lyd lagret' : 'Ingen lyd ennå'; });
+    const st = h('span', {class: 'mist', text: 'Sjekker …'});
+    idb.get(q.id).then(b => { st.textContent = b ? 'Lyd lagret' : 'Ingen lyd ennå'; });
     let rec = null, chunks = [];
-    const recBtn = h('button', {class: 'btn', text: '● Spill inn', onclick: async () => {
+    const recBtn = h('button', {class: 'btn', text: 'Spill inn', onclick: async () => {
       if (rec) { rec.stop(); return; }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({audio: true});
         rec = new MediaRecorder(stream); chunks = [];
         rec.ondataavailable = e => chunks.push(e.data);
-        rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); await idb.put(q.id, new Blob(chunks, {type: rec.mimeType})); clips.forget(q.id); rec = null; recBtn.textContent = '● Spill inn'; st.textContent = '✓ Lyd lagret'; };
-        rec.start(); recBtn.textContent = '■ Stopp opptak'; st.textContent = 'Tar opp … si navnet tydelig';
+        rec.onstop = async () => { stream.getTracks().forEach(t => t.stop()); await idb.put(q.id, new Blob(chunks, {type: rec.mimeType})); clips.forget(q.id); rec = null; recBtn.textContent = 'Spill inn'; st.textContent = 'Lyd lagret'; };
+        rec.start(); recBtn.textContent = 'Stopp opptak'; st.textContent = 'Tar opp … si navnet tydelig';
       } catch (e) { toast('Fikk ikke tilgang til mikrofonen'); }
     }});
-    const file = h('input', {type: 'file', accept: 'audio/*', style: 'width:auto', onchange: async e => { const f = e.target.files[0]; if (!f) return; await idb.put(q.id, f); clips.forget(q.id); st.textContent = '✓ Lyd lagret'; }});
+    const file = h('input', {type: 'file', accept: 'audio/*', style: 'width:auto', onchange: async e => { const f = e.target.files[0]; if (!f) return; await idb.put(q.id, f); clips.forget(q.id); st.textContent = 'Lyd lagret'; }});
     body.append(h('div', {class: 'qedit'}, h('div', {class: 'head'}, h('span', {text: q.text}), h('span', {class: 'tag', text: 'Fasit: ' + (q.accept || [])[0]})),
       h('div', {style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center'}, recBtn, file,
-        h('button', {class: 'btn small', text: '▶ Forlengs', onclick: () => clips.play(q.id, 'fwd')}),
-        h('button', {class: 'btn small', text: '▶ Baklengs', onclick: () => clips.play(q.id, 'rev')}),
-        h('button', {class: 'btn small', text: '🐢 Sakte', onclick: () => clips.play(q.id, 'slow')}),
+        h('button', {class: 'btn small', text: 'Spill forlengs', onclick: () => clips.play(q.id, 'fwd')}),
+        h('button', {class: 'btn small', text: 'Spill baklengs', onclick: () => clips.play(q.id, 'rev')}),
+        h('button', {class: 'btn small', text: 'Spill sakte', onclick: () => clips.play(q.id, 'slow')}),
         h('button', {class: 'btn small danger', text: 'Slett', onclick: async () => { await idb.del(q.id); clips.forget(q.id); st.textContent = 'Ingen lyd ennå'; }}), st)));
   });
 }
 function setWords(body) {
   const ta = h('textarea', {rows: 12, value: H.W.map(p => p.join(' / ')).join('\n')});
-  body.append(h('p', {class: 'muted', text: 'Én runde per linje: to ord med skråstrek mellom. Tegneren velger ett av dem. Runde 1 = første linje.'}), ta,
+  body.append(h('p', {class: 'mist', text: 'Én runde per linje: to ord med skråstrek mellom. Tegneren velger ett av dem. Runde 1 = første linje.'}), ta,
     h('div', {style: 'display:flex;gap:10px'},
       h('button', {class: 'btn primary', text: 'Lagre', onclick: () => {
         const W = ta.value.split('\n').map(l => l.split('/').map(s => s.trim()).filter(Boolean)).filter(p => p.length).map(p => p.length === 1 ? [p[0], p[0]] : p.slice(0, 2));
-        if (!W.length) return toast('Lista er tom'); H.W = W; store.set('kmjb-words', W); toast('Ordlista er lagret ✓');
+        if (!W.length) return toast('Lista er tom'); H.W = W; store.set('kmjb-words', W); toast('Ordlista er lagret');
       }}),
       h('button', {class: 'btn danger', text: 'Tilbakestill', onclick: () => { H.W = clone(DEFAULT_WORDS); store.del('kmjb-words'); ta.value = H.W.map(p => p.join(' / ')).join('\n'); }})));
 }
 function setPlayers(body) {
   const ps = players();
-  body.append(h('p', {class: 'muted', text: `${ps.length} spillere. Spillkode: ${H.S.code}`}));
-  ps.forEach(p => body.append(h('div', {class: 'qedit', style: 'grid-template-columns:auto 1fr auto auto;align-items:center'}, avatarImg(p.avatar, ''), h('div', null, h('b', {text: p.name}), h('div', {class: 'muted', text: (online(p.pid) ? '🟢 tilkoblet' : '⚪ ikke tilkoblet') + ' · ' + p.score + ' poeng'})),
+  body.append(h('p', {class: 'mist', text: `${ps.length} spillere. Spillkode: ${H.S.code}`}));
+  ps.forEach(p => body.append(h('div', {class: 'qedit', style: 'grid-template-columns:auto 1fr auto auto;align-items:center'}, avatarImg(p.avatar, ''), h('div', null, h('b', {text: p.name}), h('div', {class: 'mist', text: (online(p.pid) ? 'Tilkoblet' : 'Ikke tilkoblet') + ', ' + p.score + ' poeng'})),
     h('button', {class: 'btn small', text: '+50', onclick: () => { H.S.players[p.pid].score += 50; saveHost(); pushView(p.pid); $('.modal').remove(); openSettings(); }}),
     h('button', {class: 'btn small danger', text: 'Fjern', onclick: () => { if (confirm('Fjerne ' + p.name + '?')) { delete H.S.players[p.pid]; saveHost(); send(p.pid, {t: 'view', v: {s: 'join'}}); $('.modal').remove(); openSettings(); } }}))));
   body.querySelectorAll('.qedit img').forEach(i => { i.style.width = i.style.height = '48px'; });
@@ -1029,7 +1009,7 @@ function setPlayers(body) {
 }
 function setJump(body, modal) {
   const go = fn => () => { modal.remove(); fn(); };
-  body.append(h('p', {class: 'muted', text: 'Hopp rett til en del av kvelden. Poengene beholdes.'}),
+  body.append(h('p', {class: 'mist', text: 'Hopp rett til en del av kvelden. Poengene beholdes.'}),
     h('div', {style: 'display:flex;gap:10px;flex-wrap:wrap'},
       h('button', {class: 'btn', text: 'Innsjekk', onclick: go(goLobby)}),
       h('button', {class: 'btn', text: 'Quiz – start', onclick: go(() => goIntro('quiz'))}),
@@ -1053,19 +1033,21 @@ function startPlayer(code) {
     onMessage: m => playerMsg(m),
     onStatus: ok => { P.connected = !!ok; updateDot(); },
   };
-  if (!LOCAL && !window.Peer) { app.replaceChildren(h('div', {class: 'landing'}, h('h2', {text: 'Fikk ikke lastet siden helt'}), h('p', {class: 'muted', text: 'Sjekk nettet og last siden på nytt.'}), h('button', {class: 'btn primary', text: 'Last på nytt', onclick: () => location.reload()}))); return; }
+  if (!LOCAL && !window.Peer) { app.replaceChildren(h('div', {class: 'landing'}, h('h2', {text: 'Fikk ikke lastet siden helt'}), h('p', {class: 'mist', text: 'Sjekk nettet og last siden på nytt.'}), h('button', {class: 'btn primary', text: 'Last på nytt', onclick: () => location.reload()}))); return; }
   P.T = LOCAL ? new LocalPlayer(code, P.me.pid, hd) : new PeerPlayer(code, P.me.pid, hd);
   setInterval(() => P.T && P.T.send({t: 'ping'}), 4000);
   if (!P.me.joined) renderJoin(); else renderPlayerShell(h('div', {class: 'p-center'}, h('h2', {text: 'Kobler til …'}), h('p', {text: 'Kode ' + code})));
 }
-function updateDot() { const d = $('.p-top .dot'); if (d) d.classList.toggle('on', P.connected); }
+function updateDot() {
+  const bar = $('.offline'); if (bar) bar.classList.toggle('hidden', P.connected);
+}
 function playerMsg(m) {
   if (!m) return;
   P.connected = true; updateDot();
   if (m.t === 'toast') { toast(m.text); if (navigator.vibrate) navigator.vibrate(60); return; }
   if (m.t === 'view') {
     const v = m.v;
-    if (v.s === 'join') { if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); else if (!$('.joinform')) renderJoin(); return; }
+    if (v.s === 'join') { if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo}); else if (!$('.join')) renderJoin(); return; }
     const sameKey = v.key && v.key === P.key;
     P.view = v;
     if (sameKey && patchPlayer(v)) { updateTopScore(v); return; }
@@ -1073,75 +1055,70 @@ function playerMsg(m) {
   }
 }
 function saveMe() { meStore.set('kmjb-me-' + P.code, P.me); }
+const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>';
 function renderJoin() {
   P.key = null;
   const step = P.me.name ? (P.me.step || 1) : 1;
-  const wrap = (...kids) => app.replaceChildren(h('div', {class: 'player'}, h('div', {class: 'p-main'}, h('div', {class: 'p-center joinform'},
-    h('div', {class: 'brand', text: 'Klättermusen · Julebord'}), ...kids))));
+  const wrap = (...kids) => app.replaceChildren(h('div', {class: 'player'}, h('div', {class: 'p-main'}, h('div', {class: 'join'}, ...kids))));
   if (step === 1) {
-    const name = h('input', {placeholder: 'Navnet ditt', value: P.me.name || '', maxlength: 18, autocomplete: 'off', style: 'font-size:20px;text-align:center',
+    const name = h('input', {placeholder: 'Fornavn', value: P.me.name || '', maxlength: 18, autocomplete: 'off', enterkeyhint: 'next',
       oninput: e => { P.me.name = e.target.value; saveMe(); }});
-    const nextStep = () => { const n = name.value.trim(); if (!n) { name.focus(); return toast('Skriv navnet ditt'); } P.me.name = n; saveMe(); P.me.step = 2; saveMe(); renderJoin(); };
+    const nextStep = () => { const n = name.value.trim(); if (!n) { name.focus(); return toast('Skriv navnet ditt'); } P.me.name = n; P.me.step = 2; saveMe(); renderJoin(); };
     name.addEventListener('keydown', e => { if (e.key === 'Enter') nextStep(); });
-    wrap(h('div', {class: 'steps', text: 'Steg 1 av 2'}), h('h2', {text: 'Hva heter du?'}),
-      h('div', {class: 'form'}, name, h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Neste', onclick: nextStep})));
+    wrap(h('h2', {text: 'Hva heter du?'}), name, h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Neste', onclick: nextStep})));
     setTimeout(() => name.focus(), 150);
     return;
   }
   const finish = () => {
     P.me.joined = true; P.me.avatar = P.me.photo || initialsAvatar(P.me.name); saveMe();
     P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo});
-    renderPlayerShell(h('div', {class: 'p-center'}, h('h2', {text: 'Kobler til …'})));
+    renderPlayerShell(msg('Kobler til …'));
   };
   const fileIn = h('input', {type: 'file', accept: 'image/*', capture: 'user', class: 'hidden', onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { P.me.photo = await selfieAvatar(f); saveMe(); } catch { toast('Fikk ikke lest bildet – prøv igjen'); }
+    try { P.me.photo = await selfieAvatar(f); saveMe(); } catch { toast('Fikk ikke lest bildet. Prøv igjen.'); }
     renderJoin();
   }});
   const has = !!P.me.photo;
-  wrap(h('div', {class: 'steps', text: 'Steg 2 av 2'}),
-    h('h2', {text: has ? 'Fint bilde, ' + P.me.name + '!' : 'Ta et bilde av deg selv'}),
-    h('p', {text: has ? 'Bildet vises ved navnet ditt på storskjermen.' : 'Bildet vises ved navnet ditt på storskjermen.'}),
-    h('div', {class: 'selfie', style: has ? 'border-style:solid;border-color:var(--cyan)' : '', onclick: () => fileIn.click()},
-      has ? h('img', {src: P.me.photo}) : h('span', {style: 'font-size:54px', text: '🤳'})),
-    fileIn,
-    h('div', {class: 'form'},
-      has ? h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Bli med ✓', onclick: finish})
-          : h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: '📸 Ta bilde', onclick: () => fileIn.click()}),
-      has ? h('button', {class: 'btn', text: 'Ta nytt bilde', onclick: () => fileIn.click()})
-          : h('button', {class: 'btn', style: 'background:none;border:0;color:var(--muted)', text: 'Hopp over – bli med uten bilde', onclick: finish}),
-      h('button', {class: 'btn', style: 'background:none;border:0;color:var(--muted);font-size:14px', text: '← Endre navn', onclick: () => { P.me.step = 1; saveMe(); renderJoin(); }})));
+  const shot = h('button', {class: 'shot', 'aria-label': 'Ta bilde', onclick: () => fileIn.click()});
+  if (has) shot.append(h('img', {src: P.me.photo, alt: ''})); else shot.innerHTML = CAMERA_ICON;
+  wrap(h('h2', {text: has ? 'Bra, ' + P.me.name : 'Ta et bilde av deg selv'}),
+    h('p', {text: 'Bildet vises ved navnet ditt på storskjermen.'}),
+    shot, fileIn,
+    h('div', {class: 'p-bottom'},
+      has ? h('button', {class: 'btn primary', text: 'Bli med', onclick: finish}) : h('button', {class: 'btn primary', text: 'Ta bilde', onclick: () => fileIn.click()}),
+      has ? h('button', {class: 'btn', text: 'Ta nytt bilde', onclick: () => fileIn.click()}) : h('button', {class: 'btn quiet', text: 'Bli med uten bilde', onclick: finish}),
+      h('button', {class: 'btn quiet small', text: 'Endre navn', onclick: () => { P.me.step = 1; saveMe(); renderJoin(); }})));
 }
+function msg(title, sub, big) { return h('div', {class: 'p-msg'}, big ? h('div', {class: 'big', text: big}) : null, h('h2', {text: title}), sub ? h('p', {text: sub}) : null); }
 function renderPlayerShell(main) {
   const you = (P.view && P.view.you) || {name: P.me.name, score: 0};
   app.replaceChildren(h('div', {class: 'player'},
-    h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'dot' + (P.connected ? ' on' : '')}), h('span', {class: 'sc', id: 'myscore', text: (you.score || 0) + ' p'})),
+    h('div', {class: 'offline' + (P.connected ? ' hidden' : ''), text: 'Mistet forbindelsen. Kobler til igjen …'}),
+    h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'sc', id: 'myscore'}, String(you.score || 0), h('em', {text: ' poeng'}))),
     h('div', {class: 'p-main'}, main)));
 }
-function updateTopScore(v) { const el = $('#myscore'); if (el && v.you) el.textContent = v.you.score + ' p'; }
-function pTimer(v) { return h('div', {class: 'p-timer'}, timerBar(v.rem, v.dur), setEnds(h('b'), v.rem, v.dur)); }
+function updateTopScore(v) { const el = $('#myscore'); if (el && v.you) fill(el, String(v.you.score), h('em', {text: ' poeng'})); }
+function pTimer(v) { return h('div', {class: 'p-timer'}, timerBar(v.rem, v.dur)); }
 function renderPlayer(v) {
   const s = v.s;
   if (s !== 'draw' && P.pad) { clearInterval(P.pad.iv); P.pad = null; }
-  if (s === 'wait') return renderPlayerShell(h('div', {class: 'p-center fadein'}, h('h2', {text: v.title}), h('p', {text: v.sub || ''})));
+  if (s === 'wait') return renderPlayerShell(msg(v.title, v.sub));
   if (s === 'res') {
-    return renderPlayerShell(h('div', {class: 'p-center pop'},
-      h('div', {style: 'font-size:70px', text: !v.answered ? '⏰' : v.ok ? '🎉' : '🙈'}),
-      h('h2', {text: !v.answered ? 'Du rakk ikke å svare' : v.ok ? `+${v.pts} poeng!` : 'Ikke helt …'}),
-      h('p', {text: 'Fasit: ' + v.fasit})));
+    if (!v.answered) return renderPlayerShell(msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit));
+    return renderPlayerShell(v.ok ? msg('Riktig', 'Svar: ' + v.fasit, '+' + v.pts) : msg('Feil', 'Riktig svar: ' + v.fasit));
   }
   if (s === 'q') return renderPlayerQuestion(v);
   if (s === 'choose') {
-    return renderPlayerShell(h('div', {class: 'p-center fadein'}, h('h2', {text: 'Din tur å tegne! ✏️'}), h('p', {text: 'Velg hva du vil tegne:'}),
-      h('div', {class: 'form'}, v.choices.map((c, i) => h('button', {class: 'btn ' + (i ? 'gold' : 'primary'), style: 'font-size:20px;padding:18px', text: c, onclick: () => P.T.send({t: 'pick', i})}))),
-      h('div', {style: 'width:100%;max-width:360px'}, pTimer(v))));
+    return renderPlayerShell(h('div', {class: 'p-msg', style: 'padding-bottom:4vh'}, pTimer(v), h('h2', {text: 'Din tur til å tegne'}), h('p', {text: 'Velg hva du vil tegne. Ikke vis det til noen.'}),
+      h('div', {class: 'p-bottom', style: 'margin-top:20px'}, v.choices.map((c, i) => h('button', {class: 'btn ' + (i ? '' : 'primary'), text: c, onclick: () => P.T.send({t: 'pick', i})})))));
   }
   if (s === 'draw') return renderPad(v);
   if (s === 'guess') return renderGuess(v);
 }
 function patchPlayer(v) {
-  if (v.s === 'q') { if (v.answered && !$('.p-answered')) { renderPlayerQuestion(v); } return true; }
-  if (v.s === 'draw') { const n = $('#gcount'); if (n) n.textContent = v.n ? `${v.n} har gjettet riktig` : ''; return true; }
+  if (v.s === 'q') { if (v.answered && !$('.p-answered')) renderPlayerQuestion(v); return true; }
+  if (v.s === 'draw') return true;
   if (v.s === 'guess') {
     const hint = $('#ghint'); if (hint) hint.textContent = v.hint || '';
     if (v.done && !$('.p-done')) renderGuess(v);
@@ -1151,64 +1128,60 @@ function patchPlayer(v) {
   return false;
 }
 function renderPlayerQuestion(v) {
-  const head = [h('div', {class: 'muted', text: `Spørsmål ${v.i + 1} av ${v.n}`}), h('div', {class: 'p-q', text: v.text}), pTimer(v)];
+  const head = [pTimer(v), h('div', {class: 'p-count', text: `${v.i + 1} av ${v.n}`}), h('div', {class: 'p-q', text: v.text})];
   if (v.answered) {
     let mine = v.my;
     if (v.type === 'choice' && v.options) mine = v.options[v.my];
     if (v.type === 'slider') mine = fmtNum(v.my, v.unit);
-    return renderPlayerShell(h('div', null, ...head, h('div', {class: 'p-center p-answered pop', style: 'margin-top:40px'}, h('div', {style: 'font-size:56px', text: '✅'}), h('h2', {text: 'Svar sendt'}), h('p', {text: String(mine ?? '')}), h('p', {text: 'Følg med på skjermen 👀'}))));
+    return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Svar sendt'}), h('p', {text: 'Du svarte ' + String(mine ?? '') + '. Følg med på skjermen.'})));
   }
   const sendAns = val => { P.T.send({t: 'ans', i: v.i, v: val}); if (navigator.vibrate) navigator.vibrate(30); };
   let body;
   if (v.type === 'choice') {
-    body = h('div', {class: 'p-opts'}, v.options.map((o, i) => h('button', {class: 'p-opt o' + i, onclick: e => { e.currentTarget.classList.add('sel'); e.currentTarget.parentNode.classList.add('locked'); sendAns(i); }}, h('span', {class: 'l', text: 'ABCD'[i]}), h('span', {text: o}))));
+    body = h('div', {class: 'p-opts'}, v.options.map((o, i) => h('button', {class: 'p-opt o' + i, onclick: () => sendAns(i)}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o}))));
   } else if (v.type === 'slider') {
     const mid = Math.round(((v.min + v.max) / 2) / v.step) * v.step;
     const out = h('div', {class: 'bigval', text: fmtNum(+mid.toFixed(2), v.unit)});
-    const r = h('input', {type: 'range', min: v.min, max: v.max, step: v.step, value: mid, oninput: () => { out.textContent = fmtNum(+(+r.value).toFixed(2), v.unit); }});
-    body = h('div', {style: 'display:grid;gap:18px;margin-top:20px'}, out, r, h('div', {class: 'p-minmax'}, h('span', {text: fmtNum(v.min, v.unit)}), h('span', {text: fmtNum(v.max, v.unit)})),
-      h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Send svar', onclick: () => sendAns(+r.value)}));
+    const r = h('input', {type: 'range', min: v.min, max: v.max, step: v.step, value: mid, 'aria-label': 'Svar', oninput: () => { out.textContent = fmtNum(+(+r.value).toFixed(2), v.unit); }});
+    body = h('div', {style: 'display:flex;flex-direction:column;flex:1'}, out, r, h('div', {class: 'p-minmax'}, h('span', {text: fmtNum(v.min, v.unit)}), h('span', {text: fmtNum(v.max, v.unit)})),
+      h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Send svar', onclick: () => sendAns(+r.value)})));
   } else {
-    const inp = h('input', {placeholder: 'Skriv svaret ditt', autocomplete: 'off', autocapitalize: 'off', style: 'font-size:20px'});
+    const inp = h('input', {placeholder: 'Svaret ditt', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', style: 'font-size:20px'});
     const submit = () => { if (inp.value.trim()) sendAns(inp.value.trim()); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-    body = h('div', {style: 'display:grid;gap:14px;margin-top:20px'}, v.type === 'audio' ? h('p', {class: 'muted', text: '🎧 Lytt til lyden fra storskjermen'}) : null, inp, h('button', {class: 'btn primary', style: 'font-size:20px;padding:16px', text: 'Send svar', onclick: submit}));
+    body = h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'}, v.type === 'audio' ? h('p', {class: 'mist', text: 'Lytt til lyden fra storskjermen.'}) : null, inp,
+      h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Send svar', onclick: submit})));
     setTimeout(() => inp.focus(), 100);
   }
-  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'}, ...head, body));
+  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, ...head, body));
 }
 function renderGuess(v) {
-  if (v.done) {
-    return renderPlayerShell(h('div', {class: 'p-center p-done pop'}, h('div', {style: 'font-size:64px', text: '🎯'}), h('h2', {text: 'Du har det!'}), h('p', {text: 'Se de andre slite på skjermen 😄'}), h('div', {style: 'width:100%'}, pTimer(v))));
-  }
-  P.log = [];
+  if (v.done) return renderPlayerShell(h('div', {class: 'p-msg p-done'}, h('h2', {text: 'Riktig'}), h('p', {text: 'Se de andre prøve seg på skjermen.'})));
   const log = h('div', {class: 'mylog'});
   const inp = h('input', {placeholder: 'Hva er det?', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send'});
   const submit = () => { const t = inp.value.trim(); if (!t) return; P.T.send({t: 'guess', text: t}); log.prepend(h('div', {text: t})); inp.value = ''; inp.focus(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'},
-    h('div', {class: 'muted', text: `${v.drawer} tegner – se på skjermen!`}), pTimer(v),
-    h('div', {id: 'ghint', style: 'font-family:ui-monospace,Menlo,monospace;font-size:22px;font-weight:900;letter-spacing:.15em;text-align:center;min-height:30px', text: v.hint || ''}),
+  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'},
+    pTimer(v), h('div', {class: 'p-q', text: `${v.drawer} tegner. Hva er det?`}),
+    h('div', {class: 'hintp', id: 'ghint', text: v.hint || ''}),
     h('div', {class: 'guess-row'}, inp, h('button', {class: 'btn primary', text: 'Gjett', onclick: submit})),
-    h('p', {class: 'muted', style: 'font-size:13px', text: 'Gjett så mye du vil – feil svar vises på skjermen 😅'}), log));
+    h('p', {class: 'mist', style: 'font-size:15px', text: 'Gjett så mye du vil. Feil svar vises på skjermen.'}), log));
   setTimeout(() => inp.focus(), 100);
 }
 function renderPad(v) {
-  const COLS = ['#1f1f1f', '#e2574c', '#2a9fd6', '#46a56b', '#e9b44c', '#8a5a3c', '#f2a7b8'];
-  const SIZES = [.006, .014, .03];
+  const COLS = ['#1f1a1e', '#b04a3a', '#4f6f9e', '#6b7a3c', '#d2a04a', '#7a4f36'];
+  const SIZES = [.006, .014, .032];
   const pad = P.pad = {c: COLS[0], w: SIZES[1], strokes: [], cur: null, buf: [], id: 0};
   const cv = h('canvas');
-  const sw = COLS.map((c, i) => h('button', {class: 'sw' + (i ? '' : ' on'), style: 'background:' + c, onclick: e => { pad.c = c; document.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}));
-  const sz = SIZES.map((w, i) => h('button', {class: 'sz' + (i === 1 ? ' on' : ''), onclick: e => { pad.w = w; document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}, h('i', {style: `width:${6 + i * 7}px;height:${6 + i * 7}px`})));
-  const undo = h('button', {class: 'btn small', text: '↶ Angre', onclick: () => { pad.strokes.pop(); P.T.send({t: 'su'}); redrawPad(); }});
-  const clear = h('button', {class: 'btn small danger', text: '🗑 Tøm', onclick: () => { pad.strokes = []; P.T.send({t: 'sc'}); redrawPad(); }});
-  renderPlayerShell(h('div', {class: 'pad-wrap'},
-    h('div', {style: 'display:flex;align-items:center;gap:10px;justify-content:space-between;width:100%'}, h('span', {class: 'muted', text: 'Tegn:'}), h('span', {class: 'word-chip', text: v.word}), h('span', {class: 'muted', id: 'gcount', style: 'font-size:13px'})),
-    h('div', {style: 'width:100%'}, pTimer(v)),
-    cv, h('div', {class: 'tools'}, sw), h('div', {class: 'tools'}, sz, undo, clear)));
+  const sw = COLS.map((c, i) => h('button', {class: 'sw' + (i ? '' : ' on'), style: 'background:' + c, 'aria-label': 'Farge', onclick: e => { pad.c = c; document.querySelectorAll('.sw').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}));
+  const sz = SIZES.map((w, i) => h('button', {class: 'sz' + (i === 1 ? ' on' : ''), 'aria-label': 'Tykkelse', onclick: e => { pad.w = w; document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}, h('i', {style: `width:${5 + i * 7}px;height:${5 + i * 7}px`})));
+  const undo = h('button', {class: 'btn small', text: 'Angre', onclick: () => { pad.strokes.pop(); P.T.send({t: 'su'}); redrawPad(); }});
+  const clear = h('button', {class: 'btn small', text: 'Tøm', onclick: () => { pad.strokes = []; P.T.send({t: 'sc'}); redrawPad(); }});
+  renderPlayerShell(h('div', {class: 'pad'}, pTimer(v), h('div', {class: 'word', text: v.word}), cv,
+    h('div', {class: 'tools'}, sw), h('div', {class: 'tools'}, sz, h('span', {class: 'sp'}), undo, clear)));
   const fit = () => {
-    const main = $('.pad-wrap'); if (!main) return;
-    const W = main.clientWidth, Hmax = innerHeight - 330; let w = W, hh = w * 3 / 4; if (hh > Hmax) { hh = Math.max(180, Hmax); w = hh * 4 / 3; }
+    const main = $('.pad'); if (!main) return;
+    const W = main.clientWidth, Hmax = innerHeight - 300; let w = W, hh = w * 3 / 4; if (hh > Hmax) { hh = Math.max(180, Hmax); w = hh * 4 / 3; }
     const dpr = devicePixelRatio || 1; cv.style.width = w + 'px'; cv.style.height = hh + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr); redrawPad();
   };
   function redrawPad() { const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); pad.strokes.forEach(s => strokeSeg(x, s, 0)); }
@@ -1233,14 +1206,13 @@ function renderPad(v) {
 }
 
 /* =====================================================================
-   LANDING
+   FORSIDE
    ===================================================================== */
 function renderLanding() {
   app.replaceChildren(h('div', {class: 'landing'},
-    h('div', {class: 'brand', text: 'Klättermusen · Julebord'}),
-    h('h1', {text: 'Quiz og tegn og gjett'}),
-    h('p', {class: 'muted', style: 'max-width:520px;font-size:18px', text: 'Trykk på knappen på maskinen som er koblet til storskjermen. Da kommer det opp en QR-kode som alle de andre skanner med mobilen.'}),
-    h('button', {class: 'btn primary', style: 'font-size:22px;padding:18px 34px', text: 'Start storskjerm', onclick: () => { location.search = LOCAL ? '?host=1&local=1' : '?host=1'; }})));
+    h('h1', {text: 'Julebord'}),
+    h('p', {text: 'Åpne denne siden på maskinen som er koblet til storskjermen. Alle andre blir med ved å skanne QR-koden som kommer opp.'}),
+    h('button', {class: 'btn primary', text: 'Start storskjerm', onclick: () => { location.search = LOCAL ? '?host=1&local=1' : '?host=1'; }})));
 }
 
 /* ---------------- boot ---------------- */
