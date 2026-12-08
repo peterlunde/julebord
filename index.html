@@ -671,6 +671,7 @@ const DEMO_QUESTIONS = [
   {id:'d6', bet:true, type:'slider', text:'Hvor mange meter høyt er Galdhøpiggen?', min:2000, max:2700, step:1, answer:2469, unit:' m', time:35, note:''},
   {id:'dd1', type:'draw', text:'Tegn og gjett', rounds:0, time:20, words:['Sol','Bil','Hus','Fisk','Katt','Båt','Tre','Sko','Sykkel','Kake','Paraply','Hund','Bok','Fly','Kopp','Måne']},
 ];
+const DEMO2_QUESTIONS = [{"id": "t1", "type": "who", "text": "Hvem av oss ville overlevd lengst på en øde øy?", "time": 20, "note": ""}, {"id": "t2", "type": "choice", "text": "Hvilken by får hvert år et juletre i gave fra Oslo?", "options": ["London", "Paris", "Reykjavik", "København"], "correct": [0], "time": 20, "steal": true, "note": "Treet står på Trafalgar Square som takk for hjelpen under andre verdenskrig."}, {"id": "t3", "type": "hotset", "text": "Gjett hva X svarte", "time": 20, "items": [{"text": "Hva gjør {navn} først på en fridag?", "options": ["Sover lenge", "Trener", "Rydder", "Ser serier"]}, {"text": "Hvilken julekake ville {navn} vært?", "options": ["Pepperkake", "Krumkake", "Sirupsnipp", "Smultring"]}, {"text": "Hvordan pakker {navn} inn julegaver?", "options": ["Perfekt, med bånd", "Gavepose", "Avispapir", "Ikke i det hele tatt"]}]}, {"id": "t4", "type": "time", "text": "Trykk når du tror det har gått 12 sekunder", "target": 12, "time": 27, "wheel": true, "note": ""}, {"id": "t5", "type": "bluff", "text": "Skottlands nasjonaldyr er ___", "answer": "Enhjørning", "alsoOk": ["Enhjørningen", "En enhjørning"], "time": 50, "note": "Den står på det skotske riksvåpenet."}, {"id": "t6", "type": "whose", "text": "Hvem sitt er dette?", "owner": "Peter", "quote": "Status: Har akkurat spist sju pepperkaker til frokost. Angrer ingenting.", "time": 25, "note": ""}, {"id": "t7", "type": "slider", "text": "Hvor mange tangenter har et vanlig piano?", "min": 40, "max": 120, "step": 1, "answer": 88, "unit": "", "time": 30, "bet": true, "note": "52 hvite og 36 svarte."}, {"id": "t8", "type": "fill", "text": "Det verste man kan få i hemmelig nisse er ___", "time": 50, "note": ""}, {"id": "t9", "type": "text", "text": "Hva heter hovedstaden i Australia?", "accept": ["Canberra"], "time": 25, "note": "Ikke Sydney, selv om mange tror det."}, {"id": "t10", "type": "zoom", "text": "Hvilket lands flagg er dette?", "accept": ["Island"], "time": 30, "fx": 0.72, "fy": 0.5, "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNSAxOCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iNzIwIj48cmVjdCB3aWR0aD0iMjUiIGhlaWdodD0iMTgiIGZpbGw9IiMwMjUyOUMiLz48cmVjdCB4PSI3IiB3aWR0aD0iNCIgaGVpZ2h0PSIxOCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHk9IjciIHdpZHRoPSIyNSIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iOCIgd2lkdGg9IjIiIGhlaWdodD0iMTgiIGZpbGw9IiNEQzFFMzUiLz48cmVjdCB5PSI4IiB3aWR0aD0iMjUiIGhlaWdodD0iMiIgZmlsbD0iI0RDMUUzNSIvPjwvc3ZnPg==", "note": ""}, {"id": "t11", "type": "audio", "text": "Baklengs: hvilken julesang er dette?", "accept": ["Jingle Bells", "Bjelleklang"], "synth": "jingle", "time": 40, "note": ""}, {"id": "t12", "type": "draw", "text": "Tegn og gjett", "rounds": 0, "time": 20, "words": ["Snømann", "Sykkel", "Gitar", "Paraply", "Pizza", "Rakett", "Edderkopp", "Fyrtårn", "Kaktus", "Brille", "Hval", "Slott", "Robot", "Bananer", "Tannbørste", "Vulkan"]}];
 const DEMO_WORDS = [
   ['Sol','Bil'], ['Hus','Fisk'], ['Katt','Båt'], ['Tre','Sko'], ['Sykkel','Kake'], ['Paraply','Hund'], ['Bok','Fly'], ['Kopp','Måne'],
 ];
@@ -681,10 +682,15 @@ const params = new URLSearchParams(location.search);
 const LOCAL = params.has('local');
 /* ---------- quizbibliotek: hver quiz har sitt eget lagringsprefiks ---------- */
 const LIB_KEY = 'kmjb-lib';
-const BUILTIN = [{id: 'main', name: 'Klättermusen julebord'}, {id: 'demo', name: 'Testspill'}];
+const BUILTIN = [{id: 'main', name: 'Klättermusen julebord'}, {id: 'demo', name: 'Testspill'}, {id: 'demo2', name: 'Testquiz med alle typer'}];
 function libGet() {
   let L = null; try { L = JSON.parse(localStorage.getItem(LIB_KEY)); } catch {}
   if (!L || !Array.isArray(L.list)) L = {list: JSON.parse(JSON.stringify(BUILTIN)), active: 'main'};
+  // nye innebygde quizer dukker opp én gang; sletter du dem, kommer de ikke tilbake
+  L.seen = L.seen || [...new Set(['main', 'demo', ...L.list.map(q => q.id)])];
+  let changed = false;
+  for (const b of BUILTIN) if (!L.seen.includes(b.id)) { L.seen.push(b.id); if (!L.list.some(q => q.id === b.id)) L.list.push({...b}); changed = true; }
+  if (changed) try { localStorage.setItem(LIB_KEY, JSON.stringify(L)); } catch {}
   return L;
 }
 function libSet(L) { try { localStorage.setItem(LIB_KEY, JSON.stringify(L)); } catch {} }
@@ -694,8 +700,8 @@ if (!libGet().list.some(q => q.id === QUIZ)) QUIZ = 'main';
 const DEMO = QUIZ === 'demo';
 const K = name => quizPrefix(QUIZ) + name;
 const quizName = (id = QUIZ) => (libGet().list.find(q => q.id === id) || {}).name || 'Quiz';
-function defaultQuestions(id = QUIZ) { return clone(id === 'main' ? DEFAULT_QUESTIONS : id === 'demo' ? DEMO_QUESTIONS : []); }
-function defaultWords(id = QUIZ) { return clone(id === 'demo' ? DEMO_WORDS : DEFAULT_WORDS); }
+function defaultQuestions(id = QUIZ) { return clone(id === 'main' ? DEFAULT_QUESTIONS : id === 'demo' ? DEMO_QUESTIONS : id === 'demo2' ? DEMO2_QUESTIONS : []); }
+function defaultWords(id = QUIZ) { return clone(id === 'demo' || id === 'demo2' ? DEMO_WORDS : DEFAULT_WORDS); }
 function drawTimeOld() { return Math.max(10, Math.min(120, +cfg().drawTime || 20)); }
 function cfg() { return Object.assign({draw: true, drawTime: 20, blind: 3, reactions: true, traitor: false}, store.get(K('settings'), {})); }
 function blindFrom() { const n = Math.max(0, +cfg().blind || 0); return n ? hostQuestions().length - n : Infinity; }
@@ -892,12 +898,32 @@ const idb = {
   async get(k) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('audio'); const r = t.objectStore('audio').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
   async del(k) { const db = await this.open(); return new Promise(res => { const t = db.transaction('audio', 'readwrite'); t.objectStore('audio').delete(k); t.oncomplete = res; }); },
 };
+/* innebygd lyd til testquizen: refrenget i Jingle Bells (fritt, fra 1857), laget med kode */
+const SYNTH = {
+  jingle() {
+    const N = {C: 261.63, D: 293.66, E: 329.63, F: 349.23, G: 392};
+    const tune = 'E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2'.split(' ').map(x => [N[x[0]], +x.slice(1)]);
+    const beat = .3, sr = 44100, total = tune.reduce((a, n) => a + n[1], 0) * beat + .6;
+    const buf = audioCtx().createBuffer(1, Math.ceil(total * sr), sr), d = buf.getChannelData(0);
+    let t0 = 0;
+    for (const [f, len] of tune) {
+      const start = Math.floor(t0 * sr), n = Math.floor(Math.min(len * beat + .5, 1.2) * sr);
+      for (let i = 0; i < n && start + i < d.length; i++) {
+        const t = i / sr, env = Math.min(1, t * 200) * Math.exp(-t * 4);
+        d[start + i] += env * (.5 * Math.sin(2 * Math.PI * f * t) + .2 * Math.sin(4 * Math.PI * f * t) + .08 * Math.sin(6 * Math.PI * f * t)) * .5;
+      }
+      t0 += len * beat;
+    }
+    return buf;
+  },
+};
 const clips = {
   cache: {}, src: null,
   async buffer(id) {
     if (this.cache[id]) return this.cache[id];
-    const blob = await idb.get(id); if (!blob) return null;
-    const buf = await audioCtx().decodeAudioData(await blob.arrayBuffer());
+    const blob = await idb.get(id), sq = (H.Q || []).find(x => x.id === id);
+    if (!blob && !(sq && SYNTH[sq.synth])) return null;
+    const buf = blob ? await audioCtx().decodeAudioData(await blob.arrayBuffer()) : SYNTH[sq.synth]();
     const rev = audioCtx().createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
     for (let ch = 0; ch < buf.numberOfChannels; ch++) rev.getChannelData(ch).set(Array.from(buf.getChannelData(ch)).reverse());
     return this.cache[id] = {fwd: buf, rev};
@@ -3180,8 +3206,8 @@ function renderPad(v) {
 function renderLanding() {
   const L = libGet();
   const row = q => {
-    const n = (store.get(quizPrefix(q.id) + 'questions', null) || (q.id === 'main' ? DEFAULT_QUESTIONS : q.id === 'demo' ? DEMO_QUESTIONS : [])).filter(x => !x.off).length;
-    return h('div', {class: 'lq'}, h('div', null, h('b', {text: q.name}), h('span', {class: 'mist', text: `${n} spørsmål` + (q.id === 'main' ? '. Spar denne til julebordet.' : q.id === 'demo' ? '. Bruk denne når dere tester.' : '')})),
+    const n = (store.get(quizPrefix(q.id) + 'questions', null) || defaultQuestions(q.id)).filter(x => !x.off).length;
+    return h('div', {class: 'lq'}, h('div', null, h('b', {text: q.name}), h('span', {class: 'mist', text: `${n} spørsmål` + (q.id === 'main' ? '. Spar denne til julebordet.' : q.id === 'demo' || q.id === 'demo2' ? '. Bruk denne når dere tester.' : '')})),
       h('button', {class: 'btn', text: 'Rediger', onclick: () => { location.search = '?edit=1&quiz=' + q.id + (LOCAL ? '&local=1' : ''); }}),
       h('button', {class: 'btn primary', text: 'Start', onclick: () => { const l = libGet(); l.active = q.id; libSet(l); location.search = '?host=1&quiz=' + q.id + (LOCAL ? '&local=1' : ''); }}));
   };
@@ -3226,7 +3252,7 @@ function missing(q) {
   if (q.type === 'hot' && (q.options || []).length < 2) return 'Mangler alternativer';
   if (q.type === 'bluff' && !String(q.answer || '').trim()) return 'Mangler fasit';
   if (SPOKEN(q.type) && !(q.accept || []).some(a => String(a).trim())) return 'Mangler fasit';
-  if (q.type === 'audio' && m.audio === false) return 'Mangler lyd';
+  if (q.type === 'audio' && m.audio === false && !q.synth) return 'Mangler lyd';
   if (q.type === 'zoom' && m.img === false && !q.src) return 'Mangler bilde';
   if (q.type === 'whose') { if (!String(q.owner || '').trim()) return 'Mangler navn'; if (!String(q.quote || '').trim() && !q.hasImg) return 'Mangler bilde eller tekst'; }
   if (q.type === 'draw' && !(q.words || []).length) return 'Mangler ord';
