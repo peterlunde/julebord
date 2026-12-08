@@ -627,6 +627,24 @@ html,body{background:var(--night)}
 .fx-row::-webkit-scrollbar{display:none}
 .fx{flex:none;padding:10px 14px;border-radius:999px;background:var(--night2);color:var(--mist);font-weight:600;font-size:15px;white-space:nowrap}
 .fx.on{background:var(--snow);color:var(--night)}
+.rules-k{color:var(--mist);font-weight:600;font-size:2.6vh;margin:0 0 1vh}
+.bonus{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4vh;max-width:min(78vw,1300px)}
+.bn-k{color:var(--russet);font-weight:800;font-size:4.4vh;margin:0}
+.bn-list{display:grid;gap:2.4vh}
+.bn{display:grid;grid-template-columns:22vh 1fr;gap:4vh;align-items:center;background:var(--russet);color:#fff;border-radius:3vh;padding:3.4vh 4vh}
+.bn-big{font-size:11vh;font-weight:900;line-height:1;text-align:center;letter-spacing:-.02em}
+.bn h2{font-size:6vh;margin:0 0 1vh;line-height:1.05}
+.bn p{font-size:3.2vh;margin:0;line-height:1.3;opacity:.95}
+.p-bonus{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.p-bonus .bn-k{font-size:17px}
+.p-bn{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;background:var(--russet);color:#fff;border-radius:18px;padding:18px}
+.p-bn b{font-size:34px;font-weight:900;text-align:center}
+.p-bn h3{margin:0 0 4px;font-size:21px}
+.p-bn p{margin:0;font-size:15px;line-height:1.35}
+.p-rules{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.p-rules .rules-k{font-size:14px}
+.p-rules h2{margin:0 0 6px;font-size:30px}
+.p-rules ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:18px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -1340,7 +1358,8 @@ function viewFor(pid) {
   if (S.phase === 'quiz') {
     const qs = hostQuestions(), z = S.quiz, q = qs[z.idx];
     const rem = z.started + z.dur - now;
-    if (z.stage === 'rules') { const r = RULES[z.rule]; return {...base, s: 'wait', key: 'rules' + z.idx + z.rule, title: r.title, sub: r.steps.join(' ')}; }
+    if (z.stage === 'bonus') return {...base, s: 'bonus', key: 'bonus' + z.idx, items: z.bonus.map(k => BONUS[k]), hap: 'rise'};
+    if (z.stage === 'rules') { const r = RULES[z.rule]; return {...base, s: 'rules', key: 'rules' + z.idx + z.rule, title: r.title, steps: r.steps}; }
     if (z.stage === 'announce') return pid === z.target
       ? {...base, s: 'wait', key: 'ann' + z.idx, big: 'Det er deg!', title: 'Du svarer denne gangen', sub: 'Svar ærlig. Du får poeng når de gjetter riktig.', hap: 'drama'}
       : {...base, s: 'wait', key: 'ann' + z.idx, title: `${pname(z.target)} svarer denne gangen`, sub: 'Gjør deg klar til å gjette.'};
@@ -1617,7 +1636,7 @@ function next() {
   if (S.phase === 'intro') { if (S.intro === 'quiz') { S.qsnaps = S.qsnaps || {}; S.rulesSeen = {}; S.plan = S.plan || buildPlan(); return openQuestion(0); } return startDraw(Math.max(0, hostQuestions().findIndex(q => q.type === 'draw'))); }
   if (S.phase === 'quiz') {
     const z = S.quiz, q = hostQuestions()[z.idx];
-    if (z.stage === 'rules') return (z.ruleQ && z.ruleQ.length) ? showRule() : proceedQuestion();
+    if (z.stage === 'rules' || z.stage === 'bonus') return (z.ruleQ && z.ruleQ.length) ? showRule() : proceedQuestion();
     if (z.stage === 'announce') return proceedQuestion();
     if (z.stage === 'bet') return startQuestion();
     if (isReading(z)) return endReading();
@@ -1817,10 +1836,18 @@ function openQuestion(i) {
   if (q.type === 'hot') { z.target = q.target && H.S.players[q.target] && online(q.target) ? q.target : pickHotTarget(); if (q.target) { H.S.hotCount = H.S.hotCount || {}; H.S.hotCount[z.target] = (H.S.hotCount[z.target] || 0) + 1; } }
   if (q.type === 'whose') z.owner = ownerPid(q);
   H.S.rulesSeen = H.S.rulesSeen || {};
-  z.ruleQ = [ruleKey(q), q.steal && q.type !== 'draw' ? 'steal' : null, q.wheel && q.type !== 'draw' ? 'wheel' : null, betOn(q) ? 'bet' : null].filter(k => k && !H.S.rulesSeen[k]);
+  z.ruleQ = [ruleKey(q)].filter(k => k && !H.S.rulesSeen[k]);
+  // bonus (stjel, hjul, kvitt eller dobbelt) presenteres for seg, hver gang, før reglene for selve oppgaven
+  z.bonus = [q.steal && q.type !== 'draw' ? 'steal' : null, q.wheel && q.type !== 'draw' ? 'wheel' : null, betOn(q) ? 'bet' : null].filter(Boolean);
+  if (z.bonus.length) { z.stage = 'bonus'; saveHost(); renderHost(); pushViews(); beep(523, .1, 'triangle', .09); beep(659, .1, 'triangle', .09, .1); beep(784, .22, 'triangle', .09, .2); return; }
   if (z.ruleQ.length) return showRule();
   proceedQuestion();
 }
+const BONUS = {
+  steal: {title: 'Stjel poeng', big: '+' + STEAL, line: `Raskest med riktig svar stjeler ${STEAL} poeng fra hvem hen vil.`},
+  wheel: {title: 'Spinn hjulet', big: '+150', line: 'Raskest med riktig svar kan spinne hjulet. Fra −100 til +150.'},
+  bet: {title: 'Kvitt eller dobbelt', big: '×2', line: `Før spørsmålet kan du satse opptil ${BET_MAX} poeng. Riktig: du vinner innsatsen. Feil: du mister den.`},
+};
 function showRule() {
   const z = H.S.quiz; z.rule = z.ruleQ.shift(); H.S.rulesSeen[z.rule] = true; z.stage = 'rules';
   saveHost(); renderHost(); pushViews(); beep(392, .15, 'triangle', .08); beep(523, .2, 'triangle', .08, .12);
@@ -1879,10 +1906,11 @@ const RULES = {
     'Fyll inn setningen.',
     'Stem på det morsomste. +50 per stemme.']},
   choice: {title: 'Flervalg', steps: [
+    'Velg svaret på mobilen.',
     'Riktig: +100. Raskt svar gir bonus.']},
   slider: {title: 'Gjett tallet', steps: [
-    'Helt riktig: +150.',
-    'Nær: litt trøstepoeng.']},
+    'Skriv eller dra på mobilen.',
+    'Helt riktig: +150. Nær: litt trøstepoeng.']},
   bet: {title: 'Kvitt eller dobbelt', steps: [
     `Sats opptil ${BET_MAX} poeng på neste spørsmål.`,
     'Riktig: du vinner innsatsen. Feil: du mister den.']},
@@ -2212,6 +2240,7 @@ function nextButtonLabel() {
   const S = H.S;
   if (S.phase === 'lobby') return hostQuestions().length ? 'Start quizen' : 'Start';
   if (S.phase === 'intro') return 'Start';
+  if (S.phase === 'quiz' && S.quiz.stage === 'bonus') return S.quiz.ruleQ && S.quiz.ruleQ.length ? 'Vis reglene' : 'Start spørsmålet';
   if (S.phase === 'quiz' && (S.quiz.stage === 'rules' || S.quiz.stage === 'announce')) return 'Start spørsmålet';
   if (inTwist()) return 'Neste spørsmål';
   if ((S.phase === 'quiz' || S.phase === 'draw') && (S.phase === 'quiz' ? S.quiz : S.draw).stage === 'board' && boardGoesBlind()) return 'Videre';
@@ -2433,9 +2462,17 @@ function betLineEl(z) {
 function stQuizExtra(st, z, q, count) {
   const now = Date.now(), ans = z.answers, pts = z.points || {};
   const facesOf = ids => h('div', {class: 'mini'}, ids.map(pid => avatarImg(pav(pid))));
+  if (z.stage === 'bonus') {
+    add(st, h('div', {class: 'bonus'},
+      h('p', {class: 'bn-k land', text: 'Neste spørsmål er verdt mer'}),
+      h('div', {class: 'bn-list'}, z.bonus.map((k, i) => h('div', {class: 'bn land', style: `animation-delay:${350 + i * 500}ms`},
+        h('div', {class: 'bn-big', text: BONUS[k].big}), h('div', null, h('h2', {text: BONUS[k].title}), h('p', {text: BONUS[k].line})))))));
+    add(st, ...foot(count));
+    return true;
+  }
   if (z.stage === 'rules') {
     const r = RULES[z.rule];
-    add(st, h('div', {class: 'rules'}, h('h1', {class: 'display', text: r.title}), z.rule === 'mic' && RULE_SUB[q.type] ? h('p', {class: 'lead', text: RULE_SUB[q.type]}) : h('div', {style: 'height:3vh'}),
+    add(st, h('div', {class: 'rules'}, h('p', {class: 'rules-k', text: 'Slik svarer du'}), h('h1', {class: 'display', text: r.title}), z.rule === 'mic' && RULE_SUB[q.type] ? h('p', {class: 'lead', text: RULE_SUB[q.type]}) : h('div', {style: 'height:3vh'}),
       h('ol', null, r.steps.map((t, i) => h('li', {class: 'land', style: `animation-delay:${300 + i * 450}ms`}, h('span', {class: 'n', text: i + 1}), h('span', {text: t}))))));
     add(st, ...foot(count));
     return true;
@@ -3101,6 +3138,10 @@ function renderPlayer(v) {
   if (s === 'steal') return renderSteal(v);
   if (s === 'role') return renderRole(v);
   if (s === 'qm') return renderQM(v);
+  if (s === 'bonus') return renderPlayerShell(h('div', {class: 'p-bonus'}, h('span', {class: 'bn-k', text: 'Neste spørsmål er verdt mer'}),
+    v.items.map(b => h('div', {class: 'p-bn'}, h('b', {text: b.big}), h('div', null, h('h3', {text: b.title}), h('p', {text: b.line}))))));
+  if (s === 'rules') return renderPlayerShell(h('div', {class: 'p-rules'}, h('span', {class: 'rules-k', text: 'Slik svarer du'}), h('h2', {text: v.title}),
+    h('ol', null, v.steps.map(t => h('li', {text: t})))));
   if (s === 'mission') return renderPlayerShell(h('div', {class: 'p-msn'},
     h('span', {class: 'msn-k', text: 'Hemmelig oppdrag til neste spørsmål'}), h('div', {class: 'msn-t', text: v.text}),
     h('p', {class: 'mist', text: 'Oppdraget står også øverst på skjermen mens spørsmålet pågår.'})));
