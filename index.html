@@ -566,7 +566,16 @@ html,body{background:var(--night)}
 .blind-p .nm{font-size:2.4vh;font-weight:650}
 .blind-p .g{font-size:3vh;font-weight:800;color:var(--mist)}
 .blind-p .g.up{color:var(--russet)}
-.blind-warn{color:var(--russet);font-weight:700;font-size:2.8vh;margin-top:1vh}
+.twist{flex:1;display:flex;flex-direction:column;justify-content:center;gap:3.2vh;max-width:min(80vw,1300px)}
+.tw-pre{color:var(--russet);font-weight:700;font-size:3.4vh;margin:0}
+.tw-head{font-size:11vh;line-height:1;margin:0}
+.tw-lead{font-size:3.6vh;line-height:1.35;max-width:62ch;margin:0}
+.tw-last{display:flex;flex-wrap:wrap;align-items:center;gap:1.2vh 3.2vh;margin-top:3vh;font-size:2.6vh;color:var(--mist)}
+.tw-l{width:100%;font-size:2.2vh}
+.tw-p{display:flex;align-items:center;gap:1vh;color:var(--snow,#f4f4f5)}
+.tw-p b{color:var(--mist);font-weight:500}
+.tw-p img{width:4.4vh;height:4.4vh}
+.tw-p i{font-style:normal;color:var(--mist)}
 .p-mission{font-size:14px;color:var(--mist);padding:0 20px 4px;line-height:1.35}
 .tr-rev{flex:1;display:flex;flex-direction:column;align-items:center;gap:2.4vh;justify-content:center;text-align:center}
 .tr-who{display:flex;gap:4vh}
@@ -1132,6 +1141,7 @@ function viewFor(pid) {
   if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
+    if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises igjen i finalen. Se på skjermen.', vib: true};
     if (blindNow()) return {...base, s: 'wait', key: 'bb' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.round), big: gain ? (gain > 0 ? '+' : '−') + Math.abs(gain) : null, title: gain ? 'Denne runden' : 'Ingen poeng denne runden', sub: 'Stillingen er hemmelig til finalen.'};
     const passed = B.after.slice(r + 1).filter(o => B.rb(o) < B.rb(pid)).map(pname);
     const passedMe = B.after.slice(0, r).filter(o => B.rb(o) > B.rb(pid)).map(pname);
@@ -1403,6 +1413,7 @@ function next() {
     if (z.stage === 'question' || z.stage === 'vote') return closeQuestion();
     if (z.stage === 'reveal') return (q.steal && !z.stole) ? goSteal() : goBoard();
     if (z.stage === 'steal') return (z.stole || !z.stealer) ? goBoard() : onSteal(z.stealer, autoVictim());
+    if (z.stage === 'board' && !z.twist && boardGoesBlind()) return showTwist(z);
     if (S.quiz.idx + 1 < hostQuestions().length) return openQuestion(S.quiz.idx + 1);
     return afterQuiz();
   }
@@ -1412,11 +1423,13 @@ function next() {
     if (d.stage === 'choose') return pickWord(0);
     if (d.stage === 'drawing') return endRound();
     if (d.stage === 'reveal') return goBoard();
+    if (d.stage === 'board' && !d.twist && boardGoesBlind()) return showTwist(d);
     return nextRound();
   }
   if (S.phase === 'traitor') return S.traitor.stage === 'vote' ? revealTraitor() : goFinalReal();
   if (S.phase === 'final') return finalStep();
 }
+function showTwist(o) { o.twist = true; saveHost(); renderHost(); pushViews(); }
 function setPhase(ph) { clearTimers(); clips.stop(); H.S.phase = ph; }
 function afterQuiz() { return goFinal(); }
 function goIntro(which) { if (which === 'quiz') { H.S.plan = H.S.plan || buildPlan(); if (!H.S.traitor || H.S.traitor.revealed) assignTraitors(); } setPhase('intro'); H.S.intro = which; saveHost(); renderHost(); pushViews(); }
@@ -1447,6 +1460,7 @@ function prev() {
     if (S.intro === 'quiz') return goLobby();
     const n = hostQuestions().length; return n ? quizBack(n - 1) : goIntro('quiz');
   }
+  if (inTwist()) { const o = S.phase === 'quiz' ? S.quiz : S.draw; o.twist = false; saveHost(); renderHost(); pushViews(); return; }
   if (S.phase === 'quiz') {
     const z = S.quiz, scored = ['reveal', 'steal', 'board'].includes(z.stage);
     return quizBack(scored ? z.idx : z.idx - 1);
@@ -1984,6 +1998,8 @@ function nextButtonLabel() {
   if (S.phase === 'lobby') return hostQuestions().length ? 'Start quizen' : 'Start';
   if (S.phase === 'intro') return 'Start';
   if (S.phase === 'quiz' && (S.quiz.stage === 'rules' || S.quiz.stage === 'announce')) return 'Start spørsmålet';
+  if (inTwist()) return 'Neste spørsmål';
+  if ((S.phase === 'quiz' || S.phase === 'draw') && (S.phase === 'quiz' ? S.quiz : S.draw).stage === 'board' && boardGoesBlind()) return 'Videre';
   if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : S.quiz.stage === 'reveal' ? 'Vis stillingen' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
   if (S.phase === 'scores') return 'Til finalen';
   if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : S.draw.stage === 'reveal' ? 'Vis stillingen' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : S.draw.qi + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
@@ -2035,16 +2051,34 @@ function stBoardBlind(st) {
     h('div', {class: 'blind-row'}, ps.map((p, i) => { const g = B.now[p.pid] - B.prev[p.pid]; return h('div', {class: 'blind-p land', style: `animation-delay:${i * 90}ms`}, avatarImg(p.avatar), h('span', {class: 'nm', text: p.name}), h('span', {class: 'g' + (g > 0 ? ' up' : g < 0 ? ' down' : ''), text: g ? (g > 0 ? '+' : '−') + Math.abs(g) : '0'})); }))));
   beep(330, .2, 'triangle', .06);
 }
+function boardGoesBlind() {
+  const S = H.S, pos = S.phase === 'quiz' ? S.quiz.idx : S.draw.qi, lastInItem = S.phase === 'quiz' || S.draw.round + 1 >= S.draw.order.length;
+  return lastInItem && pos + 1 === blindFrom();
+}
+function inTwist() { const S = H.S; return (S.phase === 'quiz' && S.quiz && S.quiz.stage === 'board' && S.quiz.twist) || (S.phase === 'draw' && S.draw && S.draw.stage === 'board' && S.draw.twist); }
+function twistLead() {
+  const n = hostQuestions().length - blindFrom();
+  return `${n === 1 ? 'I det siste spørsmålet' : `I de siste ${n} spørsmålene`} ser ingen poengene, verken her eller på mobilen. Alt kan fortsatt snu, og vinneren avsløres først i finalen.`;
+}
+function stTwist(st) {
+  const ps = players().slice().sort((a, b) => b.score - a.score);
+  add(st, h('div', {class: 'twist'},
+    h('p', {class: 'tw-pre land', text: 'En liten vri før innspurten'}),
+    h('h1', {class: 'display tw-head land', style: 'animation-delay:500ms', text: 'Fra nå av er stillingen hemmelig'}),
+    h('p', {class: 'lead tw-lead land', style: 'animation-delay:1100ms', text: twistLead()}),
+    h('div', {class: 'tw-last land', style: 'animation-delay:1900ms'}, h('span', {class: 'tw-l', text: 'Siste titt'}),
+      ps.map((p, i) => h('span', {class: 'tw-p'}, h('b', {text: (i + 1) + '.'}), avatarImg(p.avatar), h('span', {text: p.name}), h('i', {text: p.score}))))));
+  beep(220, .35, 'triangle', .07); beep(165, .6, 'triangle', .07, .3);
+}
 function stBoard(st) {
+  if (inTwist()) return stTwist(st);
   if (blindNow()) return stBoardBlind(st);
   const S = H.S, B = boardData(), n = B.after.length;
   const sub = S.phase === 'quiz' ? `Etter spørsmål ${S.quiz.idx + 1} av ${hostQuestions().length}` : `Etter runde ${S.draw.round + 1} av ${S.draw.order.length}`;
   const rowH = Math.min(8.6, 60 / Math.max(1, n));
   const headline = boardHeadline(B), facts = boardFacts(B, headline);
   const head = h('h1', {class: 'display board-head', text: headline});
-  const pos = S.phase === 'quiz' ? S.quiz.idx : S.draw.qi, lastInItem = S.phase === 'quiz' || S.draw.round + 1 >= S.draw.order.length;
-  const goesBlind = lastInItem && pos + 1 === blindFrom();
-  add(st, h('p', {class: 'lead', text: sub}), head, goesBlind ? h('p', {class: 'blind-warn', text: 'Se godt på stillingen. Nå blir den hemmelig fram til finalen.'}) : null);
+  add(st, h('p', {class: 'lead', text: sub}), head);
   setTimeout(() => head.classList.add('in'), 1700);
   const box = h('div', {class: 'board', style: `height:${n * rowH}vh`});
   const newLeader = B.before[0] !== B.after[0] && B.now[B.after[0]] > 0 ? B.after[0] : null;
