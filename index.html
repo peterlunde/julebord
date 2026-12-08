@@ -577,7 +577,7 @@ html,body{background:var(--night)}
 .tw-p b{color:var(--mist);font-weight:500}
 .tw-p img{width:4.4vh;height:4.4vh}
 .tw-p i{font-style:normal;color:var(--mist)}
-.p-mission{font-size:17px;font-weight:700;color:var(--snow);margin:0 20px 8px;padding:12px 14px;border-radius:12px;background:rgba(224,119,61,.22);border-left:4px solid var(--russet);line-height:1.35}
+.p-mission{font-size:17px;font-weight:700;color:var(--snow);margin:0 20px 8px;padding:12px 14px;border-radius:12px;background:var(--night2);line-height:1.35}
 .p-msn{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:22px;border-radius:20px;border:2px solid var(--russet);background:rgba(224,119,61,.1)}
 .msn-k{color:var(--russet);font-weight:700;font-size:15px}
 .msn-t{font-size:30px;font-weight:800;line-height:1.15}
@@ -3142,9 +3142,10 @@ function renderPlayer(v) {
     v.items.map(b => h('div', {class: 'p-bn'}, h('b', {text: b.big}), h('div', null, h('h3', {text: b.title}), h('p', {text: b.line}))))));
   if (s === 'rules') return renderPlayerShell(h('div', {class: 'p-rules'}, h('span', {class: 'rules-k', text: 'Slik svarer du'}), h('h2', {text: v.title}),
     h('ol', null, v.steps.map(t => h('li', {text: t})))));
-  if (s === 'mission') return renderPlayerShell(h('div', {class: 'p-msn'},
-    h('span', {class: 'msn-k', text: 'Hemmelig oppdrag til neste spørsmål'}), h('div', {class: 'msn-t', text: v.text}),
-    h('p', {class: 'mist', text: 'Oppdraget står også øverst på skjermen mens spørsmålet pågår.'})));
+  // ser ut som en vanlig melding: ingen farger som kan fanges i sidesynet
+  if (s === 'mission') return renderPlayerShell(h('div', {class: 'p-msg'},
+    h('p', {text: 'Hemmelig oppdrag til neste spørsmål:'}), h('h2', {text: v.text}),
+    h('p', {text: 'Det står også øverst mens spørsmålet pågår.'})));
   if (s === 'wheel') return renderWheel(v);
   if (s === 'tvote') return renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: 'Hvem er forræderen?'}), h('p', {class: 'mist', text: 'Stem på den du mistenker.'}),
