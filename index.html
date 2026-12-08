@@ -541,6 +541,32 @@ html,body{background:var(--night)}
 .ed-hs{display:grid;gap:12px}
 .ed-hs-item{display:grid;gap:8px;padding:12px;border-radius:10px;background:var(--night2)}
 .ed-hs-wrap{display:grid;gap:8px}
+#react{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.rx-emoji{position:absolute;bottom:-12vh;display:flex;flex-direction:column;align-items:center;gap:.6vh;animation:rxup 4s ease-out forwards}
+.rx-emoji span{font-size:9vh;line-height:1}
+.rx-emoji img{width:4.5vh;height:4.5vh}
+@keyframes rxup{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:1;transform:translateY(-15vh) scale(1)}100%{transform:translateY(-75vh) scale(1.05);opacity:0}}
+.rx-col{position:absolute;right:3vw;bottom:14vh;display:flex;flex-direction:column;gap:1.2vh;align-items:flex-end;max-width:34vw}
+.rx-msg{display:flex;gap:1.2vh;align-items:center;background:var(--snow);color:#000;border-radius:2vh;padding:1.2vh 2vh 1.2vh 1.2vh;box-shadow:0 1vh 4vh #0009;animation:rxin .35s cubic-bezier(.2,1.4,.4,1)}
+.rx-msg img{width:5vh;height:5vh;flex:none}
+.rx-msg b{display:block;font-size:1.8vh;color:#555}
+.rx-msg span{font-size:2.6vh;font-weight:650;line-height:1.2}
+@keyframes rxin{from{transform:translateX(6vw) scale(.8);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.rx-emoji{animation:none;bottom:20vh}.rx-msg{animation:none}}
+.rx-wrap{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.rx-btn{width:48px;height:48px;border-radius:50%;border:0;background:var(--night3);font-size:22px;box-shadow:0 4px 14px #0007;color:var(--snow)}
+.rx-tray{background:var(--night2);border:1px solid var(--line);border-radius:16px;padding:10px;display:grid;gap:8px;width:min(300px,86vw);box-shadow:0 8px 30px #000a}
+.rx-emojis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.rx-emojis button{font-size:26px;background:var(--night3);border:0;border-radius:10px;padding:8px 0}
+.rx-text{display:flex;gap:6px}
+.rx-text input{flex:1;min-width:0;background:var(--night);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--snow);font:inherit;font-size:16px}
+.blind-row{display:flex;flex-wrap:wrap;gap:2.4vh;justify-content:center;margin-top:5vh;max-width:80vw}
+.blind-p{display:flex;flex-direction:column;align-items:center;gap:1vh;width:13vh}
+.blind-p img{width:11vh;height:11vh}
+.blind-p .nm{font-size:2.4vh;font-weight:650}
+.blind-p .g{font-size:3vh;font-weight:800;color:var(--mist)}
+.blind-p .g.up{color:var(--russet)}
+.blind-warn{color:var(--russet);font-weight:700;font-size:2.8vh;margin-top:1vh}
 </style>
 </head>
 <body>
@@ -630,7 +656,9 @@ const quizName = (id = QUIZ) => (libGet().list.find(q => q.id === id) || {}).nam
 function defaultQuestions(id = QUIZ) { return clone(id === 'main' ? DEFAULT_QUESTIONS : id === 'demo' ? DEMO_QUESTIONS : []); }
 function defaultWords(id = QUIZ) { return clone(id === 'demo' ? DEMO_WORDS : DEFAULT_WORDS); }
 function drawTimeOld() { return Math.max(10, Math.min(120, +cfg().drawTime || 20)); }
-function cfg() { return Object.assign({draw: true, drawTime: 20}, store.get(K('settings'), {})); }
+function cfg() { return Object.assign({draw: true, drawTime: 20, blind: 3, reactions: true}, store.get(K('settings'), {})); }
+function blindFrom() { const n = Math.max(0, +cfg().blind || 0); return n ? hostQuestions().length - n : Infinity; }
+function blindNow() { const S = H.S; if (!S) return false; const pos = S.phase === 'quiz' && S.quiz ? S.quiz.idx : S.phase === 'draw' && S.draw ? S.draw.qi : -1; return pos >= 0 && pos >= blindFrom(); }
 const drawTime = () => (typeof H !== 'undefined' && H.S && H.S.draw && H.S.draw.time) || 20;
 const hintAt = n => Math.round(drawTime() * (n === 1 ? .5 : .75));
 const JOIN = (params.get('join') || '').toUpperCase().replace(/[^A-Z]/g, '');
@@ -1053,21 +1081,41 @@ function hostMsg(pid, m) {
     case 'buzz': if (p) onBuzz(pid); break;
     case 'bet': if (p) onBet(pid, m.v); break;
     case 'steal': if (p) onSteal(pid, m.v); break;
+    case 'react': if (p) onReact(pid, m); break;
     case 'sb': case 'sp': case 'se': case 'su': case 'sc': if (p) onStroke(pid, m); break;
   }
 }
 
+const REACT_EMOJI = ['😂', '🔥', '👏', '😱', '🙈', '👀', '💀', '🎄'];
+function onReact(pid, m) {
+  if (cfg().reactions === false) return;
+  H.reactAt = H.reactAt || {}; const now = Date.now();
+  if ((H.reactAt[pid] || 0) > now - 1500) return; H.reactAt[pid] = now;
+  let layer = $('#react'); if (!layer) { layer = h('div', {id: 'react'}); document.body.append(layer); }
+  const av = avatarImg(pav(pid));
+  if (m.e && REACT_EMOJI.includes(m.e)) {
+    const el = h('div', {class: 'rx-emoji', style: `left:${8 + Math.random() * 84}%`}, h('span', {text: m.e}), av);
+    layer.append(el); setTimeout(() => el.remove(), 4200);
+  } else {
+    const txt = String(m.txt || '').replace(/\s+/g, ' ').trim().slice(0, 50); if (!txt) return;
+    let col = layer.querySelector('.rx-col'); if (!col) { col = h('div', {class: 'rx-col'}); layer.append(col); }
+    const el = h('div', {class: 'rx-msg'}, av, h('div', null, h('b', {text: pname(pid)}), h('span', {text: txt})));
+    col.append(el); while (col.children.length > 3) col.firstChild.remove();
+    setTimeout(() => el.remove(), 6000);
+  }
+}
 function sendRoster(pid) { if (!H.S.players[pid] || H.S.players[pid].bot) return; send(pid, {t: 'roster', r: Object.fromEntries(Object.entries(H.S.players).map(([k, p]) => [k, {name: p.name, avatar: p.avatar}]))}); }
 /* ---- per-player view ---- */
 function viewFor(pid) {
   const S = H.S, p = S.players[pid];
   if (!p) return {s: 'join'};
-  const base = {you: {name: p.name, score: p.score}};
+  const base = {you: {name: p.name, score: blindNow() ? null : p.score}, react: cfg().reactions !== false};
   const now = Date.now();
   if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.'};
   if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
+    if (blindNow()) return {...base, s: 'wait', key: 'bb' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.round), big: gain ? (gain > 0 ? '+' : '−') + Math.abs(gain) : null, title: gain ? 'Denne runden' : 'Ingen poeng denne runden', sub: 'Stillingen er hemmelig til finalen.'};
     const passed = B.after.slice(r + 1).filter(o => B.rb(o) < B.rb(pid)).map(pname);
     const passedMe = B.after.slice(0, r).filter(o => B.rb(o) > B.rb(pid)).map(pname);
     const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' og ' + a[a.length - 1] : a[0];
@@ -1949,13 +1997,26 @@ function stIntro(st) {
     : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Riktig svar gir 100 poeng pluss opptil 50 for fart, og tegneren får like mye. Feil svar gir −' + WRONG + '.', `Alle tegner én gang, ${drawTime()} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
+function stBoardBlind(st) {
+  const S = H.S, B = boardData(), qs = hostQuestions();
+  const left = S.phase === 'quiz' ? qs.length - S.quiz.idx - 1 : qs.length - S.draw.qi - 1;
+  const ps = players().slice().sort((a, b) => (B.now[b.pid] - B.prev[b.pid]) - (B.now[a.pid] - B.prev[a.pid]));
+  add(st, h('div', {class: 'center-col'},
+    h('h1', {class: 'display', text: 'Stillingen er hemmelig'}),
+    h('p', {class: 'lead', text: left > 0 ? `${left} ${left === 1 ? 'punkt' : 'punkter'} igjen. Vinneren kåres i finalen.` : 'Neste: finalen.'}),
+    h('div', {class: 'blind-row'}, ps.map((p, i) => { const g = B.now[p.pid] - B.prev[p.pid]; return h('div', {class: 'blind-p land', style: `animation-delay:${i * 90}ms`}, avatarImg(p.avatar), h('span', {class: 'nm', text: p.name}), h('span', {class: 'g' + (g > 0 ? ' up' : g < 0 ? ' down' : ''), text: g ? (g > 0 ? '+' : '−') + Math.abs(g) : '0'})); }))));
+  beep(330, .2, 'triangle', .06);
+}
 function stBoard(st) {
+  if (blindNow()) return stBoardBlind(st);
   const S = H.S, B = boardData(), n = B.after.length;
   const sub = S.phase === 'quiz' ? `Etter spørsmål ${S.quiz.idx + 1} av ${hostQuestions().length}` : `Etter runde ${S.draw.round + 1} av ${S.draw.order.length}`;
   const rowH = Math.min(8.6, 60 / Math.max(1, n));
   const headline = boardHeadline(B), facts = boardFacts(B, headline);
   const head = h('h1', {class: 'display board-head', text: headline});
-  add(st, h('p', {class: 'lead', text: sub}), head);
+  const pos = S.phase === 'quiz' ? S.quiz.idx : S.draw.qi, lastInItem = S.phase === 'quiz' || S.draw.round + 1 >= S.draw.order.length;
+  const goesBlind = lastInItem && pos + 1 === blindFrom();
+  add(st, h('p', {class: 'lead', text: sub}), head, goesBlind ? h('p', {class: 'blind-warn', text: 'Se godt på stillingen. Nå blir den hemmelig fram til finalen.'}) : null);
   setTimeout(() => head.classList.add('in'), 1700);
   const box = h('div', {class: 'board', style: `height:${n * rowH}vh`});
   const newLeader = B.before[0] !== B.after[0] && B.now[B.after[0]] > 0 ? B.after[0] : null;
@@ -2572,6 +2633,9 @@ function setPlayers(body) {
         return h('div', {class: 'owner-row'}, h('span', {text: n}), h('span', {class: 'mist', text: '→'}), sel, cur ? null : h('span', {class: 'chip warn', text: 'Ikke koblet'}));
       })));
   }
+  const rxOn = h('input', {type: 'checkbox', checked: cfg().reactions !== false});
+  rxOn.addEventListener('change', () => { store.set(K('settings'), Object.assign(cfg(), {reactions: rxOn.checked})); pushViews(); });
+  body.append(h('div', {class: 'qedit'}, h('label', {style: 'display:flex;gap:10px;align-items:center'}, rxOn, 'Mobilene kan sende emojier og korte meldinger til storskjermen')));
   const hasBots = ps.some(p => p.bot);
   body.append(h('div', {class: 'qedit'}, h('b', {text: 'Demospillere'}),
     h('p', {class: 'mist', text: 'Legg til tre falske spillere som svarer, stemmer og tegner av seg selv. De trykker aldri «Jeg vet det», så tegning og spørsmål som besvares høyt, er opp til dere som er ekte. Fjern dem før det starter på ordentlig.'}),
@@ -2683,10 +2747,22 @@ function renderPlayerShell(main) {
   const you = (P.view && P.view.you) || {name: P.me.name, score: 0};
   app.replaceChildren(h('div', {class: 'player'},
     h('div', {class: 'offline' + (P.connected ? ' hidden' : ''), text: 'Mistet forbindelsen. Kobler til igjen …'}),
-    h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'sc', id: 'myscore'}, String(you.score || 0), h('em', {text: ' poeng'}))),
-    h('div', {class: 'p-main'}, main)));
+    h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'sc', id: 'myscore'}, you.score == null ? '???' : String(you.score), h('em', {text: ' poeng'}))),
+    h('div', {class: 'p-main'}, main),
+    P.view && P.view.react && P.me.joined && !P.pad ? reactButton() : null));
 }
-function updateTopScore(v) { const el = $('#myscore'); if (el && v.you) fill(el, String(v.you.score), h('em', {text: ' poeng'})); }
+function reactButton() {
+  const tray = h('div', {class: 'rx-tray' + (P.trayOpen ? '' : ' hidden')});
+  const btn = h('button', {class: 'rx-btn', 'aria-label': 'Send en reaksjon til storskjermen', text: P.trayOpen ? '×' : '😀', onclick: () => { P.trayOpen = !P.trayOpen; tray.classList.toggle('hidden', !P.trayOpen); btn.textContent = P.trayOpen ? '×' : '😀'; if (P.trayOpen) setTimeout(() => inp.focus(), 50); }});
+  const sendIt = m => { const now = Date.now(); if ((P.lastReact || 0) > now - 1500) return toast('Vent litt'); P.lastReact = now; P.T.send({t: 'react', ...m}); if (navigator.vibrate) navigator.vibrate(15); };
+  const inp = h('input', {placeholder: 'Skriv noe til skjermen', maxlength: 50, enterkeyhint: 'send'});
+  const sendTxt = () => { const v = inp.value.trim(); if (!v) return; sendIt({txt: v}); inp.value = ''; P.trayOpen = false; tray.classList.add('hidden'); btn.textContent = '😀'; };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') sendTxt(); });
+  add(tray, h('div', {class: 'rx-emojis'}, REACT_EMOJI.map(e => h('button', {text: e, onclick: () => sendIt({e})}))),
+    h('div', {class: 'rx-text'}, inp, h('button', {class: 'btn primary small', text: 'Send', onclick: sendTxt})));
+  return h('div', {class: 'rx-wrap'}, tray, btn);
+}
+function updateTopScore(v) { const el = $('#myscore'); if (el && v.you) fill(el, v.you.score == null ? '???' : String(v.you.score), h('em', {text: ' poeng'})); }
 function pTimer(v) { return h('div', {class: 'p-timer'}, timerBar(v.rem, v.dur)); }
 function renderPlayer(v) {
   const s = v.s;
@@ -2738,7 +2814,9 @@ function patchPlayer(v) {
   return false;
 }
 function faceBtn(pid, onclick) {
-  const r = (P.roster || {})[pid] || {name: '?', avatar: initialsAvatar('?')};
+  const r = (P.roster || {})[pid];
+  if (!r && (P.rosterAsk || 0) < Date.now() - 3000) { P.rosterAsk = Date.now(); P.T.send({t: 'hello', pid: P.me.pid}); }
+  if (!r) return h('button', {class: 'face', onclick}, avatarImg(initialsAvatar('?')), h('span', {text: '…'}));
   return h('button', {class: 'face', onclick}, avatarImg(r.avatar), h('span', {text: r.name}));
 }
 function renderBet(v) {
@@ -3054,6 +3132,7 @@ function renderEditor(keep = true) {
     h('button', {class: 'btn', text: 'Ny quiz', onclick: newQuizDialog}));
   const name = h('input', {class: 'ed-name', value: me.name, 'aria-label': 'Navn på quizen', oninput: e => { const l = libGet(); l.list.find(q => q.id === QUIZ).name = e.target.value.trim() || 'Uten navn'; libSet(l); }, onchange: () => renderEditor()});
   const more = h('button', {class: 'btn icon', 'aria-label': 'Flere valg for quizen', text: '⋯', onclick: e => menu(e.currentTarget, [
+    ['Innstillinger', () => quizSettings()],
     ['Lag kopi', async () => { const id = await importData(await exportFor(QUIZ), me.name + ' (kopi)'); gotoQuiz(id); }],
     ['Last ned som fil', async () => { const d = await exportFor(QUIZ); const a = h('a', {href: URL.createObjectURL(new Blob([JSON.stringify(d)], {type: 'application/json'})), download: (me.name || 'quiz').replace(/[^\wæøåÆØÅ -]/g, '') + '.json'}); document.body.append(a); a.click(); a.remove(); }],
     ['Slett quiz', () => deleteQuiz(), 'danger']])});
@@ -3138,6 +3217,19 @@ function typePicker(beforeId) {
     TYPE_GROUPS.map(([g, ts]) => h('div', {class: 'pk-g'}, h('div', {class: 'pk-gh', text: g}),
       h('div', {class: 'pk-row'}, ts.map(t => h('button', {class: 'pk-t', onclick: () => pick(t)}, h('b', {text: Q_TYPES[t]}), h('span', {text: TYPE_HELP[t]})))))))));
   document.addEventListener('keydown', esc);
+  document.body.append(ov);
+}
+function quizSettings() {
+  const c = cfg(), save = patch => store.set(K('settings'), Object.assign(cfg(), patch));
+  const close = () => ov.remove();
+  const blind = h('input', {type: 'number', min: 0, max: 6, value: c.blind, class: 'ed-num'});
+  blind.addEventListener('input', () => save({blind: Math.max(0, Math.min(6, +blind.value || 0))}));
+  const rx = h('input', {type: 'checkbox', checked: c.reactions !== false}); rx.addEventListener('change', () => save({reactions: rx.checked}));
+  const ov = h('div', {class: 'modal picker', onclick: e => { if (e.target === ov) close(); }}, h('div', {class: 'box', style: 'width:min(520px,92vw)'}, h('div', {class: 'body ed'},
+    h('h2', {class: 'pk-h', text: 'Innstillinger'}),
+    h('label', {class: 'ed-field'}, h('span', {text: 'Skjul stillingen de siste punktene før finalen (0 = aldri)'}), blind),
+    h('label', {class: 'ed-check'}, rx, 'Mobilene kan sende emojier og korte meldinger til storskjermen'),
+    h('div', {style: 'display:flex;justify-content:flex-end'}, h('button', {class: 'btn', text: 'Ferdig', onclick: close})))));
   document.body.append(ov);
 }
 function newQuizDialog() {
