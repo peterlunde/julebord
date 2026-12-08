@@ -616,6 +616,14 @@ html,body{background:var(--night)}
 .ed-zoom input[type=range]{width:100%;margin:14px 0 6px}
 .ed-zoom input[type=range]::-webkit-slider-thumb{width:24px;height:24px}
 .ed-zoom input[type=range]::-moz-range-thumb{width:24px;height:24px}
+.cam{position:relative;width:min(78vw,300px);aspect-ratio:1;align-self:center;border-radius:24px;overflow:hidden;background:var(--night2)}
+.cam-cv{width:100%;height:100%;display:block}
+.cam-src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.cam-ring{position:absolute;left:20%;top:11%;width:60%;height:76%;border:2px dashed rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
+.fx-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:0 -20px;padding-left:20px;padding-right:20px;scrollbar-width:none}
+.fx-row::-webkit-scrollbar{display:none}
+.fx{flex:none;padding:10px 14px;border-radius:999px;background:var(--night2);color:var(--mist);font-weight:600;font-size:15px;white-space:nowrap}
+.fx.on{background:var(--snow);color:var(--night)}
 </style>
 </head>
 <body>
@@ -826,6 +834,94 @@ async function selfieAvatar(file) {
     return c.toDataURL('image/jpeg', .8);
   } finally { URL.revokeObjectURL(url); }
 }
+/* ---------- KAMERA MED MORSOMME FILTER ----------
+   Ingen ansiktsgjenkjenning: man holder ansiktet i ringen, og filtrene
+   forvrenger der øyne, nese og kinn normalt havner. Alt skjer på mobilen. */
+const FILTERS = [['normal', 'Normal'], ['hode', 'Stort hode'], ['oyne', 'Bobleøyne'], ['nese', 'Potetnese'], ['klemt', 'Klemt'], ['lang', 'Langfjes'], ['virvel', 'Virvel'], ['smelt', 'Smeltet'], ['speil', 'Speilet'], ['glitch', 'Glitch']];
+const FS = 240;
+function fxBulge(p, cx, cy, r, s) { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy); if (d >= r) return p; const k = 1 - s * (1 - d / r) * (1 - d / r); return [cx + dx * k, cy + dy * k]; }
+function fxSwirl(p, cx, cy, r, a) { const dx = p[0] - cx, dy = p[1] - cy, d = Math.hypot(dx, dy); if (d >= r) return p; const t = a * (1 - d / r) * (1 - d / r), c = Math.cos(t), s = Math.sin(t); return [cx + dx * c - dy * s, cy + dx * s + dy * c]; }
+function fxWarp(name, time, seed) {
+  switch (name) {
+    case 'hode': return p => fxBulge(p, .5, .5, .62, .55);
+    case 'oyne': return p => fxBulge(fxBulge(p, .39, .45, .14, .72), .61, .45, .14, .72);
+    case 'nese': return p => fxBulge(fxBulge(fxBulge(p, .5, .59, .17, .78), .39, .45, .1, -.5), .61, .45, .1, -.5);
+    case 'klemt': return ([u, v]) => [.5 + (u - .5) * (1 + .75 * Math.exp(-Math.pow((v - .62) / .17, 2))), v];
+    case 'lang': return ([u, v]) => { const dy = v - .5; return [.5 + (u - .5) * 1.18, .5 + Math.sign(dy) * Math.pow(Math.abs(dy) / .5, 1.7) * .5]; };
+    case 'virvel': return p => fxSwirl(p, .5, .52, .5, 2.6);
+    case 'smelt': return ([u, v]) => [u + .012 * Math.sin(v * 14 + time * 2), v - .16 * v * v * (.55 + .45 * Math.sin(u * 17 + time * .8))];
+    case 'speil': return ([u, v]) => [u > .5 ? 1 - u : u, v];
+    case 'glitch': return ([u, v]) => { const band = Math.floor(v * 14), r = Math.sin(band * 91.7 + seed * 13.1) * 43758.5; const off = (r - Math.floor(r)) < .3 ? ((r * 7) % 1 - .5) * .22 : 0; return [u + off, v]; };
+  }
+  return null;
+}
+function fxMap(name, time, seed) {
+  const f = fxWarp(name, time, seed); if (!f) return null;
+  const m = new Int32Array(FS * FS);
+  for (let y = 0; y < FS; y++) for (let x = 0; x < FS; x++) {
+    const [su, sv] = f([(x + .5) / FS, (y + .5) / FS]);
+    const sx = Math.min(FS - 1, Math.max(0, Math.floor(su * FS))), sy = Math.min(FS - 1, Math.max(0, Math.floor(sv * FS)));
+    m[y * FS + x] = sy * FS + sx;
+  }
+  return m;
+}
+function stopCam() { const C = P.cam; if (C) { C.alive = false; if (C.stream) C.stream.getTracks().forEach(t => t.stop()); } }
+async function openCam(fileIn) {
+  stopCam();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 720}, height: {ideal: 720}}, audio: false});
+    const video = h('video', {playsinline: '', muted: '', autoplay: ''}); video.muted = true; video.srcObject = stream; await video.play().catch(() => {});
+    P.cam = {stream, video, filter: (P.cam && P.cam.filter) || 'normal'};
+    P.me.pick = 'cam'; saveMe(); renderJoin();
+  } catch (e) { fileIn.click(); }
+}
+async function stillCam(file) {
+  stopCam();
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+  P.cam = {img, filter: (P.cam && P.cam.filter) || 'normal'};
+  P.me.pick = 'cam'; saveMe(); renderJoin();
+}
+function renderCam(wrap, fileIn) {
+  const C = P.cam; C.alive = true;
+  const cv = h('canvas', {width: FS, height: FS, class: 'cam-cv'}), out = cv.getContext('2d');
+  const work = document.createElement('canvas'); work.width = work.height = FS; const wx = work.getContext('2d', {willReadFrequently: true});
+  const outData = out.createImageData(FS, FS), o32 = new Uint32Array(outData.data.buffer);
+  let map = null, mapFor = '', seed = 0, lastGlitch = 0;
+  const frame = now => {
+    if (!C.alive || !cv.isConnected) return;
+    const src = C.video || C.img;
+    const sw = C.video ? C.video.videoWidth : C.img.naturalWidth, sh = C.video ? C.video.videoHeight : C.img.naturalHeight;
+    if (sw && sh) {
+      const side = Math.min(sw, sh), sx = (sw - side) / 2, sy = C.video ? (sh - side) / 2 : Math.max(0, (sh - side) / 3);
+      wx.setTransform(C.video ? -1 : 1, 0, 0, 1, C.video ? FS : 0, 0); wx.drawImage(src, sx, sy, side, side, 0, 0, FS, FS);
+      const f = C.filter, animated = f === 'smelt' || f === 'glitch';
+      if (f === 'glitch' && now - lastGlitch > 160) { seed = Math.random() * 100; lastGlitch = now; mapFor = ''; }
+      if (animated && f === 'smelt') mapFor = '';
+      if (mapFor !== f) { map = fxMap(f, now / 1000, seed); mapFor = f; }
+      if (!map) out.drawImage(work, 0, 0);
+      else { const s32 = new Uint32Array(wx.getImageData(0, 0, FS, FS).data.buffer); for (let i = 0; i < map.length; i++) o32[i] = s32[map[i]]; out.putImageData(outData, 0, 0); }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  const chips = h('div', {class: 'fx-row'}, FILTERS.map(([k, label]) => h('button', {class: 'fx' + (C.filter === k ? ' on' : ''), text: label, onclick: e => {
+    C.filter = k; chips.querySelectorAll('.fx').forEach(b => b.classList.toggle('on', b === e.currentTarget)); haptic('tap');
+  }})));
+  const use = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 200; c.getContext('2d').drawImage(cv, 0, 0, 200, 200);
+    P.me.photo = c.toDataURL('image/jpeg', .82); P.me.emoji = null; P.me.pick = null; saveMe(); stopCam(); haptic('good'); renderJoin();
+  };
+  const back = () => { stopCam(); P.cam = null; P.me.pick = null; saveMe(); renderJoin(); };
+  wrap(h('h2', {text: 'Velg filter'}), h('p', {text: C.video ? 'Hold ansiktet inne i ringen.' : 'Filtrene treffer best når ansiktet er midt i bildet.'}),
+    h('div', {class: 'cam'}, cv, C.video ? h('i', {class: 'cam-ring'}) : null, C.video ? (C.video.className = 'cam-src', C.video) : null), // iPhone tegner bare video som ligger i siden
+    chips,
+    h('div', {class: 'p-bottom'},
+      h('button', {class: 'btn primary', text: C.video ? 'Ta bilde' : 'Bruk bildet', onclick: use}),
+      C.video ? null : h('button', {class: 'btn', text: 'Velg et annet bilde', onclick: () => fileIn.click()}),
+      h('button', {class: 'btn quiet small', text: 'Tilbake', onclick: back})));
+}
+
 function initialsAvatar(name) {
   const cols = ['#2a9fd6', '#d99a2b', '#d95b47', '#46a56b', '#8e6bbf', '#c4554b', '#3f8f9b'];
   const n = String(name || '?').trim(); let hsh = 0; for (const ch of n) hsh = (hsh * 31 + ch.codePointAt(0)) >>> 0;
@@ -2925,9 +3021,9 @@ function renderJoin() {
   };
   const fileIn = h('input', {type: 'file', accept: 'image/*', capture: 'user', class: 'hidden', onchange: async e => {
     const f = e.target.files[0]; if (!f) return;
-    try { P.me.photo = await selfieAvatar(f); P.me.emoji = null; P.me.pick = null; saveMe(); } catch { toast('Fikk ikke lest bildet. Prøv igjen.'); }
-    renderJoin();
+    try { await stillCam(f); } catch { toast('Fikk ikke lest bildet. Prøv igjen.'); renderJoin(); }
   }});
+  if (P.me.pick === 'cam') { if (P.cam) return renderCam(wrap, fileIn); P.me.pick = null; }
   if (P.me.pick === 'emoji') {
     const grid = h('div', {class: 'emoji-grid'}, EMOJIS.map(e => h('button', {class: 'em' + (P.me.emoji === e ? ' on' : ''), text: e, 'aria-label': e, onclick: () => { P.me.emoji = e; P.me.photo = null; P.me.pick = null; saveMe(); renderJoin(); }})));
     wrap(h('h2', {text: 'Velg en emoji'}), grid,
@@ -2935,17 +3031,18 @@ function renderJoin() {
     return;
   }
   const has = !!(P.me.photo || P.me.emoji);
-  const shot = h('button', {class: 'shot', 'aria-label': 'Ta bilde', onclick: () => fileIn.click()});
+  const cam = () => openCam(fileIn);
+  const shot = h('button', {class: 'shot', 'aria-label': 'Ta bilde', onclick: cam});
   if (P.me.photo) shot.append(h('img', {src: P.me.photo, alt: ''}));
   else if (P.me.emoji) shot.append(h('span', {class: 'shot-em', text: P.me.emoji}));
   else shot.innerHTML = CAMERA_ICON;
   const pickEmoji = () => { P.me.pick = 'emoji'; saveMe(); renderJoin(); };
   wrap(h('h2', {text: has ? 'Bra, ' + P.me.name : 'Ta et bilde eller velg en emoji'}),
-    h('p', {text: 'Vises ved navnet ditt på storskjermen.'}),
+    h('p', {text: 'Bildet kan ha morsomme filter.'}),
     shot, fileIn,
     h('div', {class: 'p-bottom'},
-      has ? h('button', {class: 'btn primary', text: 'Bli med', onclick: finish}) : h('button', {class: 'btn primary', text: 'Ta bilde', onclick: () => fileIn.click()}),
-      has ? h('div', {class: 'row2'}, h('button', {class: 'btn', text: 'Ta bilde', onclick: () => fileIn.click()}), h('button', {class: 'btn', text: 'Velg emoji', onclick: pickEmoji}))
+      has ? h('button', {class: 'btn primary', text: 'Bli med', onclick: finish}) : h('button', {class: 'btn primary', text: 'Ta bilde', onclick: cam}),
+      has ? h('div', {class: 'row2'}, h('button', {class: 'btn', text: 'Nytt bilde', onclick: cam}), h('button', {class: 'btn', text: 'Velg emoji', onclick: pickEmoji}))
           : h('button', {class: 'btn', text: 'Velg emoji', onclick: pickEmoji}),
       h('button', {class: 'btn quiet small', text: 'Endre navn', onclick: () => { P.me.step = 1; saveMe(); renderJoin(); }})));
 }
