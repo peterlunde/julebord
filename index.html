@@ -2060,16 +2060,15 @@ function stIntro(st) {
   if (H.S.intro === 'roles') {
     const two = H.S.traitor && H.S.traitor.ids.length > 1;
     add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: 'Hemmelige roller'}), h('div', {class: 'lead'},
-      h('p', {text: two ? 'To av dere er forrædere og får hemmelige oppdrag underveis i quizen.' : 'Én av dere er forræderen og får hemmelige oppdrag underveis i quizen.'}),
-      h('p', {text: 'Hold mobilen for deg selv. Når ingen ser, trykker du «Vis rollen min».'}),
-      h('p', {text: 'Før finalen stemmer alle på hvem de tror det er.'}))));
+      h('p', {text: two ? 'To av dere er forrædere.' : 'Én av dere er forræderen.'}),
+      h('p', {text: 'Skjul mobilen og trykk «Vis rollen min».'}))));
     return;
   }
   const quiz = H.S.intro === 'quiz';
   const lines = quiz
-    ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Ingen kunnskapsprøve. Det handler mest om hverandre, magefølelse og bløff.', `${hostQuestions().length} spørsmål. Før hver ny spørsmålstype får dere reglene.`]
+    ? ['Svar på mobilen. Reglene kommer underveis.']
     : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Riktig svar gir 100 poeng pluss opptil 50 for fart, og tegneren får like mye. Feil svar gir −' + WRONG + '.', `Alle tegner én gang, ${drawTime()} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
-  add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
+  add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? `${hostQuestions().length} spørsmål` : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function blindTease() {
   const sc = players().map(p => p.score).sort((a, b) => b - a);
