@@ -608,6 +608,14 @@ html,body{background:var(--night)}
 .qm-mic h2{margin:0;font-size:26px}
 .qm-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .pad-stop .qm-b{margin-top:10px;max-width:280px}
+.ed-zoom{display:grid;gap:12px}
+.ed-zprev{height:240px;border-radius:10px}
+.ed-seg{display:flex;gap:6px;flex-wrap:wrap}
+.ed-seg button{padding:8px 12px;border-radius:999px;background:var(--night2);color:var(--mist);font-weight:600;font-size:14px}
+.ed-seg button.on{background:var(--snow);color:var(--night)}
+.ed-zoom input[type=range]{width:100%;margin:14px 0 6px}
+.ed-zoom input[type=range]::-webkit-slider-thumb{width:24px;height:24px}
+.ed-zoom input[type=range]::-moz-range-thumb{width:24px;height:24px}
 </style>
 </head>
 <body>
@@ -951,15 +959,24 @@ const pics = {
   },
   async del(id) { await idb.del(id + ':img'); if (this.urls[id]) URL.revokeObjectURL(this.urls[id]); delete this.urls[id]; },
 };
+// Zoomen regnes i logaritmisk skala, så «jevn» også ser jevn ut for øyet
+const ZOOM_CURVES = {jevn: t => t, rask: t => 1 - Math.pow(1 - t, 2.2), sakte: t => Math.pow(t, 2.2)};
+function zoomAnim(img, q, dur, el, paused) {
+  const Z = Math.max(1.5, +q.zoomStart || 10), f = ZOOM_CURVES[q.zoomCurve] || ZOOM_CURVES.jevn, kf = [];
+  for (let i = 0; i <= 30; i++) { const t = i / 30; kf.push({transform: `scale(${Math.pow(Z, 1 - f(t)).toFixed(4)})`, offset: t}); }
+  const a = img.animate(kf, {duration: Math.max(500, dur), fill: 'forwards', easing: 'linear'});
+  a.currentTime = Math.max(0, Math.min(el, dur)); if (paused) a.pause();
+  return a;
+}
+const zoomDur = (q, total) => q.zoomTime ? Math.min(+q.zoomTime * 1000, total) : total;
 function zoomView(q, z) {
   const img = h('img', {alt: ''});
   const box = h('div', {class: 'zoom'}, img);
   pics.url(q.id).then(u => u || q.src).then(u => { if (u) img.src = u; else box.replaceChildren(h('p', {class: 'lead', style: 'padding:4vh', text: 'Ingen bilde lastet opp for dette spørsmålet. Legg det inn under Oppsett.'})); });
   img.style.transformOrigin = `${(q.fx ?? .5) * 100}% ${(q.fy ?? .5) * 100}%`;
   if (z) {
-    const el = Math.max(0, (z.pausedAt || Date.now()) - z.started) / 1000;
-    img.style.animation = `zoomout ${z.dur / 1000}s cubic-bezier(.45,0,.85,.55) ${-el}s forwards`;
-    if (z.pausedAt) img.style.animationPlayState = 'paused';
+    const el = Math.max(0, (z.pausedAt || Date.now()) - z.started);
+    zoomAnim(img, q, zoomDur(q, z.dur), el, !!z.pausedAt);
   }
   return box;
 }
@@ -3502,7 +3519,7 @@ function edForm(q) {
   if (T === 'choice' || T === 'hot') add(f, optionsField(q, T === 'choice'));
   if (T === 'bluff' || SPOKEN(T)) {
     if (T === 'audio') add(f, audioField(q));
-    if (T === 'zoom') add(f, imageField(q, true));
+    if (T === 'zoom') { const zf = zoomField(q); add(f, imageField(q, true, zf.refresh), zf.el); }
     add(f, fasitField(q));
   }
   if (T === 'time') {
@@ -3601,7 +3618,7 @@ function sliderField(q) {
   return h('div', {class: 'ed-grid4'}, num('min', 'Fra'), num('max', 'Til'), num('answer', 'Fasit'), h('label', {class: 'ed-field'}, h('span', {text: 'Enhet'}), unit));
 }
 function autoStep(q) { const r = Math.abs((+q.max || 0) - (+q.min || 0)); if (r <= 0) return 1; const s = Math.pow(10, Math.floor(Math.log10(r / 100))); return r < 20 ? .5 : Math.max(1, s); }
-function imageField(q, focusable) {
+function imageField(q, focusable, onChange) {
   const img = h('img', {alt: ''}), mark = focusable ? h('i', {class: 'focus'}) : null;
   const zone = h('div', {class: 'ed-drop', tabindex: 0}, h('div', {class: 'ed-drop-in'}, img, mark), h('span', {class: 'ed-drop-t', text: 'Slipp et bilde her, lim inn med Cmd+V, eller klikk for å velge'}));
   const file = h('input', {type: 'file', accept: 'image/*', class: 'hidden'});
@@ -3610,13 +3627,13 @@ function imageField(q, focusable) {
   const place = () => { if (mark) { mark.style.left = (q.fx ?? .5) * 100 + '%'; mark.style.top = (q.fy ?? .5) * 100 + '%'; } };
   const save = async fl => {
     if (!fl || !/^image\//.test(fl.type)) return toast('Det var ikke et bilde');
-    await pics.save(q.id, fl); q.hasImg = true; (ED.media[q.id] = ED.media[q.id] || {}).img = true; show(await pics.url(q.id)); edTouch(q);
+    await pics.save(q.id, fl); q.hasImg = true; (ED.media[q.id] = ED.media[q.id] || {}).img = true; show(await pics.url(q.id)); edTouch(q); onChange && onChange();
   };
   file.addEventListener('change', () => { if (file.files[0]) save(file.files[0]); });
   pics.url(q.id).then(u => show(u || q.src || null)); place();
   zone.addEventListener('click', e => {
     if (zone.classList.contains('has') && focusable && e.target === img) {
-      const r = img.getBoundingClientRect(); q.fx = +((e.clientX - r.left) / r.width).toFixed(3); q.fy = +((e.clientY - r.top) / r.height).toFixed(3); place(); edTouch(q); return;
+      const r = img.getBoundingClientRect(); q.fx = +((e.clientX - r.left) / r.width).toFixed(3); q.fy = +((e.clientY - r.top) / r.height).toFixed(3); place(); edTouch(q); onChange && onChange(); return;
     }
     if (!zone.classList.contains('has')) file.click();
   });
@@ -3625,9 +3642,33 @@ function imageField(q, focusable) {
   zone.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); zone.classList.remove('over'); save(e.dataTransfer.files[0]); });
   ED.paste = save;
   add(acts, h('button', {class: 'btn small', text: 'Bytt bilde', onclick: () => file.click()}),
-    h('button', {class: 'btn small', text: 'Fjern bilde', onclick: async () => { await pics.del(q.id); q.hasImg = false; (ED.media[q.id] = ED.media[q.id] || {}).img = false; show(q.src || null); edTouch(q); }}),
+    h('button', {class: 'btn small', text: 'Fjern bilde', onclick: async () => { await pics.del(q.id); q.hasImg = false; (ED.media[q.id] = ED.media[q.id] || {}).img = false; show(q.src || null); edTouch(q); onChange && onChange(); }}),
     focusable ? h('span', {class: 'ed-hint', text: 'Klikk i bildet der zoomen skal starte.'}) : null);
   return h('div', {class: 'ed-imgwrap'}, zone, file, acts);
+}
+function zoomField(q) {
+  const img = h('img', {alt: ''}), box = h('div', {class: 'zoom ed-zprev'}, img);
+  let anim = null;
+  const still = () => { if (anim) { anim.cancel(); anim = null; } img.style.transformOrigin = `${(q.fx ?? .5) * 100}% ${(q.fy ?? .5) * 100}%`; img.style.transform = `scale(${Math.max(1.5, +q.zoomStart || 10)})`; };
+  const refresh = () => { pics.url(q.id).then(u => { const src = u || q.src; if (src) img.src = src; box.classList.toggle('hidden', !src); }); still(); };
+  const val = h('b', {text: (q.zoomStart || 10) + 'x'});
+  const range = h('input', {type: 'range', min: 2, max: 20, step: 1, value: q.zoomStart || 10});
+  range.addEventListener('input', () => { q.zoomStart = +range.value; val.textContent = range.value + 'x'; still(); edTouch(q); });
+  const curve = h('div', {class: 'ed-seg'}, [['jevn', 'Jevn'], ['rask', 'Rask start'], ['sakte', 'Sakte start']].map(([k, label]) => {
+    const b = h('button', {class: (q.zoomCurve || 'jevn') === k ? 'on' : '', text: label, onclick: () => { q.zoomCurve = k; curve.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); edTouch(q); play(); }});
+    return b;
+  }));
+  const secs = h('input', {type: 'number', min: 3, step: 1, value: q.zoomTime || '', placeholder: String(q.time || 30), class: 'ed-num'});
+  secs.addEventListener('input', () => { q.zoomTime = secs.value === '' ? null : Math.max(3, +secs.value); edTouch(q); });
+  const play = () => { still(); img.style.transform = ''; anim = zoomAnim(img, q, zoomDur(q, (q.time || 30) * 1000), 0, false); };
+  const el = h('div', {class: 'ed-zoom'},
+    h('div', {class: 'ed-inline'}, h('span', {class: 'ed-hint', text: 'Slik starter bildet'}), h('button', {class: 'btn small', text: 'Spill av zoomen', onclick: play}), h('button', {class: 'btn small quiet', text: 'Tilbake til start', onclick: still})),
+    box,
+    h('label', {class: 'ed-field'}, h('span', null, 'Startzoom ', val), range),
+    h('div', {class: 'ed-field'}, h('span', {text: 'Kurve'}), curve),
+    h('label', {class: 'ed-field'}, h('span', {text: 'Sekunder før bildet er helt ute. Tomt betyr hele svartiden.'}), secs));
+  refresh();
+  return {el, refresh};
 }
 function audioField(q) {
   const st = h('span', {class: 'ed-hint', text: ''});
