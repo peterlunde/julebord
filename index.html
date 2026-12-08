@@ -1151,7 +1151,7 @@ function viewFor(pid) {
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
     const up = upcomingMission(pid);
-    if (up) return {...base, s: 'wait', key: 'mis' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.qi), title: 'Hemmelig oppdrag', sub: 'Neste spørsmål: ' + up, vib: true};
+    if (up) return {...base, s: 'wait', key: 'mis' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.qi), title: 'Hemmelig oppdrag', sub: 'Neste spørsmål: ' + up, vib: inTwist()}; // vibrer bare når alle andre også gjør det
     if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises igjen i finalen. Se på skjermen.', vib: true};
     if (blindNow()) return {...base, s: 'wait', key: 'bb' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.round), big: gain ? (gain > 0 ? '+' : '−') + Math.abs(gain) : null, title: gain ? 'Denne runden' : 'Ingen poeng denne runden', sub: 'Stillingen er hemmelig til finalen.'};
     const passed = B.after.slice(r + 1).filter(o => B.rb(o) < B.rb(pid)).map(pname);
