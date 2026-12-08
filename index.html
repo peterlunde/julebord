@@ -1462,7 +1462,7 @@ const RULES = {
   hot: {title: 'Hva svarte kollegaen?', steps: [
     'Én av dere velger i hemmelighet det alternativet som ligner mest på seg selv.',
     'Resten gjetter hva hen valgte.',
-    'Riktig gjetning gir 100 poeng. Den som svarte, får opptil 100 etter hvor mange som gjettet riktig.']},
+    'Riktig gjetning gir 100 poeng. Den som svarte, får 50 for å svare, pluss opptil 50 etter hvor mange som gjettet riktig.']},
   time: {title: 'Tidsfølelse', steps: [
     'Vent til det står «Klokka går».',
     'Tell i hodet, og trykk «Nå» når du tror tiden er inne.',
@@ -1610,7 +1610,7 @@ function closeQuestion() {
     const t = ans[z.target]; z.tans = t ? t.v : null; P[z.target] = 0;
     let n = 0, right = 0;
     for (const [pid, a] of Object.entries(ans)) { if (pid === z.target || !H.S.players[pid]) continue; const ok = t && a.v === t.v; P[pid] = ok ? 100 : 0; hit[pid] = !!ok; n++; if (ok) right++; }
-    if (t && n) P[z.target] = Math.round(100 * right / n);
+    if (t) P[z.target] = 50 + (n ? Math.round(50 * right / n) : 0);
     hit[z.target] = (P[z.target] || 0) > 0;
   } else if (q.type === 'time') {
     const tg = q.target || 15;
