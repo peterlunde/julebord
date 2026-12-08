@@ -2060,12 +2060,22 @@ function stIntro(st) {
   if (quiz && H.S.traitor) lines.push(`${H.S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'}. Sjekk mobilen for å se din rolle.`);
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
+function blindTease() {
+  const sc = players().map(p => p.score).sort((a, b) => b - a);
+  if (sc.length < 2) return 'Alt kan skje';
+  const gap = sc[0] - sc[1], near = sc.filter(x => sc[0] - x <= 100).length;
+  if (gap === 0) return 'Det står likt på toppen';
+  if (near >= 3) return `${near} av dere er innenfor 100 poeng fra ledelsen`;
+  if (gap <= 200) return `Under ${Math.ceil((gap + 1) / 50) * 50} poeng skiller de to øverste`;
+  return 'Lederen har en luke, men den kan fortsatt tettes';
+}
 function stBoardBlind(st) {
   const S = H.S, B = boardData(), qs = hostQuestions();
   const left = S.phase === 'quiz' ? qs.length - S.quiz.idx - 1 : qs.length - S.draw.qi - 1;
   const ps = players().slice().sort((a, b) => (B.now[b.pid] - B.prev[b.pid]) - (B.now[a.pid] - B.prev[a.pid]));
   add(st, h('div', {class: 'center-col'},
-    h('h1', {class: 'display', text: 'Stillingen er hemmelig'}),
+    h('p', {class: 'lead', text: 'Stillingen er hemmelig'}),
+    h('h1', {class: 'display', text: blindTease()}),
     h('p', {class: 'lead', text: left > 0 ? `${left} ${left === 1 ? 'punkt' : 'punkter'} igjen. Vinneren kåres i finalen.` : 'Neste: finalen.'}),
     h('div', {class: 'blind-row'}, ps.map((p, i) => { const g = B.now[p.pid] - B.prev[p.pid]; return h('div', {class: 'blind-p land', style: `animation-delay:${i * 90}ms`}, avatarImg(p.avatar), h('span', {class: 'nm', text: p.name}), h('span', {class: 'g' + (g > 0 ? ' up' : g < 0 ? ' down' : ''), text: g ? (g > 0 ? '+' : '−') + Math.abs(g) : '0'})); }))));
   beep(330, .2, 'triangle', .06);
