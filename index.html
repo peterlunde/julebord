@@ -3953,7 +3953,9 @@ function traitorOn() { return cfg().traitor === true; }
 function assignTraitors() {
   const S = H.S, ids = Object.keys(S.players);
   if (!traitorOn() || ids.length < 3) { S.traitor = null; return; }
-  const n = ids.length >= 8 ? 2 : 1, tids = shuffle(ids.filter(x => x !== qmPid())).slice(0, n);
+  const pool = ids.filter(x => x !== qmPid() && !S.players[x].bot); // demospillere og quizmaster kan ikke bli forræder
+  if (!pool.length) { S.traitor = null; return; }
+  const n = ids.length >= 8 ? 2 : 1, tids = shuffle(pool).slice(0, n);
   const qs = hostQuestions(), per = n === 2 ? 2 : 3, missions = [], used = new Set();
   for (const t of tids) {
     const cand = shuffle(qs.map((q, i) => i).filter(i => i > 0 && MISSIONS[qs[i].type] && !used.has(i) && !(qs[i].type === 'hot' && qs[i].target === t)));
