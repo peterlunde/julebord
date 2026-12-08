@@ -600,6 +600,14 @@ html,body{background:var(--night)}
 .miss-flash b{font-size:12vh;line-height:1}
 .miss-flash span{font-size:4.4vh;color:var(--russet);font-weight:700}
 @keyframes mf{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.p-qm{display:flex;flex-direction:column;gap:14px;flex:1}
+.qm-fasit{background:var(--night2);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.qm-fasit span{font-size:13px;color:var(--mist)}
+.qm-fasit b{font-size:24px;color:var(--russet)}
+.qm-mic{margin-top:auto;display:flex;flex-direction:column;gap:12px}
+.qm-mic h2{margin:0;font-size:26px}
+.qm-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.pad-stop .qm-b{margin-top:10px;max-width:280px}
 </style>
 </head>
 <body>
@@ -744,6 +752,11 @@ function lev(a, b) {
   return prev[b.length];
 }
 /* returns 'ok' | 'close' | 'no' */
+function judgeStrict(guess, accepts) {
+  // bare skrivefeil, ikke «inneholder»: «Ikke geitebukker» er en bløff, ikke fasit
+  const g = norm(guess); if (!g) return false;
+  return [].concat(accepts).some(a => { const n = norm(a); return n && lev(g, n) <= (n.length <= 4 ? 0 : n.length <= 8 ? 1 : 2); });
+}
 function judge(guess, accepts) {
   const g = norm(guess); if (!g) return 'no';
   let best = 'no';
@@ -1115,6 +1128,7 @@ function hostMsg(pid, m) {
     case 'bet': if (p) onBet(pid, m.v); break;
     case 'steal': if (p) onSteal(pid, m.v); break;
     case 'wheel': if (p) onWheel(pid, m.v); break;
+    case 'judge': { const z = micZ(); if (!z || !z.mic) break; const ok = H.S.phase === 'quiz' ? pid === qmPid() : pid === z.order[z.round]; if (ok) micJudge(!!m.ok); break; }
     case 'react': if (p) onReact(pid, m); break;
     case 'tvote': if (p) onTraitorVote(pid, m.v); break;
     case 'sb': case 'sp': case 'se': case 'su': case 'sc': if (p) onStroke(pid, m); break;
@@ -1185,7 +1199,9 @@ function viewFor(pid) {
     if (z.stage === 'announce') return pid === z.target
       ? {...base, s: 'wait', key: 'ann' + z.idx, big: 'Det er deg!', title: 'Du svarer denne gangen', sub: 'Svar ærlig. Du får poeng når de gjetter riktig.', hap: 'drama'}
       : {...base, s: 'wait', key: 'ann' + z.idx, title: `${pname(z.target)} svarer denne gangen`, sub: 'Gjør deg klar til å gjette.'};
+    if (z.stage === 'bet' && noBet(pid, q, z)) return {...base, s: 'wait', key: 'nobet' + z.idx, title: 'Du står over satsingen', sub: sitsOut(pid, q) ? 'Du er quizmaster.' : 'Spørsmålet handler om deg.'};
     if (z.stage === 'bet') return {...base, s: 'bet', key: 'bet' + z.idx, max: BET_MAX, my: z.bets[pid], rem, dur: z.dur};
+    if (sitsOut(pid, q) && ['question', 'vote', 'reveal'].includes(z.stage)) return qmView(z, q);
     if (z.stage === 'question' && isReading(z)) {
       let text = q.text, sub = 'Gjør deg klar.';
       if (q.type === 'hot') {
@@ -1247,10 +1263,11 @@ function viewFor(pid) {
   }
   if (S.phase === 'scores') return {...base, s: 'wait', key: 'sc-' + S.after, title: `Du har ${p.score} poeng`, sub: 'Se stillingen på skjermen.'};
   if (S.phase === 'final') {
-    const ps = players().slice().sort((a, b) => b.score - a.score), n = ps.length, shown = S.final.shown, rank = ps.findIndex(x => x.pid === pid) + 1;
-    const mineShown = rank && n - rank < shown, justNow = rank && n - rank === shown - 1;
+    const ps = players().slice().sort((a, b) => b.score - a.score), n = ps.length, shown = S.final.shown, pos = ps.findIndex(x => x.pid === pid) + 1;
+    const rank = 1 + ps.filter(x => x.score > p.score).length;
+    const mineShown = pos && n - pos < shown, justNow = pos && n - pos === shown - 1;
     if (!mineShown) return {...base, s: 'wait', key: 'final' + shown, title: 'Hvem vinner?', sub: 'Se på skjermen.', hap: shown ? 'tick' : null};
-    return {...base, you: {...base.you, score: p.score}, s: 'wait', key: 'final' + shown, big: rank === 1 ? 'Vinner' : null, title: rank === 1 ? 'Du vant' : `Du ble nummer ${rank}`, sub: `${p.score} poeng.`, hap: justNow ? (rank === 1 ? 'win' : 'rise') : 'tick'};
+    return {...base, you: {...base.you, score: p.score}, s: 'wait', key: 'final' + shown, big: rank === 1 ? 'Vinner' : null, title: rank === 1 ? (ps.filter(x => x.score === p.score).length > 1 ? 'Delt seier' : 'Du vant') : `Du ble nummer ${rank}`, sub: `${p.score} poeng.`, hap: justNow ? (rank === 1 ? 'win' : 'rise') : 'tick'};
   }
   return {...base, s: 'wait', key: 'x', title: 'Vent litt …', sub: ''};
 }
@@ -1268,6 +1285,7 @@ function resultView0(q, z, pid) {
   if (q.type === 'who') {
     const top = (z.top || []).map(pname).join(' og ') || 'ingen';
     const mine = (z.top || []).includes(pid) ? ' Flertallet pekte på deg.' : '';
+    if (z.noMajority) return {s: 'res2', key, big, title: 'Ingen flertall', sub: 'Alle stemte forskjellig, så ingen fikk poeng.' + betLine};
     return {s: 'res2', key, big, title: !a ? 'Du stemte ikke' : z.hit[pid] ? 'Du stemte som flertallet' : 'Flertallet var uenig med deg', sub: `Flest stemmer: ${top}.${mine}${betLine}`};
   }
   if (q.type === 'whose') {
@@ -1313,6 +1331,14 @@ function hintText(d) {
 }
 
 const SPOKEN = t => t === 'text' || t === 'audio' || t === 'zoom';
+// spørsmål med fasit: quizmasteren vet svaret og står over disse
+const FACT = t => SPOKEN(t) || t === 'choice' || t === 'slider' || t === 'bluff';
+function qmPid() { const S = H.S; return S && S.qm && S.players[S.qm] ? S.qm : null; }
+function sitsOut(pid, q) { return !!q && pid === qmPid() && FACT(q.type); }
+// hvem som ikke kan satse på dette spørsmålet
+function noBet(pid, q, z) { return sitsOut(pid, q) || (q.type === 'hot' && pid === z.target) || (q.type === 'whose' && pid === z.owner); }
+const betOn = q => !!q.bet && q.type !== 'draw' && !SPOKEN(q.type);
+const TIME_TOL = tg => Math.max(2, tg * .25);
 /* ---- mikrofon: trykk «Jeg vet det», si svaret høyt, verten godkjenner ---- */
 function micZ() { const S = H.S; if (S.phase === 'quiz' && S.quiz && S.quiz.stage === 'question') { const q = hostQuestions()[S.quiz.idx]; return SPOKEN(q.type) ? S.quiz : null; } if (S.phase === 'draw' && S.draw && S.draw.stage === 'drawing') return S.draw; return null; }
 function micView(z, pid) {
@@ -1322,7 +1348,7 @@ function micView(z, pid) {
 function onBuzz(pid) {
   const z = micZ(); if (!z) return;
   if (H.S.phase === 'draw' && (pid === z.order[z.round] || z.guessed[pid])) return;
-  if (H.S.phase === 'quiz' && (z.answers[pid] || isReading(z))) return;
+  if (H.S.phase === 'quiz' && (z.answers[pid] || isReading(z) || pid === qmPid())) return;
   if (z.cool && (z.cool[pid] || 0) > Date.now()) return;
   z.queue = z.queue || [];
   if (z.mic === pid || z.queue.includes(pid)) return;
@@ -1335,6 +1361,11 @@ function resumeClock(z) {
   if (!z.pausedAt) return;
   z.started += Date.now() - z.pausedAt; z.pausedAt = null;
   resumeTimers();
+}
+function qmView(z, q) {
+  const base = {you: {name: pname(qmPid()), score: blindNow() ? null : (H.S.players[qmPid()] || {}).score}, react: false};
+  const live = z.stage === 'question' && SPOKEN(q.type) && z.mic;
+  return {...base, s: 'qm', key: 'qm' + z.idx + z.stage + (live ? z.mic : ''), text: q.text, fasit: q.type === 'bluff' ? tidy(q.answer) : fasitText(q), mic: live ? pname(z.mic) : null, spoken: SPOKEN(q.type) && z.stage === 'question'};
 }
 function flashHost(big, small) {
   const el = h('div', {class: 'miss-flash'}, h('b', {text: big}), small ? h('span', {text: small}) : null);
@@ -1475,6 +1506,7 @@ function quizBack(i) {
   if (i < 0) { if (H.S.qsnaps && H.S.qsnaps[0]) restoreScores(H.S.qsnaps[0]); H.S.qsnaps = {}; H.S.plan = null; H.S.traitor = null; return goIntro('quiz'); }
   // forget snapshots after i, so going forward again recalculates from here
   for (const k of Object.keys(H.S.qsnaps || {})) if (+k > i) delete H.S.qsnaps[k];
+  if (H.S.traitor) H.S.traitor.missions.forEach(m => { if (m.idx >= i) { m.done = null; delete m.base; } });
   if (H.S.rulesSeen && qs[i]) {
     const rk = ruleKey(qs[i]); if (rk && !qs.slice(0, i).some(q => ruleKey(q) === rk)) delete H.S.rulesSeen[rk];
     if (qs[i].steal && !qs.slice(0, i).some(q => q.steal)) delete H.S.rulesSeen.steal;
@@ -1637,10 +1669,10 @@ function openQuestion(i) {
   if (H.S.qsnaps[i]) restoreScores(H.S.qsnaps[i]);
   snapScores(); H.S.qsnaps[i] = clone(H.S.snap);
   const z = H.S.quiz = {idx: i, stage: 'question', answers: {}, points: null, bets: {}, votes: {}};
-  if (q.type === 'hot') { z.target = q.target && H.S.players[q.target] ? q.target : pickHotTarget(); if (q.target) { H.S.hotCount = H.S.hotCount || {}; H.S.hotCount[z.target] = (H.S.hotCount[z.target] || 0) + 1; } }
+  if (q.type === 'hot') { z.target = q.target && H.S.players[q.target] && online(q.target) ? q.target : pickHotTarget(); if (q.target) { H.S.hotCount = H.S.hotCount || {}; H.S.hotCount[z.target] = (H.S.hotCount[z.target] || 0) + 1; } }
   if (q.type === 'whose') z.owner = ownerPid(q);
   H.S.rulesSeen = H.S.rulesSeen || {};
-  z.ruleQ = [ruleKey(q), q.steal && q.type !== 'draw' ? 'steal' : null, q.wheel && q.type !== 'draw' ? 'wheel' : null, q.bet && q.type !== 'draw' ? 'bet' : null].filter(k => k && !H.S.rulesSeen[k]);
+  z.ruleQ = [ruleKey(q), q.steal && q.type !== 'draw' ? 'steal' : null, q.wheel && q.type !== 'draw' ? 'wheel' : null, betOn(q) ? 'bet' : null].filter(k => k && !H.S.rulesSeen[k]);
   if (z.ruleQ.length) return showRule();
   proceedQuestion();
 }
@@ -1729,7 +1761,7 @@ function proceedQuestion() {
     saveHost(); renderHost(); pushViews(); beep(392, .12, 'triangle', .1); beep(587, .25, 'triangle', .1, .12);
     return;
   }
-  if (q.bet) {
+  if (betOn(q)) {
     z.stage = 'bet'; z.started = Date.now(); z.dur = 20000;
     H.timer = setTimeout(startQuestion, z.dur);
     saveHost(); renderHost(); pushViews(); beep(220, .25, 'sawtooth', .05); beep(330, .3, 'sawtooth', .05, .2);
@@ -1754,15 +1786,16 @@ function ownerNames() { return [...new Set(hostQuestions().filter(q => q.type ==
 function unmatchedOwners() { return ownerNames().filter(n => !ownerPid({owner: n})); }
 function pickHotTarget() {
   const S = H.S; S.hotCount = S.hotCount || {};
-  const ids = Object.keys(S.players).sort((a, b) => (S.hotCount[a] || 0) - (S.hotCount[b] || 0) || Math.random() - .5);
+  const on = Object.keys(S.players).filter(online), ids = (on.length ? on : Object.keys(S.players)).sort((a, b) => (S.hotCount[a] || 0) - (S.hotCount[b] || 0) || Math.random() - .5);
   const t = ids[0]; if (t) S.hotCount[t] = (S.hotCount[t] || 0) + 1; return t;
 }
 function hotText(q, z) { return (q.text || '').replace(/\{navn\}/gi, pname(z.target)); }
 function onBet(pid, amount) {
   const z = H.S.quiz; if (H.S.phase !== 'quiz' || !z || z.stage !== 'bet' || z.bets[pid] != null) return;
+  const q = hostQuestions()[z.idx]; if (noBet(pid, q, z)) return;
   z.bets[pid] = Math.max(0, Math.min(BET_MAX, Math.round(+amount || 0)));
   saveHost(); pushView(pid); renderHost();
-  const act = Object.keys(H.S.players).filter(online);
+  const act = Object.keys(H.S.players).filter(x => online(x) && !noBet(x, q, z));
   if (act.length && act.every(x => z.bets[x] != null)) { clearTimeout(H.timer); H.timer = setTimeout(startQuestion, 800); }
 }
 function onAnswer(pid, m) {
@@ -1770,6 +1803,7 @@ function onAnswer(pid, m) {
   if (z.stage === 'vote') return onVote(pid, m.v);
   if (z.stage !== 'question' || z.answers[pid] || isReading(z)) return;
   const q = hostQuestions()[z.idx];
+  if (sitsOut(pid, q)) return;
   let v = m.v;
   if (q.type === 'choice' || q.type === 'hot') { v = Number(v); if (!(v >= 0 && v < q.options.length)) return; }
   else if (q.type === 'slider') { v = Number(v); if (!isFinite(v)) return; v = Math.min(q.max, Math.max(q.min, v)); }
@@ -1779,7 +1813,7 @@ function onAnswer(pid, m) {
   else { v = String(v || '').trim().slice(0, 80); if (!v) return; }
   z.answers[pid] = {v, at: Date.now() - z.started};
   saveHost(); pushView(pid); renderAnsweredRow();
-  const act = Object.keys(H.S.players).filter(x => online(x) && !(q.type === 'whose' && x === z.owner));
+  const act = Object.keys(H.S.players).filter(x => online(x) && !(q.type === 'whose' && x === z.owner) && !sitsOut(x, q));
   if (act.length && act.every(x => z.answers[x])) { clearTimeout(H.timer); H.timer = setTimeout(closeQuestion, 700); }
 }
 function onDraft(pid, m) {
@@ -1802,22 +1836,22 @@ function openVote() {
   z.knew = {};
   for (const [pid, a] of Object.entries(z.answers)) {
     if (!H.S.players[pid]) continue;
-    if (!fillT && judge(a.v, [q.answer, ...(q.alsoOk || [])]) === 'ok') { z.knew[pid] = true; continue; }
+    if (!fillT && judgeStrict(a.v, [q.answer, ...(q.alsoOk || [])])) { z.knew[pid] = true; continue; }
     const dup = opts.find(o => norm(o.text) === norm(a.v));
     if (dup) { if (dup.id !== 'T') dup.by.push(pid); else z.knew[pid] = true; }
     else opts.push({id: 'F' + pid, text: tidy(a.v), by: [pid]});
   }
   z.opts = shuffle(opts); z.stage = 'vote'; z.started = Date.now(); z.dur = 30000;
-  if (fillT && opts.length < 2) return closeQuestion();
+  if (fillT && opts.length < 2) { toast('For få svar til å stemme. Ingen poeng denne gangen.'); return closeQuestion(); }
   H.timer = setTimeout(closeQuestion, z.dur);
   saveHost(); renderHost(); pushViews(); beep(440, .12, 'triangle', .08);
 }
 function onVote(pid, v) {
-  const z = H.S.quiz; if (z.votes[pid] || (z.knew && z.knew[pid])) return;
+  const z = H.S.quiz; if (z.votes[pid] || (z.knew && z.knew[pid]) || sitsOut(pid, hostQuestions()[z.idx])) return;
   const o = (z.opts || []).find(o => o.id === v); if (!o || o.by.includes(pid)) return;
   z.votes[pid] = {v, at: Date.now() - z.started};
   saveHost(); pushView(pid); renderAnsweredRow();
-  const act = Object.keys(H.S.players).filter(x => online(x) && !(z.knew && z.knew[x]));
+  const act = Object.keys(H.S.players).filter(x => online(x) && !(z.knew && z.knew[x]) && !sitsOut(x, hostQuestions()[z.idx]));
   if (act.length && act.every(x => z.votes[x])) { clearTimeout(H.timer); H.timer = setTimeout(closeQuestion, 700); }
 }
 function closeQuestion() {
@@ -1831,8 +1865,8 @@ function closeQuestion() {
   const P = {}, hit = {}, ans = z.answers, add = (pid, n) => { P[pid] = (P[pid] || 0) + n; };
   if (q.type === 'who') {
     const cnt = {}; for (const a of Object.values(ans)) cnt[a.v] = (cnt[a.v] || 0) + 1;
-    const max = Math.max(0, ...Object.values(cnt)); z.cnt = cnt; z.top = Object.keys(cnt).filter(k => cnt[k] === max);
-    for (const [pid, a] of Object.entries(ans)) { const ok = z.top.includes(a.v); P[pid] = ok ? 100 : 0; hit[pid] = ok; }
+    const max = Math.max(0, ...Object.values(cnt)); z.cnt = cnt; z.top = Object.keys(cnt).filter(k => cnt[k] === max); z.noMajority = max < 2 && Object.keys(ans).length > 2;
+    for (const [pid, a] of Object.entries(ans)) { const ok = !z.noMajority && z.top.includes(a.v); P[pid] = ok ? 100 : 0; hit[pid] = ok; }
   } else if (q.type === 'whose') {
     for (const [pid, a] of Object.entries(ans)) { const ok = !!z.owner && a.v === z.owner; P[pid] = ok ? 100 : 0; hit[pid] = ok; if (!ok && z.owner) add(z.owner, 30); }
     if (z.owner) { P[z.owner] = P[z.owner] || 0; hit[z.owner] = P[z.owner] > 0; }
@@ -1844,7 +1878,7 @@ function closeQuestion() {
     hit[z.target] = (P[z.target] || 0) > 0;
   } else if (q.type === 'time') {
     const tg = q.target || 15;
-    for (const [pid, a] of Object.entries(ans)) { P[pid] = Math.round(150 * Math.max(0, 1 - Math.abs(a.v - tg) / 4)); hit[pid] = P[pid] >= 100; }
+    for (const [pid, a] of Object.entries(ans)) { P[pid] = Math.round(150 * Math.max(0, 1 - Math.abs(a.v - tg) / TIME_TOL(tg))); hit[pid] = P[pid] >= 100; }
   } else if (q.type === 'fill') {
     const cnt = {}; Object.values(z.votes).forEach(vt => { cnt[vt.v] = (cnt[vt.v] || 0) + 1; });
     const max = Math.max(0, ...Object.values(cnt)); z.cnt = cnt; z.top = max ? Object.keys(cnt).filter(k => cnt[k] === max) : [];
@@ -1868,6 +1902,7 @@ function closeQuestion() {
       P[pid] = pts; hit[pid] = q.type === 'slider' ? pts >= 100 : pts > 0;
     }
   }
+  const qm = qmPid(); if (qm && FACT(q.type)) { P[qm] = 0; hit[qm] = false; }
   z.points = P; z.hit = hit; z.betRes = {};
   for (const [pid, b] of Object.entries(z.bets || {})) if (b > 0 && H.S.players[pid]) z.betRes[pid] = hit[pid] ? b : -b;
   for (const pid of Object.keys(H.S.players)) {
@@ -1875,7 +1910,7 @@ function closeQuestion() {
     const st = stat(pid); if (hit[pid]) { st.streak++; st.cold = 0; } else { st.streak = 0; st.cold++; }
   }
   if (q.steal || q.wheel) {
-    const when = pid => q.type === 'bluff' ? (z.votes[pid] ? z.votes[pid].at : 0) : (ans[pid] ? ans[pid].at : 1e9);
+    const when = pid => q.type === 'bluff' ? (z.votes[pid] ? z.votes[pid].at : 0) : !ans[pid] ? 1e9 : q.type === 'time' ? Math.abs(ans[pid].v - (q.target || 15)) : q.type === 'slider' ? Math.abs(ans[pid].v - q.answer) : ans[pid].at;
     const winners = Object.keys(hit).filter(pid => hit[pid] && H.S.players[pid] && !(q.type === 'hot' && pid === z.target) && !(q.type === 'whose' && pid === z.owner));
     z.fastest = winners.sort((a, b) => when(a) - when(b))[0] || null;
     if (q.steal) z.stealer = z.fastest;
@@ -1929,7 +1964,7 @@ function nextRound() {
   const d = H.S.draw; clearTimers(); H.strokes = [];
   d.round++;
   if (d.round >= d.order.length) return afterItem(d.qi);
-  if (!H.S.players[d.order[d.round]]) return nextRound();
+  if (!H.S.players[d.order[d.round]] || !online(d.order[d.round])) return nextRound();
   if (!d.snaps) d.snaps = {};
   if (d.snaps[d.round]) restoreScores(d.snaps[d.round]);
   d.snaps[d.round] = Object.fromEntries(Object.entries(H.S.players).map(([pid, p]) => [pid, p.score]));
@@ -2066,7 +2101,7 @@ function stLobby(st) {
     h('div', null,
       h('h1', {class: 'display', text: 'Skann koden med mobilen for å bli med'}),
       h('div', {class: 'roster'}, ps.length
-        ? ps.map(p => h('figure', {class: 'land' + (online(p.pid) ? '' : ' off')}, avatarImg(p.avatar), h('figcaption', {text: p.name})))
+        ? ps.map(p => h('figure', {class: 'land' + (online(p.pid) ? '' : ' off')}, avatarImg(p.avatar), h('figcaption', {text: p.name + (p.pid === H.S.qm ? ' (quizmaster)' : '')})))
         : h('p', {class: 'lead', text: 'Ingen har sjekket inn ennå.'})))));
 }
 function stIntro(st) {
@@ -2427,6 +2462,7 @@ function stQuizExtra(st, z, q, count) {
 function renderAnsweredRow() {
   const el = $('#answered'); if (!el || H.S.phase !== 'quiz') return;
   const z = H.S.quiz, total = players().length, ids = Object.keys(z.stage === 'vote' ? z.votes : z.answers).filter(pid => H.S.players[pid]);
+  if (hostQuestions()[z.idx].type === 'time' && z.stage === 'question') return fill(el, h('span', {text: ids.length ? `${ids.length} av ${total} har trykket` : ''}));
   fill(el, ids.map(pid => avatarImg(pav(pid), 'land')), h('span', {text: ids.length ? `${ids.length} av ${total} har svart` : ''}));
 }
 function stScores(st) {
@@ -2488,9 +2524,11 @@ function redrawAll() { if (!H.canvas) return; const ctx = H.canvas.getContext('2
 
 function stFinal(st) {
   const ps = players().sort((a, b) => b.score - a.score), n = ps.length, shown = H.S.final.shown;
-  add(st, h('h1', {class: 'display', text: shown >= n ? 'Gratulerer, ' + (ps[0] ? ps[0].name : '') : 'Hvem vinner?'}),
+  const rankOf = p => 1 + ps.filter(x => x.score > p.score).length, wins = ps.filter(p => rankOf(p) === 1).map(p => p.name);
+  const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' og ' + a[a.length - 1] : a[0] || '';
+  add(st, h('h1', {class: 'display', text: shown >= n ? (wins.length > 1 ? `Delt seier, ${and(wins)}` : 'Gratulerer, ' + and(wins)) : 'Hvem vinner?'}),
     h('div', {class: 'podium'}, ps.slice().reverse().map((p, k) => {
-      const rank = n - k, visible = k < shown, win = rank === 1 && visible;
+      const rank = rankOf(p), visible = k < shown, win = rank === 1 && visible;
       return h('div', {class: 'fr' + (visible ? (k === shown - 1 ? ' land' : '') : ' hide') + (win ? ' win' : '')}, h('span', {class: 'rk', text: rank}), avatarImg(visible ? p.avatar : ''), h('span', {class: 'nm', text: visible ? p.name : ''}), h('span', {text: visible ? p.score : ''}));
     })));
 }
@@ -2585,7 +2623,7 @@ function qFields(q) {
       rows.push(h('div', {class: 'r'}, h('label', null, 'Sekunder', f.time)));
     } else if (q.type === 'time') {
       f.target = h('input', {type: 'number', value: q.target || 15, min: 3, max: 60});
-      rows.push(h('div', {class: 'r'}, h('label', null, 'Målet i sekunder', f.target), h('p', {class: 'mist', style: 'grid-column:span 3;margin:0', text: 'Ingen klokke vises. Treffer du innenfor ett sekund får du over 100 poeng.'})));
+      rows.push(h('div', {class: 'r'}, h('label', null, 'Målet i sekunder', f.target), h('p', {class: 'mist', style: 'grid-column:span 3;margin:0', text: 'Ingen klokke vises. Poengene regnes i prosent av målet, så lange mål er like rettferdige som korte.'})));
     } else if (q.type === 'bluff') {
       f.ans = h('input', {value: q.answer || '', placeholder: 'Ett til tre ord, for eksempel Geitebukker'});
       rows.push(h('p', {class: 'mist', text: 'Fungerer best som en setning med et hull (skriv ___) og en kort fasit på ett til tre ord. Da ligner alle svarene på hverandre. Velg et sant faktum som høres rart ut, og som nesten ingen vet.'}));
@@ -2755,6 +2793,10 @@ function setPlayers(body) {
   trOn.addEventListener('change', () => { store.set(K('settings'), Object.assign(cfg(), {traitor: trOn.checked})); if (!trOn.checked) H.S.traitor = null; saveHost(); });
   body.append(h('div', {class: 'qedit'}, h('label', {style: 'display:flex;gap:10px;align-items:center'}, rxOn, 'Mobilene kan sende emojier og korte meldinger til storskjermen'),
     h('label', {style: 'display:flex;gap:10px;align-items:center'}, trOn, 'Forræder med hemmelige oppdrag (velges når quizen starter)')));
+  const qmSel = h('select', {class: 'ed-sel'}, h('option', {value: '', text: 'Ingen'}), ps.filter(p => !p.bot).map(p => { const o = h('option', {value: p.pid, text: p.name}); if (p.pid === H.S.qm) o.selected = true; return o; }));
+  qmSel.addEventListener('change', () => { H.S.qm = qmSel.value || null; if (H.S.traitor && H.S.traitor.ids.includes(H.S.qm) && !H.S.traitor.revealed) { H.S.traitor = null; H.S.rolesDone = false; } saveHost(); renderHost(); pushViews(); });
+  body.append(h('div', {class: 'qedit'}, h('b', {text: 'Quizmaster'}),
+    h('p', {class: 'mist', text: 'Quizmasteren står over spørsmål med fasit og ser fasiten på mobilen i stedet. Der svaret sies høyt, dømmer hen med Riktig og Feil på mobilen. Er med som vanlig på spørsmålene om dere, tidsfølelse og tegning.'}), qmSel));
   const hasBots = ps.some(p => p.bot);
   body.append(h('div', {class: 'qedit'}, h('b', {text: 'Demospillere'}),
     h('p', {class: 'mist', text: 'Legg til tre falske spillere som svarer, stemmer og tegner av seg selv. De trykker aldri «Jeg vet det», så tegning og spørsmål som besvares høyt, er opp til dere som er ekte. Fjern dem før det starter på ordentlig.'}),
@@ -2910,6 +2952,7 @@ function renderPlayer(v) {
   if (s === 'vote') return renderVote(v);
   if (s === 'steal') return renderSteal(v);
   if (s === 'role') return renderRole(v);
+  if (s === 'qm') return renderQM(v);
   if (s === 'wheel') return renderWheel(v);
   if (s === 'tvote') return renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: 'Hvem er forræderen?'}), h('p', {class: 'mist', text: 'Stem på den du mistenker.'}),
@@ -2960,6 +3003,16 @@ function renderVote(v) {
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: v.text}), h('p', {class: 'mist', text: v.fill ? 'Hvilket svar er morsomst? Ditt eget er tatt bort.' : 'Hvilket svar er det riktige? Ditt eget er tatt bort.'}),
     h('div', {class: 'p-list'}, v.opts.map(o => h('button', {class: 'p-li', text: o.text, onclick: () => { P.T.send({t: 'ans', i: v.i, v: o.id}); hapClear(); haptic('tap'); }})))));
+}
+function renderQM(v) {
+  const judge = ok => { P.T.send({t: 'judge', ok}); haptic('tap'); };
+  renderPlayerShell(h('div', {class: 'p-qm'},
+    h('p', {class: 'mist', text: 'Du er quizmaster og står over dette spørsmålet.'}),
+    h('div', {class: 'p-q', text: v.text}),
+    h('div', {class: 'qm-fasit'}, h('span', {text: 'Fasit'}), h('b', {text: v.fasit || '–'})),
+    v.mic ? h('div', {class: 'qm-mic'}, h('h2', {text: `${v.mic} svarer`}),
+      h('div', {class: 'qm-b'}, h('button', {class: 'btn primary', text: 'Riktig', onclick: () => judge(true)}), h('button', {class: 'btn', text: 'Feil', onclick: () => judge(false)})))
+      : v.spoken ? h('p', {class: 'mist', text: 'Når noen trykker, dømmer du her.'}) : null));
 }
 function renderRole(v) {
   let open = false;
@@ -3091,7 +3144,8 @@ function renderPad(v) {
   const sz = SIZES.map((w, i) => h('button', {class: 'sz' + (i === 1 ? ' on' : ''), 'aria-label': 'Tykkelse', onclick: e => { pad.w = w; document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}, h('i', {style: `width:${5 + i * 7}px;height:${5 + i * 7}px`})));
   const undo = h('button', {class: 'btn small', text: 'Angre', onclick: () => { pad.strokes.pop(); P.T.send({t: 'su'}); redrawPad(); }});
   const clear = h('button', {class: 'btn small', text: 'Tøm', onclick: () => { pad.strokes = []; P.T.send({t: 'sc'}); redrawPad(); }});
-  const stop = h('div', {class: 'pad-stop'}, h('b'), h('span', {text: 'Ikke si noe. Vent på svaret.'}));
+  const jb = ok => h('button', {class: 'btn' + (ok ? ' primary' : ''), text: ok ? 'Riktig' : 'Feil', onclick: () => { P.T.send({t: 'judge', ok}); haptic('tap'); }});
+  const stop = h('div', {class: 'pad-stop'}, h('b'), h('span', {text: 'Ikke si noe. Er det riktig?'}), h('div', {class: 'qm-b'}, jb(true), jb(false)));
   renderPlayerShell(h('div', {class: 'pad'}, pTimer(v), h('div', {class: 'word', text: v.word}), h('div', {class: 'cvwrap'}, cv, stop),
     h('div', {class: 'tools'}, sw), h('div', {class: 'tools'}, sz, h('span', {class: 'sp'}), undo, clear)));
   const fit = () => {
@@ -3610,6 +3664,7 @@ function moreField(q) {
   const flags = h('div', {class: 'ed-inline'});
   const fl = {};
   for (const [k, label, tip] of [['steal', 'Stjel poeng', `Raskeste riktige svar tar ${STEAL} poeng fra en kollega`], ['wheel', 'Spinn hjulet', 'Raskeste riktige svar kan spinne hjulet: fire felt gir poeng, fire tar poeng'], ['bet', 'Dobbelt eller kvitt', `Alle kan satse opptil ${BET_MAX} poeng før spørsmålet`]]) {
+    if (k === 'bet' && SPOKEN(q.type)) continue;
     const c = fl[k] = h('input', {type: 'checkbox', checked: !!q[k]});
     c.addEventListener('change', () => {
       q[k] = c.checked;
@@ -3828,7 +3883,7 @@ function traitorOn() { return cfg().traitor === true; }
 function assignTraitors() {
   const S = H.S, ids = Object.keys(S.players);
   if (!traitorOn() || ids.length < 3) { S.traitor = null; return; }
-  const n = ids.length >= 8 ? 2 : 1, tids = shuffle(ids.slice()).slice(0, n);
+  const n = ids.length >= 8 ? 2 : 1, tids = shuffle(ids.filter(x => x !== qmPid())).slice(0, n);
   const qs = hostQuestions(), per = n === 2 ? 2 : 3, missions = [], used = new Set();
   for (const t of tids) {
     const cand = shuffle(qs.map((q, i) => i).filter(i => i > 0 && MISSIONS[qs[i].type] && !used.has(i) && !(qs[i].type === 'hot' && qs[i].target === t)));
@@ -3924,7 +3979,7 @@ function revealTraitor() {
   const max = Math.max(0, ...Object.values(cnt)); T.cnt = cnt; T.top = max ? Object.keys(cnt).filter(k => cnt[k] === max) : [];
   T.pts = {};
   const add = (pid, n) => { if (!H.S.players[pid]) return; T.pts[pid] = (T.pts[pid] || 0) + n; H.S.players[pid].score += n; };
-  for (const t of T.ids) { T.missions.filter(m => m.pid === t && m.done).forEach(() => add(t, 100)); if (!T.top.includes(t)) add(t, 200); }
+  for (const t of T.ids) { T.missions.filter(m => m.pid === t && m.done).forEach(() => add(t, 50)); if (!T.top.includes(t)) add(t, 150); }
   for (const [pid, v] of Object.entries(T.votes)) if (!T.ids.includes(pid) && T.ids.includes(v)) add(pid, 100);
   T.stage = 'reveal'; T.revealed = true;
   saveHost(); renderHost(); pushViews(); ding();
