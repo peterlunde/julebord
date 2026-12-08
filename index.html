@@ -1849,7 +1849,7 @@ function closeQuestion() {
   evalMissions(z.idx);
   saveHost(); renderHost(); pushViews(); ding();
 }
-function autoVictim() { const z = H.S.quiz; return Object.keys(H.S.players).filter(x => x !== z.stealer).sort((a, b) => H.S.players[b].score - H.S.players[a].score)[0]; }
+function autoVictim() { const z = H.S.quiz, ids = Object.keys(H.S.players).filter(x => x !== z.stealer); if (blindNow()) return ids[Math.floor(Math.random() * ids.length)]; return ids.sort((a, b) => H.S.players[b].score - H.S.players[a].score)[0]; }
 function goSteal() {
   const z = H.S.quiz; clearTimers();
   z.stage = 'steal'; z.started = Date.now(); z.dur = 15000;
