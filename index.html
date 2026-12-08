@@ -596,6 +596,10 @@ html,body{background:var(--night)}
 .wheel-txt .display{font-size:8vh;line-height:1.05;margin:0}
 .p-role{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px}
 .p-role h2{font-size:28px;margin:0}
+.miss-flash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;background:rgba(10,10,10,.82);z-index:60;pointer-events:none;animation:mf 2.6s ease forwards}
+.miss-flash b{font-size:12vh;line-height:1}
+.miss-flash span{font-size:4.4vh;color:var(--russet);font-weight:700}
+@keyframes mf{0%{opacity:0}8%{opacity:1}80%{opacity:1}100%{opacity:0}}
 </style>
 </head>
 <body>
@@ -1145,14 +1149,14 @@ function viewFor(pid) {
   const now = Date.now();
   if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.'};
   if (S.phase === 'intro' && S.intro === 'roles' && S.traitor) return S.traitor.ids.includes(pid)
-    ? {...base, s: 'role', key: 'role', title: 'Du er forræderen', sub: 'Du får hemmelige oppdrag underveis. Gjør dem uten å bli avslørt.', hap: 'drama'}
-    : {...base, s: 'role', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} og har hemmelige oppdrag. Følg med på rare svar.`, hap: 'drama'};
+    ? {...base, s: 'role', key: 'role', title: 'Du er forræderen', sub: 'Du får hemmelige oppdrag. Ikke bli avslørt.', hap: 'drama'}
+    : {...base, s: 'role', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} . Følg med på rare svar.`, hap: 'drama'};
   if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : S.intro === 'roles' ? 'Hemmelige roller' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
     const up = upcomingMission(pid);
     if (up) return {...base, s: 'wait', key: 'mis' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.qi), title: 'Hemmelig oppdrag', sub: 'Neste spørsmål: ' + up, hap: inTwist() ? 'drama' : null}; // vibrer bare når alle andre også gjør det
-    if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises igjen i finalen. Se på skjermen.', hap: 'drama'};
+    if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises i finalen.', hap: 'drama'};
     if (blindNow()) return {...base, s: 'wait', key: 'bb' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.round), big: gain ? (gain > 0 ? '+' : '−') + Math.abs(gain) : null, title: gain ? 'Denne runden' : 'Ingen poeng denne runden', sub: 'Stillingen er hemmelig til finalen.'};
     const passed = B.after.slice(r + 1).filter(o => B.rb(o) < B.rb(pid)).map(pname);
     const passedMe = B.after.slice(0, r).filter(o => B.rb(o) > B.rb(pid)).map(pname);
@@ -1179,13 +1183,13 @@ function viewFor(pid) {
     const rem = z.started + z.dur - now;
     if (z.stage === 'rules') { const r = RULES[z.rule]; return {...base, s: 'wait', key: 'rules' + z.idx + z.rule, title: r.title, sub: r.steps.join(' ')}; }
     if (z.stage === 'announce') return pid === z.target
-      ? {...base, s: 'wait', key: 'ann' + z.idx, big: 'Det er deg!', title: 'Du svarer denne gangen', sub: 'Velg det alternativet som ligner mest på deg. De andre skal gjette hva du velger, og du får poeng når de gjetter riktig.', hap: 'drama'}
-      : {...base, s: 'wait', key: 'ann' + z.idx, title: `${pname(z.target)} svarer denne gangen`, sub: `Gjør deg klar til å gjette hva ${pname(z.target)} velger.`};
+      ? {...base, s: 'wait', key: 'ann' + z.idx, big: 'Det er deg!', title: 'Du svarer denne gangen', sub: 'Svar ærlig. Du får poeng når de gjetter riktig.', hap: 'drama'}
+      : {...base, s: 'wait', key: 'ann' + z.idx, title: `${pname(z.target)} svarer denne gangen`, sub: 'Gjør deg klar til å gjette.'};
     if (z.stage === 'bet') return {...base, s: 'bet', key: 'bet' + z.idx, max: BET_MAX, my: z.bets[pid], rem, dur: z.dur};
     if (z.stage === 'question' && isReading(z)) {
-      let text = q.text, sub = 'Les spørsmålet. Svaret kommer straks.';
+      let text = q.text, sub = 'Gjør deg klar.';
       if (q.type === 'hot') {
-        if (pid === z.target) { text = (q.text || '').replace(/\b(mest|til|med|for|om|på|av|fra|hos|ved|enn) \{navn\}/gi, '$1 deg').replace(/\{navn\}s\b/gi, 'din').replace(/\{navn\}/gi, 'du'); sub = 'Du svarer denne gangen. Alternativene kommer straks.'; }
+        if (pid === z.target) { text = (q.text || '').replace(/\b(mest|til|med|for|om|på|av|fra|hos|ved|enn) \{navn\}/gi, '$1 deg').replace(/\{navn\}s\b/gi, 'din').replace(/\{navn\}/gi, 'du'); sub = 'Du svarer denne gangen.'; }
         else { text = hotText(q, z); sub = `${pname(z.target)} svarer. Du skal gjette hva.`; }
       }
       return {...base, s: 'read', key: 'rd' + z.idx, text, sub, ms: z.readUntil - now};
@@ -1199,7 +1203,7 @@ function viewFor(pid) {
       if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
       if (q.type === 'who') { v.people = Object.keys(S.players); if (a) v.my = pname(a.v); }
       if (q.type === 'whose') {
-        if (pid === z.owner) return {...base, s: 'wait', key: 'own' + z.idx, title: 'Dette er ditt!', sub: 'Ikke røp deg. Du får 30 poeng for hver som gjetter feil.'};
+        if (pid === z.owner) return {...base, s: 'wait', key: 'own' + z.idx, title: 'Dette er ditt!', sub: 'Ikke røp deg. +30 per feil gjetning.'};
         v.people = Object.keys(S.players).filter(x => x !== pid); v.type = 'who'; v.whose = true; if (a) v.my = pname(a.v);
       }
       if (q.type === 'time') { v.target = q.target || 15; v.rem = null; v.startsIn = Math.max(0, z.started - now); }
@@ -1332,6 +1336,10 @@ function resumeClock(z) {
   z.started += Date.now() - z.pausedAt; z.pausedAt = null;
   resumeTimers();
 }
+function flashHost(big, small) {
+  const el = h('div', {class: 'miss-flash'}, h('b', {text: big}), small ? h('span', {text: small}) : null);
+  document.body.append(el); setTimeout(() => el.remove(), 2600);
+}
 function micJudge(ok) {
   const z = micZ(); if (!z || !z.mic) return;
   const pid = z.mic, p = H.S.players[pid];
@@ -1357,10 +1365,12 @@ function micJudge(ok) {
       z.cool = z.cool || {}; z.cool[pid] = Date.now() + RETRY_MS;
       z.feed.push({pid, miss: true});
       send(pid, {t: 'toast', text: `Feil, −${WRONG} poeng`}); buzz();
+      send(z.order[z.round], {t: 'toast', text: 'Feil gjetning. Tegn videre.'});
       setTimeout(() => { if (micZ() === z) pushView(pid); }, RETRY_MS + 100);
     }
   }
   z.queue = (z.queue || []).filter(x => H.S.players[x] && !(z.guessed && z.guessed[x]) && !(H.S.phase === 'quiz' && z.answers[x]));
+  flashHost(`Feil, ${pname(pid)}`, z.queue.length ? `${pname(z.queue[0])} prøver` : H.S.phase === 'draw' ? 'Tegningen fortsetter' : 'Andre kan prøve');
   if (z.queue.length) { z.mic = z.queue.shift(); beep(880, .09, 'square', .07); }
   else {
     if (H.S.phase === 'draw') {
@@ -1668,55 +1678,44 @@ function endReading() {
   if (q && q.type === 'audio') setTimeout(() => clips.play(q.id, 'rev'), 600);
 }
 const RULES = {
-  mic: {title: 'Si svaret høyt', steps: [
-    'Vet du svaret? Trykk «Jeg vet det» på mobilen.',
-    'Den som trykker først, sier svaret høyt.',
-    `Riktig gir poeng. Feil gir −${WRONG}, og da er du ute.`]},
+  mic: {title: 'Trykk før du svarer', steps: [
+    'Trykk «Jeg vet det», og si svaret høyt.',
+    'Roper du uten å trykke, teller det ikke.',
+    `Feil: −${WRONG}, og neste får prøve.`]},
   who: {title: 'Hvem av oss?', steps: [
     'Stem på den som passer best.',
-    'Stemmer du på samme som de fleste andre, får du 100 poeng.']},
+    'Stem som flertallet: +100.']},
   hot: {title: 'Hva svarte kollegaen?', steps: [
-    'Én av dere velger i hemmelighet det alternativet som ligner mest på seg selv.',
-    'Resten gjetter hva hen valgte.',
-    'Riktig gjetning gir 100 poeng. Den som svarte, får 50 for å svare, pluss opptil 50 etter hvor mange som gjettet riktig.']},
+    'Én svarer i hemmelighet. Dere andre gjetter.',
+    'Riktig: +100. Den som svarte, får mer jo flere som treffer.']},
   time: {title: 'Tidsfølelse', steps: [
-    'Vent til det står «Klokka går».',
-    'Tell i hodet, og trykk «Nå» når du tror tiden er inne.',
-    'Den som er nærmest, får flest poeng.']},
+    'Tell i hodet fra «Klokka går».',
+    'Trykk når tiden er inne. Nærmest vinner.']},
   draw: {title: 'Tegn og gjett', steps: [
-    'Én tegner på mobilen og velger mellom to ord.',
-    'Vet du hva det er? Trykk «Jeg vet det» og si det høyt. Klokka og tegningen står stille mens du gjetter.',
-    `Riktig gir 100 poeng pluss opptil 50 for fart, og tegneren får like mye. Feil gir −${WRONG}.`]},
+    'Trykk «Jeg vet det», og si svaret høyt.',
+    `Feil: −${WRONG}, og tegningen fortsetter.`,
+    'Riktig: poeng til deg og tegneren.']},
   whose: {title: 'Hvem sitt er dette?', steps: [
-    'Du får se en gammel post, tweet eller et profilbilde fra en av dere.',
-    'Gjett hvem det er på mobilen. Den det gjelder, får ikke gjette.',
-    'Riktig gir 100 poeng. Den det gjelder, får 30 for hver som gjetter feil.']},
-  fill: {title: 'Fyll inn, morsomst vinner', steps: [
-    'Skriv en slutt på setningen på mobilen.',
-    'Svarene vises uten navn. Stem på det morsomste. Ditt eget kan du ikke stemme på.',
-    'Du får 50 poeng for hver stemme, og det morsomste svaret får 50 ekstra.']},
+    'Gjett hvem det tilhører.',
+    'Riktig: +100. Eieren får poeng for hver som bommer.']},
+  fill: {title: 'Morsomst vinner', steps: [
+    'Fyll inn setningen.',
+    'Stem på det morsomste. +50 per stemme.']},
   choice: {title: 'Flervalg', steps: [
-    'Trykk på svaret ditt på mobilen.',
-    'Riktig svar gir 100 poeng, pluss opptil 50 for fart.']},
+    'Riktig: +100. Raskt svar gir bonus.']},
   slider: {title: 'Gjett tallet', steps: [
-    'Skriv tallet eller dra slideren på mobilen.',
-    'Svaret sendes automatisk når tiden er ute.',
-    'Blink gir 150 poeng. Jo lenger unna, jo færre.']},
+    'Skriv eller dra. Nærmest får mest.']},
   bet: {title: 'Dobbelt eller kvitt', steps: [
-    `Før neste spørsmål kan du satse opptil ${BET_MAX} poeng.`,
-    'Klarer du spørsmålet, vinner du det du satset.',
-    'Bommer du, mister du det. Du kan også stå over.']},
+    `Sats opptil ${BET_MAX} poeng på neste spørsmål.`,
+    'Riktig: du vinner innsatsen. Feil: du mister den.']},
   steal: {title: 'Stjel poeng', steps: [
-    `Den som svarer riktig raskest, får stjele ${STEAL} poeng.`,
-    'Du velger selv hvem du stjeler fra.']},
+    `Raskest med riktig svar stjeler ${STEAL} poeng fra hvem hen vil.`]},
   wheel: {title: 'Spinn hjulet', steps: [
-    'Den som svarer riktig raskest, får spinne hjulet.',
-    'Fire felt gir poeng og fire tar poeng. Best er +150, verst er −100.',
-    'Du kan også si nei takk og beholde det du har.']},
+    'Raskest med riktig svar kan spinne.',
+    'Fra −100 til +150. Du kan si nei takk.']},
   bluff: {title: 'Bløff', steps: [
     'Skriv et falskt svar som høres ekte ut.',
-    'Stem på svaret du tror er det riktige.',
-    'Riktig svar gir 100 poeng. Du får 50 for hver du lurer.']},
+    'Finn det riktige: +100. Lur noen: +50 per stykk.']},
 };
 const RULE_SUB = {audio: 'Et produktnavn spilles baklengs.', zoom: 'Bildet zoomer sakte ut.'};
 const ruleKey = q => SPOKEN(q.type) ? 'mic' : RULES[q.type] ? q.type : null;
@@ -2081,7 +2080,7 @@ function stIntro(st) {
   const quiz = H.S.intro === 'quiz';
   const lines = quiz
     ? ['Svar på mobilen. Reglene kommer underveis.']
-    : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Riktig svar gir 100 poeng pluss opptil 50 for fart, og tegneren får like mye. Feil svar gir −' + WRONG + '.', `Alle tegner én gang, ${drawTime()} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
+    : ['Trykk «Jeg vet det» før du sier noe.', `Feil: −${WRONG}, og tegningen fortsetter.`, `Riktig: poeng til deg og tegneren. ${drawTime()} sekunder per tegning.`];
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? `${hostQuestions().length} spørsmål` : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function blindTease() {
@@ -2181,8 +2180,8 @@ function stQuiz(st) {
     add(st, ...foot(count));
     return;
   }
-  if (q.wheel && (z.stage === 'question' || z.stage === 'vote')) add(st, h('div', {class: 'flagpill'}, h('b', {text: 'Spinn hjulet'}), h('span', {text: ' Raskeste riktige svar får spinne hjulet'})));
-  if (q.steal && (z.stage === 'question' || z.stage === 'vote')) add(st, h('div', {class: 'flagpill'}, h('b', {text: 'Stjel poeng'}), h('span', {text: ` Raskeste riktige svar tar ${STEAL} poeng fra en kollega`})));
+  if (q.wheel && (z.stage === 'question' || z.stage === 'vote')) add(st, h('div', {class: 'flagpill'}, h('b', {text: 'Spinn hjulet'}), h('span', {text: ' Raskest med riktig svar kan spinne'})));
+  if (q.steal && (z.stage === 'question' || z.stage === 'vote')) add(st, h('div', {class: 'flagpill'}, h('b', {text: 'Stjel poeng'}), h('span', {text: ` Raskest med riktig svar stjeler ${STEAL}`})));
   if (stQuizExtra(st, z, q, count)) return;
   const audio = q.type === 'audio' ? h('div', {class: 'audio'},
     h('button', {class: 'btn', onclick: () => clips.play(q.id, 'rev'), text: 'Spill baklengs'}),
@@ -2191,14 +2190,14 @@ function stQuiz(st) {
   if (z.stage === 'question') {
     add(st, h('h1', {class: 'display qtext', text: q.text}), audio);
     if (q.type === 'choice') add(st, h('div', {class: 'opts'}, q.options.map((o, i) => h('div', {class: 'opt o' + i}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o})))));
-    if (q.type === 'slider') add(st, h('p', {class: 'hintline', text: `Svar med slideren på mobilen, fra ${fmtNum(q.min, q.unit)} til ${fmtNum(q.max, q.unit)}.`}));
+    if (q.type === 'slider') add(st, h('p', {class: 'hintline', text: `Mellom ${fmtNum(q.min, q.unit)} og ${fmtNum(q.max, q.unit)}.`}));
     if (SPOKEN(q.type)) {
       if (q.type === 'zoom') {
-        add(st, h('div', {class: 'zoom-row'}, zoomView(q, z), h('div', {class: 'zoom-side'}, micPanel(z, `Vet du hva det er? Trykk «Jeg vet det» og si det høyt. Jo tidligere, jo flere poeng. Feil svar gir −${WRONG}.`))));
+        add(st, h('div', {class: 'zoom-row'}, zoomView(q, z), h('div', {class: 'zoom-side'}, micPanel(z, 'Trykk «Jeg vet det» før du sier noe.'))));
         add(st, ...foot(count, remOf(z), z.dur, !!z.pausedAt));
         return;
       }
-      add(st, micPanel(z, `Vet du svaret? Trykk «Jeg vet det» på mobilen og si det høyt. Feil svar gir −${WRONG} poeng.`));
+      add(st, micPanel(z, 'Trykk «Jeg vet det» før du sier noe.'));
       const missed = Object.keys(z.answers).filter(x => !z.answers[x].ok).map(pname);
       if (missed.length && !z.mic) add(st, h('p', {class: 'hintline', style: 'margin-top:1vh', text: 'Bommet: ' + missed.join(', ')}));
       add(st, ...foot(count, remOf(z), z.dur, !!z.pausedAt));
@@ -2263,20 +2262,20 @@ function stQuizExtra(st, z, q, count) {
   if (z.stage === 'announce') {
     add(st, h('div', {class: 'center-col'}, avatarImg(pav(z.target), 'hot-av ann land'),
       h('h1', {class: 'display', text: `${pname(z.target)} svarer denne gangen`}),
-      h('p', {class: 'lead', text: `${pname(z.target)} velger i hemmelighet. Dere andre skal gjette hva.`})));
+      h('p', {class: 'lead', text: `${pname(z.target)} svarer i hemmelighet. Dere gjetter.`})));
     add(st, ...foot(count, z.started + z.dur - now, z.dur));
     return true;
   }
   if (z.stage === 'bet') {
     add(st, h('h1', {class: 'display', text: 'Dobbelt eller kvitt'}),
-      h('p', {class: 'lead', style: 'margin-top:2vh', text: `Sats opptil ${BET_MAX} poeng på at du klarer neste spørsmål. Bommer du, mister du det du satset.`}),
+      h('p', {class: 'lead', style: 'margin-top:2vh', text: `Sats opptil ${BET_MAX} på neste spørsmål.`}),
       h('div', {class: 'answered', style: 'margin-top:auto'}, Object.keys(z.bets).filter(x => H.S.players[x]).map(x => avatarImg(pav(x), 'land')), h('span', {text: Object.keys(z.bets).length ? `${Object.keys(z.bets).length} av ${players().length} har satset` : ''})));
     add(st, ...foot(count, z.started + z.dur - now, z.dur));
     return true;
   }
   if (z.stage === 'wheel') return stWheel(st, z, count);
   if (z.stage === 'steal' && !z.stealer) {
-    add(st, h('div', {class: 'center-col'}, h('h1', {class: 'display', text: 'Ingen fikk stjele'}), h('p', {class: 'lead', text: 'Ingen svarte riktig, så de 50 poengene blir liggende.'})));
+    add(st, h('div', {class: 'center-col'}, h('h1', {class: 'display', text: 'Ingen fikk stjele'}), h('p', {class: 'lead', text: 'Ingen svarte riktig.'})));
     add(st, ...foot(count));
     return true;
   }
@@ -2285,7 +2284,7 @@ function stQuizExtra(st, z, q, count) {
     add(st, h('div', {class: 'center-col'},
       h('div', {class: 'steal-row'}, avatarImg(pav(z.stealer), 'land'), from ? h('span', {class: 'arrow land', text: '←'}) : null, from ? avatarImg(pav(from), 'land victim') : null),
       h('h1', {class: 'display', text: from ? `${pname(z.stealer)} stjal ${STEAL} poeng fra ${pname(from)}` : `${pname(z.stealer)} får stjele ${STEAL} poeng`}),
-      from ? null : h('p', {class: 'lead', text: 'Raskeste riktige svar. Velger offer på mobilen …'})));
+      from ? null : h('p', {class: 'lead', text: 'Velger offer …'})));
     if (!from) add(st, ...foot(count, z.started + z.dur - now, z.dur));
     return true;
   }
@@ -2323,7 +2322,7 @@ function stQuizExtra(st, z, q, count) {
   if (q.type === 'who') {
     if (isQ) {
       add(st, h('h1', {class: 'display qtext', text: q.text}), h('div', {class: 'roster big'}, players().map(p => h('figure', null, avatarImg(p.avatar), h('figcaption', {text: p.name})))),
-        h('p', {class: 'hintline', text: 'Stem på mobilen. Du får poeng hvis du stemmer som flertallet.'}), h('div', {class: 'answered', id: 'answered'}));
+        h('p', {class: 'hintline', text: 'Stem som flertallet.'}), h('div', {class: 'answered', id: 'answered'}));
       add(st, ...foot(count, z.started + z.dur - now, z.dur));
     } else {
       const cnt = z.cnt || {}, max = Math.max(1, ...Object.values(cnt));
@@ -2342,7 +2341,7 @@ function stQuizExtra(st, z, q, count) {
     const text = hotText(q, z);
     if (isQ) {
       add(st, h('div', {class: 'hot-head'}, avatarImg(pav(z.target), 'hot-av'), h('h1', {class: 'display', text})),
-        h('p', {class: 'hintline', style: 'margin-bottom:3vh', text: `${pname(z.target)} svarer i hemmelighet. Gjett hva på mobilen.`}),
+        h('p', {class: 'hintline', style: 'margin-bottom:3vh', text: `Gjett hva ${pname(z.target)} svarte.`}),
         h('div', {class: 'opts'}, q.options.map((o, i) => h('div', {class: 'opt'}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o})))),
         h('div', {class: 'answered', id: 'answered'}));
       add(st, ...foot(count, z.started + z.dur - now, z.dur));
@@ -2392,7 +2391,7 @@ function stQuizExtra(st, z, q, count) {
   }
   if (q.type === 'fill') {
     if (isQ) {
-      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Skriv en slutt på setningen på mobilen. Svarene vises uten navn.'}), h('div', {class: 'answered', id: 'answered'}));
+      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Fyll inn på mobilen.'}), h('div', {class: 'answered', id: 'answered'}));
       add(st, ...foot(count, z.started + z.dur - now, z.dur));
     } else {
       const cnt = z.cnt || {}, votersOf = id => Object.keys(z.votes).filter(x => z.votes[x].v === id);
@@ -2408,7 +2407,7 @@ function stQuizExtra(st, z, q, count) {
   }
   if (q.type === 'bluff') {
     if (isQ) {
-      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Skriv et kort, troverdig svar på mobilen. Du får 50 poeng for hver som går på det.'}), h('div', {class: 'answered', id: 'answered'}));
+      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Skriv en troverdig bløff.'}), h('div', {class: 'answered', id: 'answered'}));
       add(st, ...foot(count, z.started + z.dur - now, z.dur));
     } else {
       const votersOf = id => Object.keys(z.votes).filter(x => z.votes[x].v === id);
@@ -2466,7 +2465,7 @@ function renderFeed() {
       Object.keys(mc).filter(pid => !d.guessed[pid]).map(pid => h('div', {class: 'g'}, avatarImg(pav(pid)), h('span', {text: `${pname(pid)} bommet, −${WRONG * mc[pid]}`}))));
     return;
   }
-  fill(el, micPanel(d, d.feed.length ? null : 'Vet du hva det er? Trykk «Jeg vet det» på mobilen og si det høyt.'),
+  fill(el, micPanel(d, d.feed.length ? null : 'Trykk «Jeg vet det» før du sier noe.'),
     d.feed.slice(-9).reverse().map((f, i) => h('div', {class: 'g' + (f.ok ? ' ok' : '') + (i === 0 ? ' land' : '')}, avatarImg(pav(f.pid)), h('span', {text: f.ok ? `${pname(f.pid)} har det` : f.miss ? `${pname(f.pid)} bommet` : f.text}))));
 }
 function fitHostCanvas() {
@@ -2946,17 +2945,17 @@ function faceBtn(pid, onclick) {
   return h('button', {class: 'face', onclick}, avatarImg(r.avatar), h('span', {text: r.name}));
 }
 function renderBet(v) {
-  if (v.my != null) return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: v.my ? `Du satset ${v.my}` : 'Du satset ingenting'}), h('p', {text: v.my ? 'Klarer du neste spørsmål, får du dem dobbelt. Bommer du, mister du dem.' : 'Trygt og kjedelig. Neste spørsmål kommer straks.'})));
+  if (v.my != null) return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: v.my ? `Du satset ${v.my}` : 'Du satset ingenting'}), h('p', {text: v.my ? `Riktig: +${v.my}. Feil: −${v.my}.` : 'Trygt og kjedelig.'})));
   const out = h('div', {class: 'bigval', text: '100'});
   const r = h('input', {type: 'range', min: 0, max: v.max, step: 10, value: 100, 'aria-label': 'Innsats', oninput: () => { out.textContent = r.value; }});
   const send = n => { P.T.send({t: 'bet', v: n}); haptic('tap'); };
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
-    h('div', {class: 'p-q', text: 'Dobbelt eller kvitt'}), h('p', {class: 'mist', text: 'Hvor mye tør du å satse på at du klarer neste spørsmål?'}),
+    h('div', {class: 'p-q', text: 'Dobbelt eller kvitt'}), h('p', {class: 'mist', text: 'Hvor mye tør du?'}),
     out, r, h('div', {class: 'p-minmax'}, h('span', {text: '0'}), h('span', {text: String(v.max)})),
     h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Sats', onclick: () => send(+r.value)}), h('button', {class: 'btn quiet', text: 'Stå over', onclick: () => send(0)}))));
 }
 function renderVote(v) {
-  if (v.knew) return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Du skrev det riktige svaret'}), h('p', {text: 'Du får 100 poeng og slipper å stemme.'})));
+  if (v.knew) return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Du skrev det riktige svaret'}), h('p', {text: '+100. Du slipper å stemme.'})));
   if (v.voted) return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Stemme sendt'}), h('p', {text: 'Følg med på skjermen.'})));
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: v.text}), h('p', {class: 'mist', text: v.fill ? 'Hvilket svar er morsomst? Ditt eget er tatt bort.' : 'Hvilket svar er det riktige? Ditt eget er tatt bort.'}),
@@ -2977,16 +2976,16 @@ function renderRole(v) {
 function renderSteal(v) {
   const done = pid => { P.T.send({t: 'steal', v: pid}); haptic('tap'); renderPlayerShell(msg('Stjeler …')); };
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
-    h('div', {class: 'p-q', text: `Du var raskest. Hvem vil du stjele ${v.amount} poeng fra?`}),
+    h('div', {class: 'p-q', text: `Stjel ${v.amount} poeng fra hvem?`}),
     h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => done(pid))))));
 }
 function renderPlayerQuestion(v) {
   const head = [v.rem == null ? null : pTimer(v), h('div', {class: 'p-count', text: `${v.i + 1} av ${v.n}`}), h('div', {class: 'p-q', text: v.text})];
   if (v.answered) {
     let mine = v.my;
-    if (v.type === 'time') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Trykket'}), h('p', {text: 'Se hvor nærme du var på skjermen.'})));
-    if (v.type === 'fill') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Svaret er sendt'}), h('p', {text: `«${mine}». Nå får vi se hva bordet synes.`})));
-    if (v.type === 'bluff') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Bløffen er levert'}), h('p', {text: `«${mine}». Nå gjelder det at noen går på den.`})));
+    if (v.type === 'time') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Trykket'}), h('p', {text: 'Se skjermen.'})));
+    if (v.type === 'fill') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Svaret er sendt'}), h('p', {text: `«${mine}»`})));
+    if (v.type === 'bluff') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Bløffen er levert'}), h('p', {text: `«${mine}»`})));
     if (v.type === 'who') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: (v.whose ? 'Du gjettet på ' : 'Du stemte på ') + mine}), h('p', {text: 'Følg med på skjermen.'})));
     if ((v.type === 'choice' || v.type === 'hot') && v.options) mine = v.options[v.my];
     if (v.type === 'slider') mine = fmtNum(v.my, v.unit);
@@ -3031,7 +3030,7 @@ function renderPlayerQuestion(v) {
     num.addEventListener('change', () => { if (num.value !== '') set(+num.value); });
     const nudge = d => h('button', {class: 'btn small', text: (d > 0 ? '+' : '−') + fmtNum(Math.abs(d)), onclick: () => set((num.value === '' ? start : +r.value) + d)});
     const big = Math.max(v.step, +(((v.max - v.min) / 20) / v.step).toFixed(0) * v.step);
-    const hint = h('p', {class: 'mist', style: 'font-size:14px;margin:0', text: 'Skriv tallet eller dra. Svaret sendes automatisk når tiden er ute.'});
+    const hint = h('p', {class: 'mist', style: 'font-size:14px;margin:0', text: 'Skriv eller dra. Sendes når tiden er ute.'});
     body = h('div', {style: 'display:flex;flex-direction:column;flex:1;gap:10px'}, h('div', {class: 'numrow'}, num, unit), r,
       h('div', {class: 'p-minmax'}, h('span', {text: fmtNum(v.min, v.unit)}), h('span', {text: fmtNum(v.max, v.unit)})),
       h('div', {class: 'nudges'}, nudge(-big), nudge(-v.step), nudge(v.step), nudge(big)), hint,
@@ -3040,7 +3039,7 @@ function renderPlayerQuestion(v) {
     const inp = h('input', {placeholder: v.type === 'fill' ? 'Din slutt på setningen' : v.type === 'bluff' ? (/_{2,}/.test(v.text) ? 'Det som står på streken' : 'Et troverdig, falskt svar') : 'Svaret ditt', maxlength: v.type === 'bluff' ? 40 : v.type === 'fill' ? 70 : 80, autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send', style: 'font-size:20px'});
     const submit = () => { if (inp.value.trim()) sendAns(inp.value.trim()); };
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') submit(); });
-    body = h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'}, v.type === 'fill' ? h('p', {class: 'mist', text: 'Svarene vises uten navn. Du får 50 poeng for hver som stemmer på ditt.'}) : null, v.type === 'bluff' ? h('p', {class: 'mist', text: 'Skriv noe kort som kan lure de andre. Du får 50 poeng per person som går på det. Vet du svaret, skriv det, så får du 100.'}) : null, v.type === 'audio' ? h('p', {class: 'mist', text: 'Lytt til lyden fra storskjermen.'}) : null, inp,
+    body = h('div', {style: 'display:flex;flex-direction:column;gap:12px;flex:1'}, v.type === 'fill' ? h('p', {class: 'mist', text: 'Anonymt. +50 per stemme.'}) : null, v.type === 'bluff' ? h('p', {class: 'mist', text: 'Lur de andre. Vet du svaret, skriv det.'}) : null, v.type === 'audio' ? h('p', {class: 'mist', text: 'Lytt til lyden fra storskjermen.'}) : null, inp,
       h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: v.type === 'bluff' ? 'Send bløff' : v.type === 'fill' ? 'Send' : 'Send svar', onclick: submit})));
     setTimeout(() => inp.focus(), 100);
   }
@@ -3048,21 +3047,21 @@ function renderPlayerQuestion(v) {
 }
 function renderBuzz(v) {
   const timer = v.paused ? h('div', {class: 'p-timer'}, staticBar(v.rem, v.dur)) : pTimer(v);
-  if (v.done) return renderPlayerShell(msg('Riktig', 'Se de andre prøve seg på skjermen.'));
-  if (v.tried) return renderPlayerShell(msg('Du har brukt forsøket ditt', 'Se om noen andre klarer det.'));
-  if (v.me) return renderPlayerShell(h('div', {class: 'p-msg'}, h('div', {class: 'big', text: 'Si det høyt'}), h('p', {text: 'Alle venter på svaret ditt.'})));
+  if (v.done) return renderPlayerShell(msg('Riktig'));
+  if (v.tried) return renderPlayerShell(msg('Du har prøvd'));
+  if (v.me) return renderPlayerShell(h('div', {class: 'p-msg'}, h('div', {class: 'big', text: 'Si det høyt'}), h('p', {text: 'Alle venter.'})));
   if (v.qpos) return renderPlayerShell(h('div', {class: 'p-msg'}, h('h2', {text: `Du er nummer ${v.qpos} i køen`}), h('p', {text: `${v.micName} gjetter først.`})));
-  if (v.wait > 0) return renderPlayerShell(h('div', {class: 'p-msg'}, h('h2', {text: 'Vent litt'}), h('p', {text: 'Du kan prøve igjen om et øyeblikk.'})));
+  if (v.wait > 0) return renderPlayerShell(h('div', {class: 'p-msg'}, h('h2', {text: 'Vent litt'})));
   const go = h('button', {class: 'buzz', onclick: () => { P.T.send({t: 'buzz'}); haptic('tap'); go.disabled = true; }}, 'Jeg vet det');
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'},
     timer, h('div', {class: 'p-q', text: v.title}),
     v.hint ? h('div', {class: 'hintp', text: v.hint}) : null,
     v.type === 'audio' ? h('p', {class: 'mist', text: 'Lytt til lyden fra storskjermen.'}) : null,
-    v.mic ? h('p', {class: 'mist', text: `${v.micName} gjetter nå. Trykk for å stille deg i kø.`}) : null,
-    go, h('p', {class: 'mist', style: 'font-size:15px;text-align:center', text: `Si svaret høyt når du får ordet. Feil svar gir −${v.pen} poeng.`})));
+    v.mic ? h('p', {class: 'mist', text: `${v.micName} svarer. Trykk for å stå i kø.`}) : null,
+    go, h('p', {class: 'mist', style: 'font-size:15px;text-align:center', text: `Trykk først, så si svaret. Feil: −${v.pen}.`})));
 }
 function renderGuess(v) {
-  if (v.done) return renderPlayerShell(h('div', {class: 'p-msg p-done'}, h('h2', {text: 'Riktig'}), h('p', {text: 'Se de andre prøve seg på skjermen.'})));
+  if (v.done) return renderPlayerShell(h('div', {class: 'p-msg p-done'}, h('h2', {text: 'Riktig'})));
   const log = h('div', {class: 'mylog'});
   const inp = h('input', {placeholder: 'Hva er det?', autocomplete: 'off', autocapitalize: 'off', enterkeyhint: 'send'});
   const submit = () => { const t = inp.value.trim(); if (!t) return; P.T.send({t: 'guess', text: t}); log.prepend(h('div', {text: t})); inp.value = ''; inp.focus(); };
@@ -3071,7 +3070,7 @@ function renderGuess(v) {
     pTimer(v), h('div', {class: 'p-q', text: `${v.drawer} tegner. Hva er det?`}),
     h('div', {class: 'hintp', id: 'ghint', text: v.hint || ''}),
     h('div', {class: 'guess-row'}, inp, h('button', {class: 'btn primary', text: 'Gjett', onclick: submit})),
-    h('p', {class: 'mist', style: 'font-size:15px', text: 'Gjett så mye du vil. Feil svar vises på skjermen.'}), log));
+    h('p', {class: 'mist', style: 'font-size:15px', text: 'Gjett så mye du vil.'}), log));
   setTimeout(() => inp.focus(), 100);
 }
 function padPause(v) {
@@ -3092,7 +3091,7 @@ function renderPad(v) {
   const sz = SIZES.map((w, i) => h('button', {class: 'sz' + (i === 1 ? ' on' : ''), 'aria-label': 'Tykkelse', onclick: e => { pad.w = w; document.querySelectorAll('.sz').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); }}, h('i', {style: `width:${5 + i * 7}px;height:${5 + i * 7}px`})));
   const undo = h('button', {class: 'btn small', text: 'Angre', onclick: () => { pad.strokes.pop(); P.T.send({t: 'su'}); redrawPad(); }});
   const clear = h('button', {class: 'btn small', text: 'Tøm', onclick: () => { pad.strokes = []; P.T.send({t: 'sc'}); redrawPad(); }});
-  const stop = h('div', {class: 'pad-stop'}, h('b'), h('span', {text: 'Klokka står. Vent med å tegne.'}));
+  const stop = h('div', {class: 'pad-stop'}, h('b'), h('span', {text: 'Ikke si noe. Vent på svaret.'}));
   renderPlayerShell(h('div', {class: 'pad'}, pTimer(v), h('div', {class: 'word', text: v.word}), h('div', {class: 'cvwrap'}, cv, stop),
     h('div', {class: 'tools'}, sw), h('div', {class: 'tools'}, sz, h('span', {class: 'sp'}), undo, clear)));
   const fit = () => {
@@ -3786,7 +3785,7 @@ function stWheel(st, z, count) {
   const W = z.wheel || {}, now = Date.now(), nm = W.pid ? pname(W.pid) : '';
   let title, lead = '';
   if (!W.pid) { title = 'Ingen fikk spinne hjulet'; lead = 'Ingen svarte riktig denne gangen.'; }
-  else if (!W.choice) { title = `${nm} kan spinne hjulet`; lead = 'Fire felt gir poeng og fire tar poeng. Tør du?'; }
+  else if (!W.choice) { title = `${nm} kan spinne hjulet`; lead = 'Fra −100 til +150. Tør hen?'; }
   else if (W.choice === 'no') { title = `${nm} turte ikke`; lead = 'Ingen poeng vunnet, ingen tapt.'; }
   else if (!W.done) { title = `${nm} spinner …`; }
   else { title = W.gain > 0 ? `${wheelLabel(W.gain)} til ${nm}` : `${nm} mister ${Math.abs(W.gain)} poeng`; lead = W.gain >= 150 ? 'Jackpot.' : W.gain > 0 ? 'Det gikk bra denne gangen.' : 'Det var det verdt å prøve.'; }
@@ -3807,8 +3806,8 @@ function wheelView(pid, base, z) {
 function renderWheel(v) {
   const send = c => { P.T.send({t: 'wheel', v: c}); haptic('tap'); renderPlayerShell(msg(c === 'spin' ? 'Hjulet snurrer …' : 'Du sto over')); };
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
-    h('div', {class: 'p-q', text: 'Du var raskest. Vil du spinne hjulet?'}),
-    h('p', {class: 'mist', text: 'Fire felt gir poeng, fire tar poeng. Best er +150, verst er −100.'}),
+    h('div', {class: 'p-q', text: 'Spinne hjulet?'}),
+    h('p', {class: 'mist', text: 'Fra −100 til +150.'}),
     h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Spinn hjulet', onclick: () => send('spin')}), h('button', {class: 'btn quiet', text: 'Nei takk', onclick: () => send('no')}))));
 }
 
@@ -3933,7 +3932,7 @@ function revealTraitor() {
 function traitorView(pid, base) {
   const T = H.S.traitor;
   if (T.stage === 'vote') {
-    if (T.votes[pid]) return {...base, s: 'wait', key: 'tv-done', title: 'Stemme sendt', sub: 'Avsløringen kommer på skjermen.'};
+    if (T.votes[pid]) return {...base, s: 'wait', key: 'tv-done', title: 'Stemme sendt', sub: 'Se skjermen.'};
     return {...base, s: 'tvote', key: 'tv', people: Object.keys(H.S.players).filter(x => x !== pid), rem: T.started + T.dur - Date.now(), dur: T.dur};
   }
   const pts = (T.pts || {})[pid] || 0, big = pts ? '+' + pts : null;
@@ -3950,7 +3949,7 @@ function stTraitor(st) {
     const n = Object.keys(T.votes).length;
     add(st, h('div', {class: 'center-col'},
       h('h1', {class: 'display', text: T.ids.length > 1 ? 'Hvem er forræderne?' : 'Hvem er forræderen?'}),
-      h('p', {class: 'lead', text: `Stem på mobilen. ${T.ids.length > 1 ? 'To av dere' : 'Én av dere'} har hatt hemmelige oppdrag hele kvelden.`}),
+      h('p', {class: 'lead', text: 'Stem på mobilen.'}),
       h('div', {class: 'answered', style: 'justify-content:center;margin-top:3vh'}, Object.keys(T.votes).filter(x => H.S.players[x]).map(x => avatarImg(pav(x), 'land')), h('span', {text: `${n} av ${players().length} har stemt`}))));
     add(st, ...foot('', T.started + T.dur - now, T.dur));
     return;
