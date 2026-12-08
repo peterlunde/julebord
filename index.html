@@ -593,6 +593,8 @@ html,body{background:var(--night)}
 .wheel-txt{display:flex;flex-direction:column;gap:2vh;max-width:44vw}
 .wheel-txt img{width:14vh;height:14vh}
 .wheel-txt .display{font-size:8vh;line-height:1.05;margin:0}
+.p-role{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.p-role h2{font-size:28px;margin:0}
 </style>
 </head>
 <body>
@@ -1141,10 +1143,10 @@ function viewFor(pid) {
   if (S.phase === 'traitor' && S.traitor) return traitorView(pid, base);
   const now = Date.now();
   if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.'};
-  if (S.phase === 'intro' && S.intro === 'quiz' && S.traitor) return S.traitor.ids.includes(pid)
-    ? {...base, s: 'wait', key: 'role', title: 'Du er forræderen', sub: 'Du får hemmelige oppdrag underveis. Gjør dem uten å bli avslørt.', vib: true}
-    : {...base, s: 'wait', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} og har hemmelige oppdrag. Følg med på rare svar.`, vib: true};
-  if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
+  if (S.phase === 'intro' && S.intro === 'roles' && S.traitor) return S.traitor.ids.includes(pid)
+    ? {...base, s: 'role', key: 'role', title: 'Du er forræderen', sub: 'Du får hemmelige oppdrag underveis. Gjør dem uten å bli avslørt.', vib: true}
+    : {...base, s: 'role', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} og har hemmelige oppdrag. Følg med på rare svar.`, vib: true};
+  if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : S.intro === 'roles' ? 'Hemmelige roller' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
     if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises igjen i finalen. Se på skjermen.', vib: true};
@@ -1411,6 +1413,7 @@ function next() {
     if (miss.length && !H.warnedOwners) { H.warnedOwners = true; toast(`${miss.length} ${miss.length === 1 ? 'navn' : 'navn'} i «Hvem sitt er dette?» passer ikke med noen spiller. Koble dem under Oppsett → Spillere, eller trykk mellomrom igjen for å starte likevel.`, 7000); return; }
     return hostQuestions().length ? goIntro('quiz') : afterQuiz();
   }
+  if (S.phase === 'intro' && S.intro === 'roles') { S.rolesDone = true; return goIntro('quiz'); }
   if (S.phase === 'intro') { if (S.intro === 'quiz') { S.qsnaps = S.qsnaps || {}; S.rulesSeen = {}; S.plan = S.plan || buildPlan(); return openQuestion(0); } return startDraw(Math.max(0, hostQuestions().findIndex(q => q.type === 'draw'))); }
   if (S.phase === 'quiz') {
     const z = S.quiz, q = hostQuestions()[z.idx];
@@ -1441,7 +1444,7 @@ function next() {
 function showTwist(o) { o.twist = true; saveHost(); renderHost(); pushViews(); }
 function setPhase(ph) { clearTimers(); clips.stop(); H.S.phase = ph; }
 function afterQuiz() { return goFinal(); }
-function goIntro(which) { if (which === 'quiz') { H.S.plan = H.S.plan || buildPlan(); if (!H.S.traitor || H.S.traitor.revealed) assignTraitors(); } setPhase('intro'); H.S.intro = which; saveHost(); renderHost(); pushViews(); }
+function goIntro(which) { if (which === 'quiz') { H.S.plan = H.S.plan || buildPlan(); if (!H.S.traitor || H.S.traitor.revealed) { assignTraitors(); H.S.rolesDone = false; } if (H.S.traitor && !H.S.rolesDone) which = 'roles'; } setPhase('intro'); H.S.intro = which; saveHost(); renderHost(); pushViews(); }
 function restoreScores(sn) { for (const [pid, p] of Object.entries(H.S.players)) if (sn[pid] != null) p.score = sn[pid]; }
 function quizBack(i) {
   const qs = hostQuestions(); clearTimers(); clips.stop();
@@ -1467,7 +1470,8 @@ function prev() {
   const S = H.S;
   if (S.phase === 'lobby') return;
   if (S.phase === 'intro') {
-    if (S.intro === 'quiz') return goLobby();
+    if (S.intro === 'roles') return goLobby();
+    if (S.intro === 'quiz') { if (S.traitor) { S.rolesDone = false; return goIntro('quiz'); } return goLobby(); }
     const n = hostQuestions().length; return n ? quizBack(n - 1) : goIntro('quiz');
   }
   if (inTwist()) { const o = S.phase === 'quiz' ? S.quiz : S.draw; o.twist = false; saveHost(); renderHost(); pushViews(); return; }
@@ -1598,7 +1602,7 @@ function boardHeadline(B) {
   return `${nm(a)} leder`;
 }
 function goScores(after) { setPhase('scores'); H.S.after = after; saveHost(); renderHost(); pushViews(); }
-function goLobby() { H.S.plan = null; H.S.traitor = null; setPhase('lobby'); saveHost(); renderHost(); pushViews(); }
+function goLobby() { H.S.plan = null; H.S.traitor = null; H.S.rolesDone = false; setPhase('lobby'); saveHost(); renderHost(); pushViews(); }
 
 function openQuestion(i) {
   if (!H.S.plan) H.S.plan = buildPlan();
@@ -2053,11 +2057,18 @@ function stLobby(st) {
         : h('p', {class: 'lead', text: 'Ingen har sjekket inn ennå.'})))));
 }
 function stIntro(st) {
+  if (H.S.intro === 'roles') {
+    const two = H.S.traitor && H.S.traitor.ids.length > 1;
+    add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: 'Hemmelige roller'}), h('div', {class: 'lead'},
+      h('p', {text: two ? 'To av dere er forrædere og får hemmelige oppdrag underveis i quizen.' : 'Én av dere er forræderen og får hemmelige oppdrag underveis i quizen.'}),
+      h('p', {text: 'Hold mobilen for deg selv. Når ingen ser, trykker du «Vis rollen min».'}),
+      h('p', {text: 'Før finalen stemmer alle på hvem de tror det er.'}))));
+    return;
+  }
   const quiz = H.S.intro === 'quiz';
   const lines = quiz
     ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Ingen kunnskapsprøve. Det handler mest om hverandre, magefølelse og bløff.', `${hostQuestions().length} spørsmål. Før hver ny spørsmålstype får dere reglene.`]
     : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Riktig svar gir 100 poeng pluss opptil 50 for fart, og tegneren får like mye. Feil svar gir −' + WRONG + '.', `Alle tegner én gang, ${drawTime()} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
-  if (quiz && H.S.traitor) lines.push(`${H.S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'}. Sjekk mobilen for å se din rolle.`);
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function blindTease() {
@@ -2886,6 +2897,7 @@ function renderPlayer(v) {
   if (s === 'bet') return renderBet(v);
   if (s === 'vote') return renderVote(v);
   if (s === 'steal') return renderSteal(v);
+  if (s === 'role') return renderRole(v);
   if (s === 'wheel') return renderWheel(v);
   if (s === 'tvote') return renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: 'Hvem er forræderen?'}), h('p', {class: 'mist', text: 'Stem på den du mistenker.'}),
@@ -2911,7 +2923,7 @@ function patchPlayer(v) {
   if (v.s === 'choose') return true;
   if (v.s === 'bet') { if (v.my != null && !$('.p-answered')) renderBet(v); return true; }
   if (v.s === 'vote') { if ((v.voted || v.knew) && !$('.p-answered')) renderVote(v); return true; }
-  if (v.s === 'steal' || v.s === 'tvote' || v.s === 'wheel') return true;
+  if (v.s === 'steal' || v.s === 'tvote' || v.s === 'wheel' || v.s === 'role') return true;
   return false;
 }
 function faceBtn(pid, onclick) {
@@ -2936,6 +2948,18 @@ function renderVote(v) {
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: v.text}), h('p', {class: 'mist', text: v.fill ? 'Hvilket svar er morsomst? Ditt eget er tatt bort.' : 'Hvilket svar er det riktige? Ditt eget er tatt bort.'}),
     h('div', {class: 'p-list'}, v.opts.map(o => h('button', {class: 'p-li', text: o.text, onclick: () => { P.T.send({t: 'ans', i: v.i, v: o.id}); if (navigator.vibrate) navigator.vibrate(30); }})))));
+}
+function renderRole(v) {
+  let open = false;
+  const card = h('div', {class: 'p-role'});
+  const btn = h('button', {class: 'btn primary', text: 'Vis rollen min'});
+  const draw = () => {
+    card.replaceChildren(...(open ? [h('h2', {text: v.title}), h('p', {class: 'mist', text: v.sub})] : [h('h2', {text: 'Hold mobilen for deg selv'}), h('p', {class: 'mist', text: 'Sjekk at ingen ser skjermen din før du trykker.'})]));
+    btn.textContent = open ? 'Skjul rollen' : 'Vis rollen min';
+  };
+  btn.onclick = () => { open = !open; if (open && navigator.vibrate) navigator.vibrate(40); draw(); };
+  draw();
+  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, card, h('div', {class: 'p-bottom'}, btn)));
 }
 function renderSteal(v) {
   const done = pid => { P.T.send({t: 'steal', v: pid}); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); renderPlayerShell(msg('Stjeler …')); };
