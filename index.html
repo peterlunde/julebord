@@ -577,7 +577,7 @@ html,body{background:var(--night)}
 .tw-p b{color:var(--mist);font-weight:500}
 .tw-p img{width:4.4vh;height:4.4vh}
 .tw-p i{font-style:normal;color:var(--mist)}
-.p-mission{font-size:14px;color:var(--mist);padding:0 20px 4px;line-height:1.35}
+.p-mission{font-size:15px;font-weight:600;color:var(--russet);margin:0 20px 6px;padding:10px 12px;border-radius:10px;background:rgba(224,119,61,.12);line-height:1.35}
 .tr-rev{flex:1;display:flex;flex-direction:column;align-items:center;gap:2.4vh;justify-content:center;text-align:center}
 .tr-who{display:flex;gap:4vh}
 .tr-t{display:flex;flex-direction:column;align-items:center;gap:1vh}
@@ -1150,6 +1150,8 @@ function viewFor(pid) {
   if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : S.intro === 'roles' ? 'Hemmelige roller' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
+    const up = upcomingMission(pid);
+    if (up) return {...base, s: 'wait', key: 'mis' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.qi), title: 'Hemmelig oppdrag', sub: 'Neste spørsmål: ' + up, vib: true};
     if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises igjen i finalen. Se på skjermen.', vib: true};
     if (blindNow()) return {...base, s: 'wait', key: 'bb' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.round), big: gain ? (gain > 0 ? '+' : '−') + Math.abs(gain) : null, title: gain ? 'Denne runden' : 'Ingen poeng denne runden', sub: 'Stillingen er hemmelig til finalen.'};
     const passed = B.after.slice(r + 1).filter(o => B.rb(o) < B.rb(pid)).map(pname);
@@ -2855,7 +2857,7 @@ function renderPlayerShell(main) {
   app.replaceChildren(h('div', {class: 'player'},
     h('div', {class: 'offline' + (P.connected ? ' hidden' : ''), text: 'Mistet forbindelsen. Kobler til igjen …'}),
     h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'sc', id: 'myscore'}, you.score == null ? '???' : String(you.score), h('em', {text: ' poeng'}))),
-    P.view && P.view.mission ? h('div', {class: 'p-mission', text: 'Oppdrag: ' + P.view.mission}) : null,
+    P.view && P.view.mission ? h('div', {class: 'p-mission', text: 'Hemmelig oppdrag: ' + P.view.mission}) : null,
     h('div', {class: 'p-main'}, main),
     P.view && P.view.react && P.me.joined && !P.pad ? reactButton() : null));
 }
@@ -3750,12 +3752,12 @@ function renderWheel(v) {
 /* ---------------- forræder-modus ---------------- */
 const TRAITOR_WORDS = ['golf', 'kaffe', 'pinnekjøtt', 'regneark', 'skalljakke', 'julebord'];
 const MISSIONS = {
-  choice: ['same', 'wrongNotLast'],
+  choice: ['wrongNotLast', 'last'],
   slider: ['highest', 'lowest'],
   time: ['second', 'last', 'after'],
   who: ['make', 'selfVote'],
   hot: ['hot'],
-  bluff: ['fool2', 'voteFor'],
+  bluff: ['fool2', 'word'],
   fill: ['word'],
   text: ['wrongBuzz'], zoom: ['wrongBuzz'], audio: ['wrongBuzz'],
   draw: ['wrongBuzz'],
@@ -3786,23 +3788,31 @@ function missionText(m) {
     case 'highest': return 'Svar høyere enn alle andre.';
     case 'lowest': return 'Svar lavere enn alle andre.';
     case 'second': return 'Trykk som nummer to.';
-    case 'last': return 'Trykk sist av alle.';
+    case 'last': return hostQuestions()[m.idx] && hostQuestions()[m.idx].type === 'time' ? 'Trykk sist av alle.' : 'Svar sist av alle.';
     case 'after': return `Trykk rett etter ${o}.`;
     case 'make': return `Få ${o} til å vinne avstemningen.`;
     case 'selfVote': return 'Stem på deg selv.';
-    case 'hot': return z && z.idx === m.idx && z.target === m.pid ? 'Velg et alternativ som ingen andre gjetter.' : 'Gjett feil med vilje.';
+    case 'hot': return (hostQuestions()[m.idx] || {}).target === m.pid ? 'Spørsmålet handler om deg. Velg et svar som ingen andre gjetter.' : 'Gjett feil med vilje.';
     case 'fool2': return 'Få minst to til å gå på bløffen din.';
     case 'voteFor': return `Stem på svaret til ${o}.`;
-    case 'word': return `Få med ordet «${m.word}» i svaret ditt.`;
+    case 'word': return hostQuestions()[m.idx] && hostQuestions()[m.idx].type === 'bluff' ? `Få med ordet «${m.word}» i bløffen din.` : `Få med ordet «${m.word}» i svaret ditt.`;
     case 'wrongBuzz': return H.S.phase === 'draw' ? 'Trykk «Jeg vet det» og gjett feil minst én gang.' : 'Trykk «Jeg vet det» og si et feil svar.';
   }
   return '';
 }
 function activeMission(pid) {
   const T = H.S.traitor; if (!T || !T.ids.includes(pid)) return null;
-  const S = H.S, pos = S.phase === 'quiz' && S.quiz && !['board', 'rules'].includes(S.quiz.stage) ? S.quiz.idx : S.phase === 'draw' && S.draw && S.draw.stage !== 'board' ? S.draw.qi : -1;
+  const S = H.S, pos = S.phase === 'quiz' && S.quiz && S.quiz.stage !== 'board' ? S.quiz.idx : S.phase === 'draw' && S.draw && S.draw.stage !== 'board' ? S.draw.qi : -1;
   const m = T.missions.find(x => x.pid === pid && x.idx === pos && x.done == null);
   if (m && m.base == null) m.base = stat(pid).wrong;
+  return m ? missionText(m) : null;
+}
+function upcomingMission(pid) {
+  const T = H.S.traitor, S = H.S; if (!T || !T.ids.includes(pid)) return null;
+  const atBoard = (S.phase === 'quiz' && S.quiz && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw && S.draw.stage === 'board' && S.draw.round + 1 >= S.draw.order.length);
+  if (!atBoard) return null;
+  const pos = S.phase === 'quiz' ? S.quiz.idx : S.draw.qi;
+  const m = T.missions.find(x => x.pid === pid && x.idx === pos + 1 && x.done == null);
   return m ? missionText(m) : null;
 }
 function evalMissions(idx) {
@@ -3818,7 +3828,7 @@ function evalMissions(idx) {
         case 'highest': ok = !!a && Object.entries(A).every(([p, x]) => p === t || x.v < a.v); break;
         case 'lowest': ok = !!a && Object.entries(A).every(([p, x]) => p === t || x.v > a.v); break;
         case 'second': { const o = Object.entries(A).sort((x, y) => x[1].v - y[1].v).map(x => x[0]); ok = o[1] === t; break; }
-        case 'last': { const o = Object.entries(A).sort((x, y) => x[1].v - y[1].v).map(x => x[0]); ok = o.length > 1 && o[o.length - 1] === t; break; }
+        case 'last': { const key = q.type === 'time' ? 'v' : 'at'; const o = Object.entries(A).sort((x, y) => x[1][key] - y[1][key]).map(x => x[0]); ok = o.length > 1 && o[o.length - 1] === t; break; }
         case 'after': { const o = Object.entries(A).sort((x, y) => x[1].v - y[1].v).map(x => x[0]); ok = o.indexOf(t) > 0 && o[o.indexOf(t) - 1] === m.other; break; }
         case 'make': ok = (z.top || []).includes(m.other); break;
         case 'selfVote': ok = !!a && a.v === t; break;
@@ -3893,7 +3903,7 @@ function stTraitor(st) {
 }
 function missionTextFinal(m) {
   const o = pname(m.other);
-  const map = {same: `Svare det samme som ${o}`, wrongNotLast: 'Svare feil, men ikke sist', highest: 'Svare høyere enn alle andre', lowest: 'Svare lavere enn alle andre', second: 'Trykke som nummer to', last: 'Trykke sist av alle', after: `Trykke rett etter ${o}`, make: `Få ${o} til å vinne avstemningen`, selfVote: 'Stemme på seg selv', hot: 'Lure bordet i Gjett hva X svarte', fool2: 'Få minst to til å gå på bløffen', voteFor: `Stemme på svaret til ${o}`, word: `Få med ordet «${m.word}» i svaret`, wrongBuzz: 'Si et feil svar høyt med vilje'};
+  const map = {same: `Svare det samme som ${o}`, wrongNotLast: 'Svare feil, men ikke sist', highest: 'Svare høyere enn alle andre', lowest: 'Svare lavere enn alle andre', second: 'Trykke som nummer to', last: 'Svare eller trykke sist av alle', after: `Trykke rett etter ${o}`, make: `Få ${o} til å vinne avstemningen`, selfVote: 'Stemme på seg selv', hot: 'Lure bordet i Gjett hva X svarte', fool2: 'Få minst to til å gå på bløffen', voteFor: `Stemme på svaret til ${o}`, word: `Få med ordet «${m.word}» i svaret`, wrongBuzz: 'Si et feil svar høyt med vilje'};
   return map[m.kind] || '';
 }
 
