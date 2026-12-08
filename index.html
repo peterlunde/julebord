@@ -1145,19 +1145,20 @@ function viewFor(pid) {
   const now = Date.now();
   if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.'};
   if (S.phase === 'intro' && S.intro === 'roles' && S.traitor) return S.traitor.ids.includes(pid)
-    ? {...base, s: 'role', key: 'role', title: 'Du er forræderen', sub: 'Du får hemmelige oppdrag underveis. Gjør dem uten å bli avslørt.', vib: true}
-    : {...base, s: 'role', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} og har hemmelige oppdrag. Følg med på rare svar.`, vib: true};
+    ? {...base, s: 'role', key: 'role', title: 'Du er forræderen', sub: 'Du får hemmelige oppdrag underveis. Gjør dem uten å bli avslørt.', hap: 'drama'}
+    : {...base, s: 'role', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} og har hemmelige oppdrag. Følg med på rare svar.`, hap: 'drama'};
   if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : S.intro === 'roles' ? 'Hemmelige roller' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
     const up = upcomingMission(pid);
-    if (up) return {...base, s: 'wait', key: 'mis' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.qi), title: 'Hemmelig oppdrag', sub: 'Neste spørsmål: ' + up, vib: inTwist()}; // vibrer bare når alle andre også gjør det
-    if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises igjen i finalen. Se på skjermen.', vib: true};
+    if (up) return {...base, s: 'wait', key: 'mis' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.qi), title: 'Hemmelig oppdrag', sub: 'Neste spørsmål: ' + up, hap: inTwist() ? 'drama' : null}; // vibrer bare når alle andre også gjør det
+    if (inTwist()) return {...base, you: {...base.you, score: null}, s: 'wait', key: 'twist', title: 'Fra nå av er stillingen hemmelig', sub: 'Poengene vises igjen i finalen. Se på skjermen.', hap: 'drama'};
     if (blindNow()) return {...base, s: 'wait', key: 'bb' + (S.phase === 'quiz' ? S.quiz.idx : 'd' + S.draw.round), big: gain ? (gain > 0 ? '+' : '−') + Math.abs(gain) : null, title: gain ? 'Denne runden' : 'Ingen poeng denne runden', sub: 'Stillingen er hemmelig til finalen.'};
     const passed = B.after.slice(r + 1).filter(o => B.rb(o) < B.rb(pid)).map(pname);
     const passedMe = B.after.slice(0, r).filter(o => B.rb(o) > B.rb(pid)).map(pname);
     const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' og ' + a[a.length - 1] : a[0];
     const lines = [];
+    const hap = passed.length ? 'rise' : passedMe.length ? 'fall' : null;
     if (passed.length) lines.push(`Du gikk forbi ${list(passed)}.`);
     if (passedMe.length) lines.push(`${list(passedMe)} gikk forbi deg.`);
     let title;
@@ -1171,14 +1172,14 @@ function viewFor(pid) {
       else if (r === B.after.length - 1 && B.after.length >= 3) lines.push('Sisteplass. Nå må det skje noe.');
     }
     const k = S.phase === 'quiz' ? 'bq' + S.quiz.idx : 'bd' + S.draw.round;
-    return {...base, s: 'board', key: k, title, sub: lines.join(' '), gain};
+    return {...base, s: 'board', key: k, title, sub: lines.join(' '), gain, hap};
   }
   if (S.phase === 'quiz') {
     const qs = hostQuestions(), z = S.quiz, q = qs[z.idx];
     const rem = z.started + z.dur - now;
     if (z.stage === 'rules') { const r = RULES[z.rule]; return {...base, s: 'wait', key: 'rules' + z.idx + z.rule, title: r.title, sub: r.steps.join(' ')}; }
     if (z.stage === 'announce') return pid === z.target
-      ? {...base, s: 'wait', key: 'ann' + z.idx, big: 'Det er deg!', title: 'Du svarer denne gangen', sub: 'Velg det alternativet som ligner mest på deg. De andre skal gjette hva du velger, og du får poeng når de gjetter riktig.', vib: true}
+      ? {...base, s: 'wait', key: 'ann' + z.idx, big: 'Det er deg!', title: 'Du svarer denne gangen', sub: 'Velg det alternativet som ligner mest på deg. De andre skal gjette hva du velger, og du får poeng når de gjetter riktig.', hap: 'drama'}
       : {...base, s: 'wait', key: 'ann' + z.idx, title: `${pname(z.target)} svarer denne gangen`, sub: `Gjør deg klar til å gjette hva ${pname(z.target)} velger.`};
     if (z.stage === 'bet') return {...base, s: 'bet', key: 'bet' + z.idx, max: BET_MAX, my: z.bets[pid], rem, dur: z.dur};
     if (z.stage === 'question' && isReading(z)) {
@@ -1213,7 +1214,7 @@ function viewFor(pid) {
       if (!z.stealer) return {...base, s: 'wait', key: 'stn' + z.idx, title: 'Ingen fikk stjele', sub: 'Ingen svarte riktig denne gangen.'};
       if (pid === z.stealer && !z.stole) return {...base, s: 'steal', key: 'st' + z.idx, people: Object.keys(S.players).filter(x => x !== pid), amount: STEAL, rem, dur: z.dur};
       const t = z.stole ? (z.stole.from === pid ? `${pname(z.stealer)} stjal ${STEAL} poeng fra deg` : pid === z.stealer ? `Du stjal ${STEAL} poeng fra ${pname(z.stole.from)}` : `${pname(z.stealer)} stjal fra ${pname(z.stole.from)}`) : `${pname(z.stealer)} skal stjele ${STEAL} poeng`;
-      return {...base, s: 'wait', key: 'stw' + z.idx + (z.stole ? 'x' : ''), title: t, sub: z.stole ? '' : 'Spørsmålet er hvem …'};
+      return {...base, s: 'wait', key: 'stw' + z.idx + (z.stole ? 'x' : ''), title: t, sub: z.stole ? '' : 'Spørsmålet er hvem …', hap: !z.stole ? 'tick' : pid === z.stealer ? 'good' : z.stole.from === pid ? null : 'soft'};
     }
     if (z.stage === 'wheel') return wheelView(pid, base, z);
     if (z.stage === 'board') return null;
@@ -1241,10 +1242,20 @@ function viewFor(pid) {
     return {...base, s: 'wait', key: 'dr' + d.round, title: d.word, sub: pid === drawer ? `Du fikk ${d.drawerPts || 0} poeng for tegningen.` : g ? `Du gjettet riktig og fikk ${g.pts} poeng.` : 'Den klarte du ikke.'};
   }
   if (S.phase === 'scores') return {...base, s: 'wait', key: 'sc-' + S.after, title: `Du har ${p.score} poeng`, sub: 'Se stillingen på skjermen.'};
-  if (S.phase === 'final') return {...base, s: 'wait', key: 'final', title: 'Hvem vinner?', sub: 'Se på skjermen.'};
+  if (S.phase === 'final') {
+    const ps = players().slice().sort((a, b) => b.score - a.score), n = ps.length, shown = S.final.shown, rank = ps.findIndex(x => x.pid === pid) + 1;
+    const mineShown = rank && n - rank < shown, justNow = rank && n - rank === shown - 1;
+    if (!mineShown) return {...base, s: 'wait', key: 'final' + shown, title: 'Hvem vinner?', sub: 'Se på skjermen.', hap: shown ? 'tick' : null};
+    return {...base, you: {...base.you, score: p.score}, s: 'wait', key: 'final' + shown, big: rank === 1 ? 'Vinner' : null, title: rank === 1 ? 'Du vant' : `Du ble nummer ${rank}`, sub: `${p.score} poeng.`, hap: justNow ? (rank === 1 ? 'win' : 'rise') : 'tick'};
+  }
   return {...base, s: 'wait', key: 'x', title: 'Vent litt …', sub: ''};
 }
 function resultView(q, z, pid) {
+  const r = resultView0(q, z, pid), total = ((z.points || {})[pid] || 0) + ((z.betRes || {})[pid] || 0);
+  r.hap = total > 0 ? 'good' : total < 0 ? 'bad' : 'soft';
+  return r;
+}
+function resultView0(q, z, pid) {
   const pts = (z.points || {})[pid] || 0, bet = (z.betRes || {})[pid] || 0, total = pts + bet;
   const a = z.answers[pid], key = 'qr' + z.idx;
   const big = total ? (total > 0 ? '+' : '−') + Math.abs(total) : null;
@@ -1981,7 +1992,7 @@ function finalStep() {
   const f = H.S.final, n = players().length;
   if (f.shown >= n) return endMenu();
   f.shown++;
-  saveHost(); renderHost();
+  saveHost(); renderHost(); pushViews();
   if (f.shown >= n) { confetti(); beep(523, .2, 'triangle', .12); beep(659, .2, 'triangle', .12, .15); beep(784, .2, 'triangle', .12, .3); beep(1047, .5, 'triangle', .14, .45); }
   else beep(440 + f.shown * 40, .12, 'triangle', .1);
 }
@@ -2795,14 +2806,14 @@ function playerMsg(m) {
   if (!m) return;
   P.connected = true; updateDot();
   if (m.t === 'roster') { P.roster = m.r || {}; return; }
-  if (m.t === 'toast') { toast(m.text); if (navigator.vibrate) navigator.vibrate(60); return; }
+  if (m.t === 'toast') { toast(m.text); haptic(/^Riktig/.test(m.text) ? 'good' : 'bad'); return; }
   if (m.t === 'view') {
     const v = m.v;
     if (v.s === 'join') { if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji}); else if (!$('.join')) renderJoin(); return; }
     const sameKey = v.key && v.key === P.key;
     P.view = v;
     if (sameKey && patchPlayer(v)) { updateTopScore(v); return; }
-    P.key = v.key; renderPlayer(v);
+    P.key = v.key; renderPlayer(v); hapForView(v);
   }
 }
 function saveMe() { meStore.set(K('me-') + P.code, P.me); }
@@ -2864,7 +2875,7 @@ function renderPlayerShell(main) {
 function reactButton() {
   const tray = h('div', {class: 'rx-tray' + (P.trayOpen ? '' : ' hidden')});
   const btn = h('button', {class: 'rx-btn', 'aria-label': 'Send en reaksjon til storskjermen', text: P.trayOpen ? '×' : '😀', onclick: () => { P.trayOpen = !P.trayOpen; tray.classList.toggle('hidden', !P.trayOpen); btn.textContent = P.trayOpen ? '×' : '😀'; if (P.trayOpen) setTimeout(() => inp.focus(), 50); }});
-  const sendIt = m => { const now = Date.now(); if ((P.lastReact || 0) > now - 1500) return toast('Vent litt'); P.lastReact = now; P.T.send({t: 'react', ...m}); if (navigator.vibrate) navigator.vibrate(15); };
+  const sendIt = m => { const now = Date.now(); if ((P.lastReact || 0) > now - 1500) return toast('Vent litt'); P.lastReact = now; P.T.send({t: 'react', ...m}); haptic('tap'); };
   const inp = h('input', {placeholder: 'Skriv noe til skjermen', maxlength: 50, enterkeyhint: 'send'});
   const sendTxt = () => { const v = inp.value.trim(); if (!v) return; sendIt({txt: v}); inp.value = ''; P.trayOpen = false; tray.classList.add('hidden'); btn.textContent = '😀'; };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') sendTxt(); });
@@ -2877,7 +2888,7 @@ function pTimer(v) { return h('div', {class: 'p-timer'}, timerBar(v.rem, v.dur))
 function renderPlayer(v) {
   const s = v.s;
   if (s !== 'draw' && P.pad) { clearInterval(P.pad.iv); P.pad = null; }
-  if (s === 'wait') { if (v.vib && navigator.vibrate) navigator.vibrate([200, 100, 200]); return renderPlayerShell(msg(v.title, v.sub, v.big)); }
+  if (s === 'wait') return renderPlayerShell(msg(v.title, v.sub, v.big));
   if (s === 'res') {
     if (!v.answered && v.betLine) return renderPlayerShell(msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit + '.' + v.betLine, '−' + Math.abs(v.pts)));
     if (!v.answered) return renderPlayerShell((v.type === 'text' || v.type === 'audio' || v.type === 'zoom') ? msg('Svaret var ' + v.fasit) : msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit));
@@ -2903,7 +2914,7 @@ function renderPlayer(v) {
   if (s === 'wheel') return renderWheel(v);
   if (s === 'tvote') return renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: 'Hvem er forræderen?'}), h('p', {class: 'mist', text: 'Stem på den du mistenker.'}),
-    h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => { P.T.send({t: 'tvote', v: pid}); if (navigator.vibrate) navigator.vibrate(30); renderPlayerShell(msg('Stemme sendt')); })))));
+    h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => { P.T.send({t: 'tvote', v: pid}); haptic('tap'); renderPlayerShell(msg('Stemme sendt')); })))));
   if (s === 'board') return renderPlayerShell(msg(v.title, v.sub, v.gain > 0 ? '+' + v.gain : null));
   if (s === 'choose') {
     return renderPlayerShell(h('div', {class: 'p-msg', style: 'padding-bottom:4vh'}, pTimer(v), h('h2', {text: 'Din tur til å tegne'}), h('p', {text: 'Velg ett ord. Ikke vis det til noen.'}),
@@ -2938,7 +2949,7 @@ function renderBet(v) {
   if (v.my != null) return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: v.my ? `Du satset ${v.my}` : 'Du satset ingenting'}), h('p', {text: v.my ? 'Klarer du neste spørsmål, får du dem dobbelt. Bommer du, mister du dem.' : 'Trygt og kjedelig. Neste spørsmål kommer straks.'})));
   const out = h('div', {class: 'bigval', text: '100'});
   const r = h('input', {type: 'range', min: 0, max: v.max, step: 10, value: 100, 'aria-label': 'Innsats', oninput: () => { out.textContent = r.value; }});
-  const send = n => { P.T.send({t: 'bet', v: n}); if (navigator.vibrate) navigator.vibrate(30); };
+  const send = n => { P.T.send({t: 'bet', v: n}); haptic('tap'); };
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: 'Dobbelt eller kvitt'}), h('p', {class: 'mist', text: 'Hvor mye tør du å satse på at du klarer neste spørsmål?'}),
     out, r, h('div', {class: 'p-minmax'}, h('span', {text: '0'}), h('span', {text: String(v.max)})),
@@ -2949,7 +2960,7 @@ function renderVote(v) {
   if (v.voted) return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Stemme sendt'}), h('p', {text: 'Følg med på skjermen.'})));
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: v.text}), h('p', {class: 'mist', text: v.fill ? 'Hvilket svar er morsomst? Ditt eget er tatt bort.' : 'Hvilket svar er det riktige? Ditt eget er tatt bort.'}),
-    h('div', {class: 'p-list'}, v.opts.map(o => h('button', {class: 'p-li', text: o.text, onclick: () => { P.T.send({t: 'ans', i: v.i, v: o.id}); if (navigator.vibrate) navigator.vibrate(30); }})))));
+    h('div', {class: 'p-list'}, v.opts.map(o => h('button', {class: 'p-li', text: o.text, onclick: () => { P.T.send({t: 'ans', i: v.i, v: o.id}); hapClear(); haptic('tap'); }})))));
 }
 function renderRole(v) {
   let open = false;
@@ -2959,12 +2970,12 @@ function renderRole(v) {
     card.replaceChildren(...(open ? [h('h2', {text: v.title}), h('p', {class: 'mist', text: v.sub})] : [h('h2', {text: 'Hold mobilen for deg selv'}), h('p', {class: 'mist', text: 'Sjekk at ingen ser skjermen din før du trykker.'})]));
     btn.textContent = open ? 'Skjul rollen' : 'Vis rollen min';
   };
-  btn.onclick = () => { open = !open; if (open && navigator.vibrate) navigator.vibrate(40); draw(); };
+  btn.onclick = () => { open = !open; if (open) haptic('tap'); draw(); };
   draw();
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, card, h('div', {class: 'p-bottom'}, btn)));
 }
 function renderSteal(v) {
-  const done = pid => { P.T.send({t: 'steal', v: pid}); if (navigator.vibrate) navigator.vibrate([30, 40, 30]); renderPlayerShell(msg('Stjeler …')); };
+  const done = pid => { P.T.send({t: 'steal', v: pid}); haptic('tap'); renderPlayerShell(msg('Stjeler …')); };
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: `Du var raskest. Hvem vil du stjele ${v.amount} poeng fra?`}),
     h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => done(pid))))));
@@ -2981,7 +2992,7 @@ function renderPlayerQuestion(v) {
     if (v.type === 'slider') mine = fmtNum(v.my, v.unit);
     return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Svar sendt'}), h('p', {text: 'Du svarte ' + String(mine ?? '') + '. Følg med på skjermen.'})));
   }
-  const sendAns = val => { P.T.send({t: 'ans', i: v.i, v: val}); if (navigator.vibrate) navigator.vibrate(30); };
+  const sendAns = val => { P.T.send({t: 'ans', i: v.i, v: val}); hapClear(); haptic('tap'); };
   if (v.steal || v.bet || v.wheel) head.push(h('div', {class: 'p-flag', text: [v.bet ? `Du har satset ${v.bet}` : '', v.steal ? `Raskeste riktige svar får stjele ${STEAL} poeng` : '', v.wheel ? 'Raskeste riktige svar får spinne hjulet' : ''].filter(Boolean).join('. ')}));
   let body;
   if (v.type === 'hot') {
@@ -3001,7 +3012,7 @@ function renderPlayerQuestion(v) {
       if (!btn.isConnected) return;
       const left = go - Date.now();
       if (left > 0) { btn.classList.add('wait'); btn.textContent = Math.ceil(left / 1000); lab.textContent = 'Klokka starter om …'; lab.className = 'p-wait'; requestAnimationFrame(tick); }
-      else { btn.classList.remove('wait'); btn.textContent = 'Nå'; lab.textContent = 'Klokka går!'; lab.className = 'p-go'; if (navigator.vibrate) navigator.vibrate(200); }
+      else { btn.classList.remove('wait'); btn.textContent = 'Nå'; lab.textContent = 'Klokka går!'; lab.className = 'p-go'; }
     };
     requestAnimationFrame(tick);
     body = btn;
@@ -3042,7 +3053,7 @@ function renderBuzz(v) {
   if (v.me) return renderPlayerShell(h('div', {class: 'p-msg'}, h('div', {class: 'big', text: 'Si det høyt'}), h('p', {text: 'Alle venter på svaret ditt.'})));
   if (v.qpos) return renderPlayerShell(h('div', {class: 'p-msg'}, h('h2', {text: `Du er nummer ${v.qpos} i køen`}), h('p', {text: `${v.micName} gjetter først.`})));
   if (v.wait > 0) return renderPlayerShell(h('div', {class: 'p-msg'}, h('h2', {text: 'Vent litt'}), h('p', {text: 'Du kan prøve igjen om et øyeblikk.'})));
-  const go = h('button', {class: 'buzz', onclick: () => { P.T.send({t: 'buzz'}); if (navigator.vibrate) navigator.vibrate(40); go.disabled = true; }}, 'Jeg vet det');
+  const go = h('button', {class: 'buzz', onclick: () => { P.T.send({t: 'buzz'}); haptic('tap'); go.disabled = true; }}, 'Jeg vet det');
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'},
     timer, h('div', {class: 'p-q', text: v.title}),
     v.hint ? h('div', {class: 'hintp', text: v.hint}) : null,
@@ -3068,7 +3079,7 @@ function padPause(v) {
   const was = pad.paused; pad.paused = !!v.paused;
   const ov = $('.pad-stop'); if (ov) { ov.classList.toggle('on', pad.paused); ov.querySelector('b').textContent = v.micName ? `${v.micName} gjetter` : 'Noen gjetter'; }
   if (was !== pad.paused) {
-    if (pad.paused) { pad.cur = null; pad.buf = []; if (navigator.vibrate) navigator.vibrate([60, 40, 60]); }
+    if (pad.paused) { pad.cur = null; pad.buf = []; haptic('fall'); }
     const t = wrap.querySelector('.p-timer'); if (t) fill(t, pad.paused ? staticBar(v.rem, v.dur) : timerBar(v.rem, v.dur));
   }
 }
@@ -3662,6 +3673,58 @@ async function deleteQuiz() {
   gotoQuiz(l.list[0].id);
 }
 
+/* ---------------- haptikk ---------------- */
+// Samme mønstre for alle spillere, aldri noe som avslører en rolle.
+const HAP = {
+  tap: [8], tick: [12], soft: [14],
+  good: [18, 70, 18, 70, 40], bad: [70], rise: [12, 45, 14, 45, 16, 45, 50], fall: [40, 90, 15],
+  drama: [25, 110, 25, 110, 25, 110, 180], win: [20, 60, 20, 60, 20, 60, 20, 60, 260], go: [45],
+};
+const IOS_HAP = !navigator.vibrate && (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+let hapTimers = [];
+function iosTick() {
+  try {
+    const l = document.createElement('label'), i = document.createElement('input');
+    i.type = 'checkbox'; i.setAttribute('switch', ''); l.style.display = 'none'; l.append(i); document.body.append(l); l.click(); l.remove();
+  } catch (e) {}
+}
+function haptic(p) {
+  const pat = typeof p === 'string' ? HAP[p] : p; if (!pat || !pat.length) return;
+  try {
+    if (navigator.vibrate) return navigator.vibrate(pat);
+    if (!IOS_HAP) return;
+    let t = 0, n = 0;
+    for (let k = 0; k < pat.length && n < 14; k += 2) { setTimeout(iosTick, t); n++; t += pat[k] + (pat[k + 1] || 0); }
+  } catch (e) {}
+}
+function hapLater(ms, p) { if (ms >= 0) hapTimers.push(setTimeout(() => haptic(p), ms)); }
+function hapClear() { hapTimers.forEach(clearTimeout); hapTimers = []; }
+function bezierY(x1, y1, x2, y2) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  return x => { let t = x; for (let k = 0; k < 8; k++) { const fx = ((ax * t + bx) * t + cx) * t - x, d = (3 * ax * t + 2 * bx) * t + cx; if (Math.abs(fx) < 1e-5 || !d) break; t -= fx / d; } return ((ay * t + by) * t + cy) * t; };
+}
+function wheelHaptics(spin) {
+  // tikk hver gang et felt passerer pila, i samme tempo som hjulet på storskjermen
+  const ease = bezierY(.1, .62, .12, 1), seg = 360 / 8, pat = [];
+  let prevSeg = null, last = -1e9, at = 0;
+  const start = spin.dur - spin.left;
+  for (let t = Math.max(0, start); t <= spin.dur; t += 8) {
+    const s = Math.floor((ease(t / spin.dur) * spin.rot + seg / 2) / seg);
+    if (prevSeg != null && s !== prevSeg && t - last >= 45) { const off = t - start; pat.push(Math.max(0, off - at), 9); at = off + 9; last = t; }
+    prevSeg = s;
+  }
+  if (pat.length > 1) { pat[0] = Math.max(1, pat[0]); haptic([0, ...pat]); }
+}
+function hapForView(v) {
+  hapClear();
+  if (v.hap) haptic(v.hap);
+  if (v.s === 'q' && !v.answered) {
+    if (v.type === 'time' && v.startsIn > 0) { for (let k = 3; k >= 1; k--) hapLater(v.startsIn - k * 1000, 'tick'); hapLater(v.startsIn, 'go'); }
+    else if (v.rem > 3500) { for (let k = 3; k >= 1; k--) hapLater(v.rem - k * 1000, 'tick'); }
+  }
+  if (v.spin) wheelHaptics(v.spin);
+}
+
 /* ---------------- spinn hjulet ---------------- */
 const WHEEL = [50, -50, 150, -50, 50, -100, 50, -50], WHEEL_SPIN = 6500, WHEEL_OFFER = 15000;
 const wheelLabel = n => (n > 0 ? '+' : '−') + Math.abs(n);
@@ -3736,13 +3799,13 @@ function stWheel(st, z, count) {
 function wheelView(pid, base, z) {
   const W = z.wheel || {}, nm = W.pid ? pname(W.pid) : '', me = pid === W.pid, rem = z.started + z.dur - Date.now();
   if (!W.pid) return {...base, s: 'wait', key: 'wh0' + z.idx, title: 'Ingen fikk spinne hjulet', sub: 'Ingen svarte riktig denne gangen.'};
-  if (!W.choice) return me ? {...base, s: 'wheel', key: 'wh' + z.idx, rem, dur: z.dur, vib: true} : {...base, s: 'wait', key: 'whw' + z.idx, title: `${nm} kan spinne hjulet`, sub: 'Se på skjermen.'};
+  if (!W.choice) return me ? {...base, s: 'wheel', key: 'wh' + z.idx, rem, dur: z.dur, hap: 'drama'} : {...base, s: 'wait', key: 'whw' + z.idx, title: `${nm} kan spinne hjulet`, sub: 'Se på skjermen.'};
   if (W.choice === 'no') return {...base, s: 'wait', key: 'whn' + z.idx, title: me ? 'Du sto over' : `${nm} turte ikke`, sub: 'Ingen poeng vunnet, ingen tapt.'};
-  if (!W.done) return {...base, s: 'wait', key: 'whs' + z.idx, title: me ? 'Hjulet snurrer' : `${nm} spinner hjulet`, sub: 'Se på skjermen.'};
-  return {...base, s: 'wait', key: 'whd' + z.idx, big: me ? wheelLabel(W.gain) : null, title: me ? (W.gain > 0 ? 'Hjulet ga deg poeng' : 'Hjulet tok poeng') : `${nm} fikk ${wheelLabel(W.gain)}`, sub: ''};
+  if (!W.done) return {...base, s: 'wait', key: 'whs' + z.idx, title: me ? 'Hjulet snurrer' : `${nm} spinner hjulet`, sub: 'Se på skjermen.', spin: {left: Math.max(0, W.spunAt + WHEEL_SPIN - Date.now()), dur: WHEEL_SPIN, rot: W.rot}};
+  return {...base, s: 'wait', key: 'whd' + z.idx, big: me ? wheelLabel(W.gain) : null, title: me ? (W.gain > 0 ? 'Hjulet ga deg poeng' : 'Hjulet tok poeng') : `${nm} fikk ${wheelLabel(W.gain)}`, sub: '', hap: !me ? 'soft' : W.gain >= 150 ? 'win' : W.gain > 0 ? 'good' : 'bad'};
 }
 function renderWheel(v) {
-  const send = c => { P.T.send({t: 'wheel', v: c}); if (navigator.vibrate) navigator.vibrate(30); renderPlayerShell(msg(c === 'spin' ? 'Hjulet snurrer …' : 'Du sto over')); };
+  const send = c => { P.T.send({t: 'wheel', v: c}); haptic('tap'); renderPlayerShell(msg(c === 'spin' ? 'Hjulet snurrer …' : 'Du sto over')); };
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: 'Du var raskest. Vil du spinne hjulet?'}),
     h('p', {class: 'mist', text: 'Fire felt gir poeng, fire tar poeng. Best er +150, verst er −100.'}),
@@ -3876,10 +3939,10 @@ function traitorView(pid, base) {
   const pts = (T.pts || {})[pid] || 0, big = pts ? '+' + pts : null;
   if (T.ids.includes(pid)) {
     const done = T.missions.filter(m => m.pid === pid && m.done).length, all = T.missions.filter(m => m.pid === pid).length;
-    return {...base, s: 'wait', key: 'tr', big, title: T.top.includes(pid) ? 'Du ble avslørt' : 'Du slapp unna', sub: `Du fullførte ${done} av ${all} oppdrag.`};
+    return {...base, s: 'wait', key: 'tr', big, title: T.top.includes(pid) ? 'Du ble avslørt' : 'Du slapp unna', sub: `Du fullførte ${done} av ${all} oppdrag.`, hap: 'drama'};
   }
   const right = T.ids.includes(T.votes[pid]);
-  return {...base, s: 'wait', key: 'tr', big, title: right ? 'Du fant forræderen' : 'Du tok feil', sub: `Forræderen var ${T.ids.map(pname).join(' og ')}.`};
+  return {...base, s: 'wait', key: 'tr', big, title: right ? 'Du fant forræderen' : 'Du tok feil', sub: `Forræderen var ${T.ids.map(pname).join(' og ')}.`, hap: 'drama'};
 }
 function stTraitor(st) {
   const T = H.S.traitor, now = Date.now();
