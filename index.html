@@ -1737,7 +1737,7 @@ const RULES = {
     'Riktig: +100. Raskt svar gir bonus.']},
   slider: {title: 'Gjett tallet', steps: [
     'Skriv eller dra. Nærmest får mest.']},
-  bet: {title: 'Dobbelt eller kvitt', steps: [
+  bet: {title: 'Kvitt eller dobbelt', steps: [
     `Sats opptil ${BET_MAX} poeng på neste spørsmål.`,
     'Riktig: du vinner innsatsen. Feil: du mister den.']},
   steal: {title: 'Stjel poeng', steps: [
@@ -2282,7 +2282,7 @@ function stQuiz(st) {
 function betLineEl(z) {
   const r = Object.entries(z.betRes || {}).filter(([pid]) => H.S.players[pid]);
   if (!r.length) return null;
-  return h('div', {class: 'betline'}, h('span', {class: 'mist', text: 'Dobbelt eller kvitt'}), r.sort((a, b) => b[1] - a[1]).map(([pid, d]) => h('span', {class: 'bl ' + (d > 0 ? 'w' : 'l')}, avatarImg(pav(pid)), (d > 0 ? '+' : '−') + Math.abs(d))));
+  return h('div', {class: 'betline'}, h('span', {class: 'mist', text: 'Kvitt eller dobbelt'}), r.sort((a, b) => b[1] - a[1]).map(([pid, d]) => h('span', {class: 'bl ' + (d > 0 ? 'w' : 'l')}, avatarImg(pav(pid)), (d > 0 ? '+' : '−') + Math.abs(d))));
 }
 function stQuizExtra(st, z, q, count) {
   const now = Date.now(), ans = z.answers, pts = z.points || {};
@@ -2302,7 +2302,7 @@ function stQuizExtra(st, z, q, count) {
     return true;
   }
   if (z.stage === 'bet') {
-    add(st, h('h1', {class: 'display', text: 'Dobbelt eller kvitt'}),
+    add(st, h('h1', {class: 'display', text: 'Kvitt eller dobbelt'}),
       h('p', {class: 'lead', style: 'margin-top:2vh', text: `Sats opptil ${BET_MAX} på neste spørsmål.`}),
       h('div', {class: 'answered', style: 'margin-top:auto'}, Object.keys(z.bets).filter(x => H.S.players[x]).map(x => avatarImg(pav(x), 'land')), h('span', {text: Object.keys(z.bets).length ? `${Object.keys(z.bets).length} av ${players().length} har satset` : ''})));
     add(st, ...foot(count, z.started + z.dur - now, z.dur));
@@ -2686,7 +2686,7 @@ function setQuestions(body) {
       h('div', {class: 'head'}, h('span', {text: i + 1 + '.'}), h('span', {class: 'tag', text: Q_TYPES[q.type]}),
         h('label', null, f.on, 'Med i quizen'),
         h('label', {title: 'Raskeste riktige svar får stjele 50 poeng fra en valgfri kollega'}, f.steal, 'Stjel poeng'),
-        h('label', {title: 'Alle kan satse opptil 200 poeng før spørsmålet'}, f.bet, 'Dobbelt eller kvitt'),
+        h('label', {title: 'Alle kan satse opptil 200 poeng før spørsmålet'}, f.bet, 'Kvitt eller dobbelt'),
         h('button', {class: 'btn small', 'aria-label': 'Flytt opp', disabled: i === 0, text: '↑', onclick: act(() => { [H.Q[i - 1], H.Q[i]] = [H.Q[i], H.Q[i - 1]]; })}),
         h('button', {class: 'btn small', 'aria-label': 'Flytt ned', disabled: i === H.Q.length - 1, text: '↓', onclick: act(() => { [H.Q[i + 1], H.Q[i]] = [H.Q[i], H.Q[i + 1]]; })}),
         h('button', {class: 'btn small danger', text: 'Slett', onclick: async () => { if (!await ask('Slette spørsmål ' + (i + 1) + '?')) return; act(() => { const [gone] = H.Q.splice(i, 1); if (gone.type === 'audio') { idb.del(gone.id); clips.forget(gone.id); } if (gone.type === 'zoom' || gone.type === 'whose') pics.del(gone.id); })(); }})),
@@ -2993,7 +2993,7 @@ function renderBet(v) {
   const r = h('input', {type: 'range', min: 0, max: v.max, step: 10, value: 100, 'aria-label': 'Innsats', oninput: () => { out.textContent = r.value; }});
   const send = n => { P.T.send({t: 'bet', v: n}); haptic('tap'); };
   renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
-    h('div', {class: 'p-q', text: 'Dobbelt eller kvitt'}), h('p', {class: 'mist', text: 'Hvor mye tør du?'}),
+    h('div', {class: 'p-q', text: 'Kvitt eller dobbelt'}), h('p', {class: 'mist', text: 'Hvor mye tør du?'}),
     out, r, h('div', {class: 'p-minmax'}, h('span', {text: '0'}), h('span', {text: String(v.max)})),
     h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Sats', onclick: () => send(+r.value)}), h('button', {class: 'btn quiet', text: 'Stå over', onclick: () => send(0)}))));
 }
@@ -3238,7 +3238,7 @@ function rowTitle(q) {
   return (String(q.text || '').trim() || 'Uten tekst').replace(/\{navn\}/gi, '…') + (q.type === 'whose' && q.owner ? ` (${q.owner})` : '');
 }
 function moreSummary(q) {
-  return [q.type !== 'draw' && q.type !== 'time' ? `${q.time || 20} sek` : null, q.hasImg && !['zoom', 'whose'].includes(q.type) ? 'Bilde' : null, q.steal ? 'Stjel poeng' : null, q.wheel ? 'Spinn hjulet' : null, q.bet ? 'Dobbelt eller kvitt' : null, q.note ? 'Fakta ved fasit' : null].filter(Boolean).join(' · ') || 'ingen';
+  return [q.type !== 'draw' && q.type !== 'time' ? `${q.time || 20} sek` : null, q.hasImg && !['zoom', 'whose'].includes(q.type) ? 'Bilde' : null, q.steal ? 'Stjel poeng' : null, q.wheel ? 'Spinn hjulet' : null, q.bet ? 'Kvitt eller dobbelt' : null, q.note ? 'Fakta ved fasit' : null].filter(Boolean).join(' · ') || 'ingen';
 }
 let savedT, touchT;
 function edSave() {
@@ -3262,7 +3262,7 @@ function edSummary() {
 }
 function chipsFor(q) {
   const miss = missing(q);
-  return [miss ? h('span', {class: 'chip warn', text: miss}) : null, q.steal && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Stjel'}) : null, q.wheel && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Hjul'}) : null, q.bet && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Dobbelt'}) : null];
+  return [miss ? h('span', {class: 'chip warn', text: miss}) : null, q.steal && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Stjel'}) : null, q.wheel && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Hjul'}) : null, q.bet && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Kvitt'}) : null];
 }
 function edRowRefresh(q) {
   const row = document.querySelector(`.ed-row[data-id="${q.id}"]`); if (!row) return;
@@ -3663,7 +3663,7 @@ function moreField(q) {
   }
   const flags = h('div', {class: 'ed-inline'});
   const fl = {};
-  for (const [k, label, tip] of [['steal', 'Stjel poeng', `Raskeste riktige svar tar ${STEAL} poeng fra en kollega`], ['wheel', 'Spinn hjulet', 'Raskeste riktige svar kan spinne hjulet: fire felt gir poeng, fire tar poeng'], ['bet', 'Dobbelt eller kvitt', `Alle kan satse opptil ${BET_MAX} poeng før spørsmålet`]]) {
+  for (const [k, label, tip] of [['steal', 'Stjel poeng', `Raskeste riktige svar tar ${STEAL} poeng fra en kollega`], ['wheel', 'Spinn hjulet', 'Raskeste riktige svar kan spinne hjulet: fire felt gir poeng, fire tar poeng'], ['bet', 'Kvitt eller dobbelt', `Alle kan satse opptil ${BET_MAX} poeng før spørsmålet`]]) {
     if (k === 'bet' && SPOKEN(q.type)) continue;
     const c = fl[k] = h('input', {type: 'checkbox', checked: !!q[k]});
     c.addEventListener('change', () => {
