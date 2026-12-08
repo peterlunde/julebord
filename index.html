@@ -622,6 +622,7 @@ html,body{background:var(--night)}
 .cam{position:relative;width:min(78vw,300px);aspect-ratio:1;align-self:center;border-radius:24px;overflow:hidden;background:var(--night2)}
 .cam-cv{width:100%;height:100%;display:block}
 .cam-src{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.cam-st{min-height:1.4em;margin:0;font-size:14px;color:var(--mist);text-align:center}
 .cam-ring{position:absolute;left:20%;top:11%;width:60%;height:76%;border:2px dashed rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
 .fx-row{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin:0 -20px;padding-left:20px;padding-right:20px;scrollbar-width:none}
 .fx-row::-webkit-scrollbar{display:none}
@@ -645,6 +646,15 @@ html,body{background:var(--night)}
 .p-rules .rules-k{font-size:14px}
 .p-rules h2{margin:0 0 6px;font-size:30px}
 .p-rules ol{margin:0;padding-left:20px;display:grid;gap:10px;font-size:18px;line-height:1.35}
+.blend-q{flex:1;display:grid;grid-template-columns:1fr 58vh;gap:4vw;align-items:center}
+.blend{display:flex;align-items:center;justify-content:center;gap:3vw}
+.blend-img canvas,.blend-img{width:58vh;height:58vh;border-radius:3vh;display:block}
+.blend.rev{flex:1}
+.blend.rev .blend-img,.blend.rev .blend-img canvas{width:52vh;height:52vh}
+.blend-side{display:flex;flex-direction:column;align-items:center;gap:1.4vh}
+.blend-side img{width:26vh;height:26vh;border-radius:2vh;object-fit:cover}
+.blend-side b{font-size:3.6vh}
+.face.on{outline:3px solid var(--snow);background:var(--line)}
 </style>
 </head>
 <body>
@@ -708,7 +718,7 @@ const DEMO_QUESTIONS = [
   {id:'d6', bet:true, type:'slider', text:'Hvor mange meter høyt er Galdhøpiggen?', min:2000, max:2700, step:1, answer:2469, unit:' m', time:35, note:''},
   {id:'dd1', type:'draw', text:'Tegn og gjett', rounds:0, time:20, words:['Sol','Bil','Hus','Fisk','Katt','Båt','Tre','Sko','Sykkel','Kake','Paraply','Hund','Bok','Fly','Kopp','Måne']},
 ];
-const DEMO2_QUESTIONS = [{"id": "t1", "type": "who", "text": "Hvem av oss ville overlevd lengst på en øde øy?", "time": 20, "note": ""}, {"id": "t2", "type": "choice", "text": "Hvilken by får hvert år et juletre i gave fra Oslo?", "options": ["London", "Paris", "Reykjavik", "København"], "correct": [0], "time": 20, "steal": true, "note": "Treet står på Trafalgar Square som takk for hjelpen under andre verdenskrig."}, {"id": "t3", "type": "hotset", "text": "Gjett hva X svarte", "time": 20, "items": [{"text": "Hva gjør {navn} først på en fridag?", "options": ["Sover lenge", "Trener", "Rydder", "Ser serier"]}, {"text": "Hvilken julekake ville {navn} vært?", "options": ["Pepperkake", "Krumkake", "Sirupsnipp", "Smultring"]}, {"text": "Hvordan pakker {navn} inn julegaver?", "options": ["Perfekt, med bånd", "Gavepose", "Avispapir", "Ikke i det hele tatt"]}]}, {"id": "t4", "type": "time", "text": "Trykk når du tror det har gått 12 sekunder", "target": 12, "time": 27, "wheel": true, "note": ""}, {"id": "t5", "type": "bluff", "text": "Skottlands nasjonaldyr er ___", "answer": "Enhjørning", "alsoOk": ["Enhjørningen", "En enhjørning"], "time": 50, "note": "Den står på det skotske riksvåpenet."}, {"id": "t6", "type": "whose", "text": "Hvem sitt er dette?", "owner": "Peter", "quote": "Status: Har akkurat spist sju pepperkaker til frokost. Angrer ingenting.", "time": 25, "note": ""}, {"id": "t7", "type": "slider", "text": "Hvor mange tangenter har et vanlig piano?", "min": 40, "max": 120, "step": 1, "answer": 88, "unit": "", "time": 30, "bet": true, "note": "52 hvite og 36 svarte."}, {"id": "t8", "type": "fill", "text": "Den dårligste unnskyldningen for å gå tidlig fra julebordet er ___", "time": 50, "note": ""}, {"id": "t9", "type": "text", "text": "Hva heter hovedstaden i Australia?", "accept": ["Canberra"], "time": 25, "note": "Ikke Sydney, selv om mange tror det."}, {"id": "t10", "type": "zoom", "text": "Hvilket lands flagg er dette?", "accept": ["Island"], "time": 30, "fx": 0.72, "fy": 0.5, "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNSAxOCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iNzIwIj48cmVjdCB3aWR0aD0iMjUiIGhlaWdodD0iMTgiIGZpbGw9IiMwMjUyOUMiLz48cmVjdCB4PSI3IiB3aWR0aD0iNCIgaGVpZ2h0PSIxOCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHk9IjciIHdpZHRoPSIyNSIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iOCIgd2lkdGg9IjIiIGhlaWdodD0iMTgiIGZpbGw9IiNEQzFFMzUiLz48cmVjdCB5PSI4IiB3aWR0aD0iMjUiIGhlaWdodD0iMiIgZmlsbD0iI0RDMUUzNSIvPjwvc3ZnPg==", "note": ""}, {"id": "t11", "type": "audio", "text": "Baklengs: hvilken julesang er dette?", "accept": ["Jingle Bells", "Bjelleklang"], "synth": "jingle", "time": 40, "note": ""}, {"id": "t12", "type": "draw", "text": "Tegn og gjett", "rounds": 0, "time": 20, "words": ["Snømann", "Sykkel", "Gitar", "Paraply", "Pizza", "Rakett", "Edderkopp", "Fyrtårn", "Kaktus", "Brille", "Hval", "Slott", "Robot", "Bananer", "Tannbørste", "Vulkan"]}];
+const DEMO2_QUESTIONS = [{"id": "t1", "type": "who", "text": "Hvem av oss ville overlevd lengst på en øde øy?", "time": 20, "note": ""}, {"id": "t2", "type": "choice", "text": "Hvilken by får hvert år et juletre i gave fra Oslo?", "options": ["London", "Paris", "Reykjavik", "København"], "correct": [0], "time": 20, "steal": true, "note": "Treet står på Trafalgar Square som takk for hjelpen under andre verdenskrig."}, {"id": "t3", "type": "hotset", "text": "Gjett hva X svarte", "time": 20, "items": [{"text": "Hva gjør {navn} først på en fridag?", "options": ["Sover lenge", "Trener", "Rydder", "Ser serier"]}, {"text": "Hvilken julekake ville {navn} vært?", "options": ["Pepperkake", "Krumkake", "Sirupsnipp", "Smultring"]}, {"text": "Hvordan pakker {navn} inn julegaver?", "options": ["Perfekt, med bånd", "Gavepose", "Avispapir", "Ikke i det hele tatt"]}]}, {"id": "t4", "type": "time", "text": "Trykk når du tror det har gått 12 sekunder", "target": 12, "time": 27, "wheel": true, "note": ""}, {"id": "t5", "type": "bluff", "text": "Skottlands nasjonaldyr er ___", "answer": "Enhjørning", "alsoOk": ["Enhjørningen", "En enhjørning"], "time": 50, "note": "Den står på det skotske riksvåpenet."}, {"id": "t6", "type": "whose", "text": "Hvem sitt er dette?", "owner": "Peter", "quote": "Status: Har akkurat spist sju pepperkaker til frokost. Angrer ingenting.", "time": 25, "note": ""}, {"id": "t7", "type": "slider", "text": "Hvor mange tangenter har et vanlig piano?", "min": 40, "max": 120, "step": 1, "answer": 88, "unit": "", "time": 30, "bet": true, "note": "52 hvite og 36 svarte."}, {"id": "t8", "type": "fill", "text": "Den dårligste unnskyldningen for å gå tidlig fra julebordet er ___", "time": 50, "note": ""}, {"id": "t9", "type": "text", "text": "Hva heter hovedstaden i Australia?", "accept": ["Canberra"], "time": 25, "note": "Ikke Sydney, selv om mange tror det."}, {"id": "t10", "type": "zoom", "text": "Hvilket lands flagg er dette?", "accept": ["Island"], "time": 30, "fx": 0.72, "fy": 0.5, "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNSAxOCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iNzIwIj48cmVjdCB3aWR0aD0iMjUiIGhlaWdodD0iMTgiIGZpbGw9IiMwMjUyOUMiLz48cmVjdCB4PSI3IiB3aWR0aD0iNCIgaGVpZ2h0PSIxOCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHk9IjciIHdpZHRoPSIyNSIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iOCIgd2lkdGg9IjIiIGhlaWdodD0iMTgiIGZpbGw9IiNEQzFFMzUiLz48cmVjdCB5PSI4IiB3aWR0aD0iMjUiIGhlaWdodD0iMiIgZmlsbD0iI0RDMUUzNSIvPjwvc3ZnPg==", "note": ""}, {"id": "t11", "type": "audio", "text": "Baklengs: hvilken julesang er dette?", "accept": ["Jingle Bells", "Bjelleklang"], "synth": "jingle", "time": 40, "note": ""}, {"id": "t13", "type": "blend", "text": "Hvilke to kolleger er blandet her?", "time": 30, "note": "Krever at minst to har tatt bilde med kamera i appen."}, {"id": "t12", "type": "draw", "text": "Tegn og gjett", "rounds": 0, "time": 20, "words": ["Snømann", "Sykkel", "Gitar", "Paraply", "Pizza", "Rakett", "Edderkopp", "Fyrtårn", "Kaktus", "Brille", "Hval", "Slott", "Robot", "Bananer", "Tannbørste", "Vulkan"]}];
 const DEMO_WORDS = [
   ['Sol','Bil'], ['Hus','Fisk'], ['Katt','Båt'], ['Tre','Sko'], ['Sykkel','Kake'], ['Paraply','Hund'], ['Bok','Fly'], ['Kopp','Måne'],
 ];
@@ -886,6 +896,489 @@ function fxMap(name, time, seed) {
   }
   return m;
 }
+/* ---------- ANSIKTSFILTRE MED EKTE ANSIKTSSPORING ----------
+   Googles MediaPipe finner 478 punkter i ansiktet direkte på mobilen (ingen nøkler, ingenting sendes bort).
+   Bildet tegnes med WebGL: først et nett som flytter kjeve, øyne og munn, så en shader som legger på
+   rynker, grått hår, skjegg, lue osv. Laster ikke modellen, faller vi tilbake til de enkle filtrene. */
+const MP_VER = '0.10.14';
+const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const SEG_MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite';
+const AI_FILTERS = [['normal', 'Normal'], ['gammel', 'Gammel'], ['chad', 'Chad'], ['baby', 'Baby'], ['nisse', 'Julenisse'], ['rudolf', 'Rudolf']];
+const MP = {state: 'idle', p: null, segP: null, face: null, seg: null, vision: null, fs: null};
+function loadMP() {
+  if (MP.p) return MP.p;
+  MP.state = 'loading';
+  MP.p = (async () => {
+    let v; try { v = await import(`${MP_BASE}/vision_bundle.mjs`); } catch { v = await import(MP_BASE); }
+    if (!v.FaceLandmarker && v.default) v = v.default;
+    const fs = await v.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+    const mk = delegate => v.FaceLandmarker.createFromOptions(fs, {baseOptions: {modelAssetPath: FACE_MODEL, delegate}, runningMode: 'VIDEO', numFaces: 1, minFacePresenceConfidence: .4, minTrackingConfidence: .4});
+    let face; try { face = await mk('GPU'); } catch { face = await mk('CPU'); }
+    Object.assign(MP, {vision: v, fs, face, state: 'ready'});
+    return MP;
+  })().catch(e => { MP.state = 'failed'; console.warn('MediaPipe', e); throw e; });
+  return MP.p;
+}
+function loadSeg() {
+  if (MP.segP) return MP.segP;
+  MP.segP = (async () => {
+    await loadMP();
+    const mk = delegate => MP.vision.ImageSegmenter.createFromOptions(MP.fs, {baseOptions: {modelAssetPath: SEG_MODEL, delegate}, runningMode: 'VIDEO', outputCategoryMask: true, outputConfidenceMasks: false});
+    try { MP.seg = await mk('GPU'); } catch { MP.seg = await mk('CPU'); }
+    return MP.seg;
+  })().catch(e => { console.warn('hår', e); return null; });
+  return MP.segP;
+}
+
+/* punktene filtrene bruker (MediaPipe-indekser) */
+const FP = [33, 133, 362, 263, 468, 473, 46, 105, 55, 285, 334, 276, 1, 98, 327, 2, 61, 291, 0, 17, 152, 172, 397, 50, 280, 10, 151, 234, 454, 145, 374, 159, 386, 199, 136, 365, 54, 284, 13, 14, 149, 378, 58, 288, 205, 425, 70, 300, 107, 336];
+const S_ = {}; FP.forEach((k, i) => { S_[k] = i; });
+const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+
+const FX_VS = `#version 300 es
+in vec2 a_pos; in vec2 a_uv; out vec2 v_uv;
+void main(){ v_uv = a_uv; gl_Position = vec4(a_pos.x * 2. - 1., 1. - a_pos.y * 2., 0., 1.); }`;
+const FX_COPY = `#version 300 es
+precision highp float; in vec2 v_uv; out vec4 o; uniform sampler2D u_img;
+void main(){ o = vec4(texture(u_img, v_uv).rgb, 1.); }`;
+const FX_FS = `#version 300 es
+precision highp float;
+in vec2 v_uv; out vec4 o;
+uniform sampler2D u_img; uniform sampler2D u_hair;
+uniform int u_mode; uniform float u_hasHair; uniform vec2 u_px; uniform float u_S; uniform vec2 u_ax; uniform float u_t;
+uniform vec2 u_p[50]; uniform vec2 u_oval[36];
+uniform vec4 u_seg[64]; uniform vec4 u_segp[64]; uniform int u_nseg;
+uniform vec3 u_spot[10]; uniform int u_nspot;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++){ s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+vec3 img(vec2 uv){ return texture(u_img, vec2(uv.x, 1. - uv.y)).rgb; }
+float lum(vec3 c){ return dot(c, vec3(.299, .587, .114)); }
+float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0., 1.); return length(pa - ba * h); }
+float segT(vec2 p, vec2 a, vec2 b){ vec2 ba = b - a; return clamp(dot(p - a, ba) / max(dot(ba, ba), 1e-9), 0., 1.); }
+bool inOval(vec2 p){ bool c = false; for (int i = 0, j = 35; i < 36; j = i++){ vec2 a = u_oval[i], b = u_oval[j];
+  if (((a.y > p.y) != (b.y > p.y)) && (p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)) c = !c; } return c; }
+float dOval(vec2 p){ float d = 1e9; for (int i = 0, j = 35; i < 36; j = i++) d = min(d, sdSeg(p, u_oval[i], u_oval[j])); return d; }
+vec2 F(vec2 p, vec2 o){ vec2 d = (p - o) / u_S; return vec2(dot(d, u_ax), dot(d, vec2(-u_ax.y, u_ax.x))); }
+vec2 P(int i){ return u_p[i]; }
+// fjeshår/pels: lyse lokker med skygger
+vec3 fur(vec2 q, float base){ float n = fbm(q * vec2(9., 4.)), s = noise(vec2(q.x * 60., q.y * 9.));
+  float v = base * (.62 + .3 * n + .12 * s); return vec3(v, v, v * .985); }
+void main(){
+  vec2 uv = v_uv; vec3 c = img(uv);
+  if (u_mode == 0) { o = vec4(c, 1.); return; }
+  bool io = inOval(uv); float dO = dOval(uv);
+  float fm = io ? smoothstep(0., .12 * u_S, dO) : 0.;
+  vec2 nT = F(uv, P(12));              // ansiktskoordinater, nesetipp = origo, y ned, enhet = øyebredde
+  if (u_mode == 1) { // GAMMEL
+    vec3 bl = (img(uv + vec2(u_px.x, 0)) + img(uv - vec2(u_px.x, 0)) + img(uv + vec2(0, u_px.y)) + img(uv - vec2(0, u_px.y))) * .25;
+    c = mix(c, c + (c - bl) * 1.3, fm);
+    float L = lum(c);
+    c = mix(c, vec3(L), .22 * fm + .08);
+    c *= mix(vec3(1.), vec3(1.04, 1., .9), fm);
+    c *= 1. - .09 * (fbm(uv / u_px * .35) - .5) * fm;            // tynn, ujevn hud
+    c *= 1. - .05 * (noise(uv / u_px * .9) - .5) * fm;
+    for (int i = 0; i < 64; i++) { if (i >= u_nseg) break;
+      vec4 s = u_seg[i], q = u_segp[i]; vec2 a = s.xy, b = s.zw;
+      float d = sdSeg(uv, a, b), w = q.x; if (d > w * 4.) continue;
+      float t = segT(uv, a, b), typ = floor(q.z / 10.), fl = mod(q.z, 10.);
+      float fade = 1.; if (fl == 1. || fl == 3.) fade *= smoothstep(0., .35, t); if (fl == 2. || fl == 3.) fade *= smoothstep(1., .65, t);
+      if (typ == 0.) {
+        float g = exp(-pow(d / w, 2.)) * fade, n = .45 + .55 * noise(uv / u_px * .18 + float(i) * 7.3);
+        vec2 ab = b - a; float side = sign(ab.x * (uv.y - a.y) - ab.y * (uv.x - a.x));
+        float hl = exp(-pow((d - w * 1.8) / w, 2.)) * step(0., side * q.w) * fade;
+        c *= 1. - q.y * .8 * g * n; c += q.y * .22 * hl * n;
+      } else if (typ == 1.) { // grå øyenbryn
+        float m = smoothstep(w, w * .35, d) * fade; float l = lum(c);
+        c = mix(c, vec3(.5 + .5 * l) * vec3(1., 1., 1.02), m * q.y);
+      } else if (typ == 2.) { // poser under øynene
+        float m = exp(-pow(d / w, 2.)) * fade; c = mix(c, c * vec3(.86, .8, .84), m * q.y);
+      }
+    }
+    for (int i = 0; i < 10; i++) { if (i >= u_nspot) break; vec3 sp = u_spot[i];
+      float m = smoothstep(sp.z, sp.z * .3, length((uv - sp.xy) * vec2(1., 1.2)) * (.8 + .4 * noise(uv / u_px * .3)));
+      c = mix(c, c * vec3(.78, .66, .55), m * .45 * fm); }
+    if (u_hasHair > 0.) { float hm = 0.; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) hm += texture(u_hair, uv + vec2(float(x), float(y)) * u_px * 2.5).r; hm /= 25.; hm *= 1. - (io ? 1. : 0.) * smoothstep(-.6, -.45, nT.y);
+      float l = lum(c); vec3 g = vec3(.3 + .72 * pow(l, .6)) * vec3(.97, .99, 1.03); c = mix(c, g, clamp(hm, 0., 1.) * .95); }
+    c = mix(c, vec3(lum(c)), .08);
+  } else if (u_mode == 2) { // CHAD: kraftig kjeve, skjeggstubb, kontur, svart-hvitt med kontrast
+    vec2 mc = (P(16) + P(17)) * .5; vec2 mF = F(uv, mc); float mw = length(P(17) - P(16)) / u_S * .62;
+    float lips = smoothstep(1.2, .9, length(vec2(mF.x / (mw * 1.12), mF.y / .26)));
+    float earX = abs(F(P(27), P(12)).x);
+    float yTop = .3 - .55 * pow(clamp(abs(nT.x) / earX, 0., 1.2), 2.);
+    float region = (io ? smoothstep(0., .14 * u_S, dO) : 0.) * smoothstep(yTop, yTop + .18, nT.y);
+    float upper = smoothstep(.15, .24, nT.y) * (1. - smoothstep(.33, .4, nT.y)) * smoothstep(.48, .32, abs(nT.x));
+    float st = clamp(max(region * smoothstep(yTop - .05, yTop + .45, nT.y), upper * .7), 0., 1.) * (1. - lips);
+    float hairs = smoothstep(.45, .9, noise(uv / u_px * .9)) * .5 + step(.86, hash(floor(uv / u_px))) * .35;
+    c *= 1. - st * (.1 + .12 * hairs);                        // svak skygge av skjeggstubb
+    for (int k = 0; k < 2; k++) { vec2 e = P(k == 0 ? 4 : 5); float d = length(F(uv, e) * vec2(.8, 1.2));
+      c *= 1. - .22 * exp(-d * d * 9.); }                   // dyptliggende øyne
+    if (!io && nT.y > .55) c *= 1. - .5 * exp(-pow(dO / (.09 * u_S), 2.));
+    if (io && nT.y > .45) c *= 1. + .12 * exp(-pow((dO - .05 * u_S) / (.03 * u_S), 2.));
+    for (int i = 0; i < 64; i++) { if (i >= u_nseg) break; vec4 s = u_seg[i], q = u_segp[i];
+      float d = sdSeg(uv, s.xy, s.zw); c *= 1. - q.y * exp(-pow(d / q.x, 2.)); }
+    float L = lum(c); L = smoothstep(.02, .96, L); L = L * L * (3. - 2. * L) * .5 + L * .5;
+    c = vec3(L) * vec3(1., 1., 1.02);
+    vec3 sh = (img(uv + u_px) + img(uv - u_px)) * .5; c += (L - lum(sh)) * .5;
+    c *= 1. - .55 * pow(length((uv - .5) * vec2(1.1, 1.)) * 1.25, 2.2);
+  } else if (u_mode == 3) { // BABY: glatt hud, rosa kinn, lysere
+    vec3 acc = c; float ws = 1.;
+    for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) { if (x == 0 && y == 0) continue;
+      vec3 s = img(uv + vec2(float(x), float(y)) * u_px * 1.7); float w = exp(-dot(s - c, s - c) * 30.) * exp(-float(x * x + y * y) / 8.);
+      acc += s * w; ws += w; }
+    c = mix(c, acc / ws, fm * .9);
+    c = mix(c, c * 1.07 + .03, fm);
+    for (int k = 0; k < 2; k++) { vec2 ck = P(k == 0 ? 44 : 45); float d = length(uv - ck) / (u_S * .42);
+      c = mix(c, c * vec3(1.04, .8, .82) + vec3(.05, 0., 0.), exp(-d * d * 1.6) * .5 * fm); }
+    vec2 mc = (P(18) + P(19)) * .5; vec2 mF = F(uv, mc); float mw = length(P(17) - P(16)) / u_S * .5;
+    float lp = smoothstep(1., .7, length(vec2(mF.x / mw, mF.y / .13)));
+    c = mix(c, c * vec3(1.07, .88, .92), lp * .3);
+  } else if (u_mode == 4) { // JULENISSE
+    for (int k = 0; k < 2; k++) { vec2 ck = P(k == 0 ? 23 : 24); float d = length(uv - ck) / (u_S * .4);
+      c = mix(c, c * vec3(1.05, .78, .78) + vec3(.06, 0., 0.), exp(-d * d * 1.5) * .5); }
+    float dn = length(uv - P(12)) / (u_S * .16); c = mix(c, c * vec3(1.06, .75, .75) + vec3(.05, 0, 0), exp(-dn * dn) * .55);
+    // øyenbryn: hvite og buskete
+    for (int i = 0; i < 64; i++) { if (i >= u_nseg) break; vec4 s = u_seg[i], q = u_segp[i];
+      float d = sdSeg(uv, s.xy, s.zw); float edge = q.x * (.75 + .5 * fbm(uv / u_px * .12));
+      float m = smoothstep(edge, edge * .55, d); c = mix(c, fur(F(uv, s.xy), .97), m); }
+    // skjegg
+    vec2 mc = (P(16) + P(17)) * .5; vec2 mF = F(uv, mc); float mw = length(P(17) - P(16)) / u_S * .55;
+    vec2 cF = F(uv, P(20));
+    float chinY = F(P(20), P(12)).y, earX = abs(F(P(27), P(12)).x);
+    float ax_ = abs(nT.x), edgeN = (fbm(uv / u_px * .05) - .5) * .2;
+    float yTop = .32 - .62 * pow(clamp(ax_ / earX, 0., 1.2), 2.);
+    float yBot = chinY + 1.05 - .75 * pow(ax_ / earX, 2.);
+    float beard = smoothstep(yTop - .02, yTop + .1, nT.y + edgeN) * smoothstep(yBot + .05, yBot - .1, nT.y + edgeN) * smoothstep(earX * 1.08, earX * .98, ax_ + edgeN * .5);
+    float hole = smoothstep(1.05, .8, length(vec2(mF.x / mw, (mF.y - .03) / .16)));
+    beard *= 1. - hole;
+    vec2 bq = nT; bq.x += .06 * sin(bq.y * 11. + bq.x * 3.);
+    vec3 bc = fur(bq * vec2(1.1, .8), .98);
+    bc *= .8 + .2 * smoothstep(1.15, .3, ax_ / earX) ;
+    bc *= 1. - .18 * smoothstep(.08, 0., nT.y + edgeN - yTop - .02);
+    c = mix(c, bc, clamp(beard, 0., 1.));
+    // bart
+    for (int sgn = -1; sgn <= 1; sgn += 2) {
+      vec2 a = mix(P(15), P(18), .4), side_ = (sgn < 0 ? -1. : 1.) * u_ax;
+      vec2 b = a + side_ * u_S * .62 + vec2(-u_ax.y, u_ax.x) * u_S * .2;
+      float d = sdSeg(uv, a, b), t = segT(uv, a, b), w = u_S * (.19 - .1 * t) * (.85 + .3 * fbm(uv / u_px * .1));
+      float m = smoothstep(w, w * .55, d); c = mix(c, fur(F(uv, a) * vec2(1., 2.), .99) * (.88 + .12 * (1. - t)), m);
+    }
+    // lue
+    vec2 h = F(uv, P(25)); float bandY = .02 + .14 * h.x * h.x;
+    float fbmB = (fbm(uv / u_px * .07) - .5) * .12;
+    float band = smoothstep(1.5 + fbmB, 1.42 + fbmB, abs(h.x)) * smoothstep(bandY - .3 + fbmB, bandY - .22, h.y) * smoothstep(bandY + .14 + fbmB, bandY + .06, h.y);
+    float tc = clamp((bandY - .24 - h.y) / 2.1, 0., 1.);
+    float cx = 1.15 * tc * tc, hw = 1.42 * pow(1. - tc, 1.1);
+    float cone = step(h.y, bandY - .2) * smoothstep(hw + .02, hw - .02, abs(h.x - cx)) * step(tc, .995);
+    vec2 pp = vec2(1.18, bandY - 2.25); float pd = length(h - pp) / (.32 + (fbm(uv / u_px * .09) - .5) * .1);
+    float pom = smoothstep(1., .85, pd);
+    float shade = 1. - .55 * pow(clamp((h.x - cx) / max(hw, .05), -1., 1.), 2.) + .12 * (noise(h * vec2(4., 18.)) - .5);
+    vec3 red = vec3(.74, .05, .06) * (.55 + .5 * shade) * (.9 + .1 * fbm(h * 30.));
+    c = mix(c, red, cone);
+    c = mix(c, fur(h * 1.4, .98) * (.85 + .15 * smoothstep(bandY + .12, bandY - .2, h.y)), band);
+    c = mix(c, fur(h * 1.6, .99) * (1. - .25 * smoothstep(.3, 1., pd)), pom);
+  } else if (u_mode == 5) { // RUDOLF
+    for (int i = 0; i < 64; i++) { if (i >= u_nseg) break; vec4 s = u_seg[i], q = u_segp[i];
+      float d = sdSeg(uv, s.xy, s.zw), t = segT(uv, s.xy, s.zw); float w = mix(q.x, q.y, t);
+      float m = smoothstep(w, w * .85, d); if (m <= 0.) continue;
+      vec2 ab = normalize(s.zw - s.xy); float across = dot(uv - s.xy, vec2(-ab.y, ab.x)) / max(w, 1e-5);
+      vec3 col = vec3(.42, .27, .15) * (.55 + .55 * (1. - across * across)) * (.82 + .3 * fbm(uv / u_px * vec2(.06, .25)));
+      col = mix(col, vec3(.78, .68, .55), smoothstep(.6, 1., t) * .35 * (1. - across * across));
+      c = mix(c, col, m); }
+    vec2 nc = P(12) + vec2(-u_ax.y, u_ax.x) * u_S * .04; float r = u_S * .3;
+    vec2 d = (uv - nc) / r; float dl = length(d);
+    if (dl < 1.) { vec3 n = vec3(d, sqrt(1. - dl * dl)); vec3 L = normalize(vec3(-.4, -.55, .75));
+      float diff = max(dot(n, L), 0.), spec = pow(max(dot(reflect(-L, n), vec3(0, 0, 1)), 0.), 28.);
+      vec3 col = vec3(.85, .04, .04) * (.25 + .85 * diff) + vec3(1.) * spec * .9;
+      c = mix(c, col, smoothstep(1., .94, dl)); }
+    c += vec3(.55, .02, .02) * exp(-pow(max(dl - 1., 0.) * 2.2, 2.)) * .35 * step(1., dl);
+    c = mix(c, c * vec3(1.06, .9, .9), .15);
+  }
+  o = vec4(clamp(c, 0., 1.), 1.);
+}`;
+function fxProgram(gl, vs, fs) {
+  const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.bindAttribLocation(p, 0, 'a_pos'); gl.bindAttribLocation(p, 1, 'a_uv'); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  return p;
+}
+const FXN = 48; // rutenett for forvrengning
+function makeFaceFX(canvas) {
+  const gl = canvas.getContext('webgl2', {preserveDrawingBuffer: true, antialias: false});
+  if (!gl) return null;
+  const W = canvas.width;
+  const warpP = fxProgram(gl, FX_VS, FX_COPY), fxP = fxProgram(gl, FX_VS, FX_FS);
+  const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  const srcT = tex(), midT = tex(), hairT = tex();
+  gl.bindTexture(gl.TEXTURE_2D, midT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, W, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.bindTexture(gl.TEXTURE_2D, hairT); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
+  const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, midT, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // rutenett
+  const n = FXN + 1, pos = new Float32Array(n * n * 2), uvs = new Float32Array(n * n * 2), idx = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x; pos[i * 2] = x / FXN; pos[i * 2 + 1] = y / FXN; }
+  for (let y = 0; y < FXN; y++) for (let x = 0; x < FXN; x++) { const i = y * n + x; idx.push(i, i + 1, i + n, i + 1, i + n + 1, i + n); }
+  const gridVao = gl.createVertexArray(); gl.bindVertexArray(gridVao);
+  const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ub); gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  const quadVao = gl.createVertexArray(); gl.bindVertexArray(quadVao);
+  const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+  const U = {}; const u = name => U[name] ?? (U[name] = gl.getUniformLocation(fxP, name));
+  let hairW = 1;
+  return {
+    gl,
+    setHair(mask, w, h) { gl.bindTexture(gl.TEXTURE_2D, hairT); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, mask); hairW = w; },
+    render(src, plan, t) {
+      gl.bindTexture(gl.TEXTURE_2D, srcT); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      // 1) forvreng: hvert punkt i rutenettet henter farge fra der det «kom fra»
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const i = y * n + x; let sx = x / FXN, sy = y / FXN;
+        if (plan && plan.warp.length) [sx, sy] = fxInverse(plan.warp, sx, sy);
+        uvs[i * 2] = sx; uvs[i * 2 + 1] = sy;
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, W, W); gl.useProgram(warpP);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, srcT); gl.uniform1i(gl.getUniformLocation(warpP, 'u_img'), 0);
+      gl.bindVertexArray(gridVao); gl.bindBuffer(gl.ARRAY_BUFFER, ub); gl.bufferSubData(gl.ARRAY_BUFFER, 0, uvs);
+      gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+      // 2) effekter
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, W); gl.useProgram(fxP);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, midT); gl.uniform1i(u('u_img'), 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, hairT); gl.uniform1i(u('u_hair'), 1);
+      gl.uniform1i(u('u_mode'), plan ? plan.mode : 0); gl.uniform2f(u('u_px'), 1 / W, 1 / W); gl.uniform1f(u('u_t'), t);
+      if (plan) {
+        gl.uniform1f(u('u_hasHair'), plan.hair ? 1 : 0); gl.uniform1f(u('u_S'), plan.S); gl.uniform2f(u('u_ax'), plan.ax[0], plan.ax[1]);
+        gl.uniform2fv(u('u_p'), plan.pts); gl.uniform2fv(u('u_oval'), plan.oval);
+        gl.uniform1i(u('u_nseg'), plan.segs.length / 4); if (plan.segs.length) { gl.uniform4fv(u('u_seg'), plan.segs); gl.uniform4fv(u('u_segp'), plan.segp); }
+        gl.uniform1i(u('u_nspot'), plan.spots.length / 3); if (plan.spots.length) gl.uniform3fv(u('u_spot'), plan.spots);
+      }
+      gl.bindVertexArray(quadVao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+  };
+}
+// forvrengning: summen av myke flytt (translate) og skaleringer (scale) rundt punkter
+function fxDisp(warp, x, y) {
+  let dx = 0, dy = 0;
+  for (const w of warp) {
+    const ex = x - w.x, ey = y - w.y, g = Math.exp(-(ex * ex + ey * ey) / (w.r * w.r));
+    if (w.k != null) { dx += ex * (w.k - 1) * g; dy += ey * (w.k - 1) * g; } else { dx += w.dx * g; dy += w.dy * g; }
+  }
+  return [dx, dy];
+}
+function fxInverse(warp, x, y) { let sx = x, sy = y; for (let i = 0; i < 4; i++) { const [dx, dy] = fxDisp(warp, sx, sy); sx = x - dx; sy = y - dy; } return [sx, sy]; }
+function fxForward(warp, x, y) { const [dx, dy] = fxDisp(warp, x, y); return [x + dx, y + dy]; }
+// lager oppskriften for et filter ut fra landemerkene (normalisert 0–1 i bildet)
+function fxPlan(mode, lm, seed) {
+  if (!lm || mode === 'normal') return null;
+  const g = k => lm[k];
+  const L = g(33), R = g(263), S = Math.hypot(R[0] - L[0], R[1] - L[1]);
+  let ax = [(R[0] - L[0]) / S, (R[1] - L[1]) / S]; if (ax[0] < 0) ax = [-ax[0], -ax[1]];
+  const dn = [-ax[1], ax[0]];
+  // flytt i ansiktskoordinater: (ut, ned) i øyebredder
+  const off = (p, fx, fy) => [p[0] + (ax[0] * fx + dn[0] * fy) * S, p[1] + (ax[1] * fx + dn[1] * fy) * S];
+  const side = k => { const p = g(k), c = g(1); return Math.sign((p[0] - c[0]) * ax[0] + (p[1] - c[1]) * ax[1]) || 1; };
+  const warp = [], segs = [], segp = [], spots = [];
+  const mv = (k, fx, fy, r) => { const p = g(k), s = side(k); warp.push({x: p[0], y: p[1], dx: (ax[0] * fx * s + dn[0] * fy) * S, dy: (ax[1] * fx * s + dn[1] * fy) * S, r: r * S}); };
+  const mvAt = (p, fx, fy, r) => warp.push({x: p[0], y: p[1], dx: (ax[0] * fx + dn[0] * fy) * S, dy: (ax[1] * fx + dn[1] * fy) * S, r: r * S});
+  const sc = (p, k, r) => warp.push({x: p[0], y: p[1], k, r: r * S});
+  const mid = (a, b, t = .5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const line = (pts, w, s, typ = 0, hiSide = 1) => { for (let i = 0; i < pts.length - 1; i++) { segs.push(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]); const fl = (i === 0 ? 1 : 0) + (i === pts.length - 2 ? 2 : 0); segp.push(w * S, s, typ * 10 + fl, hiSide); } };
+  const curve = (a, ctl, b, nSeg = 4) => { const out = []; for (let i = 0; i <= nSeg; i++) { const t = i / nSeg, u = 1 - t; out.push([u * u * a[0] + 2 * u * t * ctl[0] + t * t * b[0], u * u * a[1] + 2 * u * t * ctl[1] + t * t * b[1]]); } return out; };
+  let rng = seed || 7; const rnd = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
+  let m = 0;
+  if (mode === 'gammel') {
+    m = 1;
+    mv(172, .05, .13, .38); mv(397, .05, .13, .38); mv(136, .03, .11, .32); mv(365, .03, .11, .32);
+    mv(50, 0, .07, .34); mv(280, 0, .07, .34); mv(205, .01, .06, .28); mv(425, .01, .06, .28);
+    mv(61, 0, .05, .14); mv(291, 0, .05, .14);
+    mvAt(g(0), 0, .035, .1); mvAt(g(17), 0, -.045, .12);
+    mvAt(g(1), 0, .05, .22); sc(g(1), 1.08, .2);
+    mv(159, 0, .028, .11); mv(386, 0, .028, .11);
+    mvAt(g(152), 0, .04, .3);
+  } else if (mode === 'chad') {
+    m = 2;
+    mv(172, .13, .02, .22); mv(397, .13, .02, .22); mv(58, .09, 0, .2); mv(288, .09, 0, .2);
+    mv(136, .12, .04, .2); mv(365, .12, .04, .2); mv(149, .1, .05, .18); mv(378, .1, .05, .18);
+    mv(148, .06, .05, .16); mv(377, .06, .05, .16); mvAt(g(152), 0, .05, .2);
+    mv(105, 0, .05, .22); mv(334, 0, .05, .22);
+    mv(159, 0, .035, .11); mv(386, 0, .035, .11); mv(145, 0, -.02, .1); mv(374, 0, -.02, .1);
+    mv(98, -.03, 0, .12); mv(327, -.03, 0, .12);
+    mv(50, .05, -.03, .3); mv(280, .05, -.03, .3);
+    // konturskygger under kinnbeina
+    for (const [e, mo] of [[234, 61], [454, 291]]) line([mid(g(e), g(mo), .08), mid(g(e), g(mo), .55)], .09, .16);
+  } else if (mode === 'baby') {
+    m = 3;
+    sc(g(468), 1.42, .4); sc(g(473), 1.42, .4);
+    sc(g(1), .76, .3); sc(mid(g(61), g(291)), .82, .32);
+    mvAt(g(152), 0, -.14, .5); mv(172, -.1, -.08, .42); mv(397, -.1, -.08, .42); mv(136, -.06, -.1, .36); mv(365, -.06, -.1, .36);
+    mv(205, .06, 0, .3); mv(425, .06, 0, .3);
+    sc(g(10), 1.14, 1.1);
+  } else if (mode === 'nisse') {
+    m = 4;
+    for (const r of [[70, 105, 107], [300, 334, 336]]) line(r.map(g), .085, 1);
+  } else if (mode === 'rudolf') {
+    m = 5;
+    for (const s of [-1, 1]) {
+      const base = off(g(10), s * .55, -.05);
+      const seg = (a, b, wa, wb) => { segs.push(a[0], a[1], b[0], b[1]); segp.push(wa * S, wb * S, 0, 0); };
+      const chain = (pts, w0, w1) => { for (let i = 0; i < pts.length - 1; i++) seg(pts[i], pts[i + 1], w0 + (w1 - w0) * i / (pts.length - 1), w0 + (w1 - w0) * (i + 1) / (pts.length - 1)); };
+      const beam = [base, off(base, s * .25, -.45), off(base, s * .55, -.85), off(base, s * .8, -1.3), off(base, s * .85, -1.75), off(base, s * .7, -2.1)];
+      chain(beam, .17, .07);
+      chain([beam[1], off(beam[1], s * .45, -.2), off(beam[1], s * .75, -.5)], .1, .045);
+      chain([beam[2], off(beam[2], -s * .15, -.4), off(beam[2], -s * .1, -.8)], .1, .045);
+      chain([beam[3], off(beam[3], s * .45, -.15), off(beam[3], s * .7, -.45)], .09, .04);
+      chain([beam[4], off(beam[4], -s * .2, -.3)], .08, .04);
+    }
+  }
+  if (m === 1) { // rynker og aldersflekker
+    const browL = g(105), browR = g(334), top = g(10), oL = g(46), oR = g(276);
+    for (const k of [.28, .48, .68]) {
+      const sl = side(46), a = mid(off(oL, sl * -.05, 0), off(top, sl * .75, 0), k), b = mid(off(oR, sl * .05, 0), off(top, -sl * .75, 0), k);
+      const cm = mid(mid(browL, browR), top, k + .03);
+      line(curve(a, off(cm, 0, -.05), b, 6), .014, .32, 0, -1);
+    }
+    for (const k of [55, 285]) { const b = g(k), s = side(k); line([off(b, s * -.02, .04), off(b, s * -.04, -.2)], .011, .3); }
+    for (const k of [33, 263]) { const e = g(k), s = side(k);
+      for (const ang of [-.45, -.12, .22]) { const a = off(e, s * .08, ang * .12), b = off(e, s * .42, ang * .45); line([a, mid(a, b), b], .011, .36); } }
+    for (const [lo, inr, out] of [[145, 133, 33], [374, 362, 263]]) {
+      const a = off(g(inr), 0, .06), b = off(g(out), 0, .05), c2 = off(g(lo), 0, .2);
+      line(curve(a, c2, b, 5), .013, .3, 0, 1); line(curve(off(a, 0, .1), off(c2, 0, .14), off(b, 0, .08), 5), .05, .35, 2);
+    }
+    for (const [al, mo] of [[98, 61], [327, 291]]) { const s = side(al); const a = off(g(al), s * .06, -.02), b = off(g(mo), s * .1, .14);
+      line(curve(a, off(mid(a, b), s * .12, 0), b, 5), .018, .42, 0, s); }
+    for (const mo of [61, 291]) { const s = side(mo); line([off(g(mo), s * .02, .04), off(g(mo), s * .06, .38)], .014, .3, 0, s); }
+    line([off(g(17), -.16, .12), off(g(17), 0, .15), off(g(17), .16, .12)], .012, .25);
+    for (let i = -2; i <= 2; i++) { const p = off(g(0), i * .055, -.02); line([p, off(p, 0, -.07)], .006, .22); }
+    for (const k of [.4, .7]) line(curve(off(g(152), -.55, k), off(g(152), 0, k + .08), off(g(152), .55, k), 6), .016, .3, 0, 1);
+    for (const r of [[46, 105, 55], [276, 334, 285]]) line(r.map(g), .05, .75, 1);
+    for (let i = 0; i < 7; i++) { const base = [g(10), g(50), g(280), g(54), g(284), g(151), g(205)][i];
+      const p = off(base, (rnd() - .5) * .35, (rnd() - .5) * .3); spots.push(p[0], p[1], (.025 + rnd() * .03) * S); }
+  }
+  // punkter etter forvrengning, til shaderen
+  const pts = new Float32Array(FP.length * 2); FP.forEach((k, i) => { const p = fxForward(warp, g(k)[0], g(k)[1]); pts[i * 2] = p[0]; pts[i * 2 + 1] = p[1]; });
+  const oval = new Float32Array(72); OVAL.forEach((k, i) => { const p = fxForward(warp, g(k)[0], g(k)[1]); oval[i * 2] = p[0]; oval[i * 2 + 1] = p[1]; });
+  return {mode: m, warp, segs: new Float32Array(segs.slice(0, 256)), segp: new Float32Array(segp.slice(0, 256)), spots: new Float32Array(spots), pts, oval, S, ax, hair: false};
+}
+
+/* ---------- KOLLEGA-BLANDING: to ansikter smeltet til ett ----------
+   Mobilen sender et rent bilde og 478 ansiktspunkter ved innsjekk. Storskjermen
+   retter opp begge ansiktene etter øynene, deler dem i trekanter og blander form og farge. */
+function delaunay(pts) {
+  const n = pts.length; let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const [x, y] of pts) { minX = Math.min(minX, x); minY = Math.min(minY, y); maxX = Math.max(maxX, x); maxY = Math.max(maxY, y); }
+  const d = Math.max(maxX - minX, maxY - minY) * 20, mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+  const P2 = pts.concat([[mx - d, my - d], [mx, my + d], [mx + d, my - d]]);
+  const circ = (a, b, c) => { const [ax, ay] = P2[a], [bx, by] = P2[b], [cx, cy] = P2[c], D = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    if (Math.abs(D) < 1e-12) return [0, 0, Infinity];
+    const ux = ((ax * ax + ay * ay) * (by - cy) + (bx * bx + by * by) * (cy - ay) + (cx * cx + cy * cy) * (ay - by)) / D, uy = ((ax * ax + ay * ay) * (cx - bx) + (bx * bx + by * by) * (ax - cx) + (cx * cx + cy * cy) * (bx - ax)) / D;
+    return [ux, uy, (ax - ux) ** 2 + (ay - uy) ** 2]; };
+  let tris = [[n, n + 1, n + 2, ...circ(n, n + 1, n + 2)]];
+  for (let i = 0; i < n; i++) {
+    const [x, y] = P2[i], bad = [], keep = [];
+    for (const t of tris) ((x - t[3]) ** 2 + (y - t[4]) ** 2 < t[5] ? bad : keep).push(t);
+    const edges = new Map();
+    for (const t of bad) for (const [a, b] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) { const k = a < b ? a + ',' + b : b + ',' + a; edges.set(k, edges.has(k) ? null : [a, b]); }
+    for (const e of edges.values()) if (e) keep.push([e[0], e[1], i, ...circ(e[0], e[1], i)]);
+    tris = keep;
+  }
+  return tris.filter(t => t[0] < n && t[1] < n && t[2] < n).map(t => [t[0], t[1], t[2]]);
+}
+const MORPH_IDX = [...new Set([10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109,
+  33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246, 362, 382, 381, 380, 374, 373, 390, 249, 263, 466, 388, 387, 386, 385, 384, 398,
+  70, 63, 105, 66, 107, 55, 65, 52, 53, 46, 300, 293, 334, 296, 336, 285, 295, 282, 283, 276,
+  1, 2, 4, 5, 6, 168, 197, 195, 98, 327, 64, 294, 48, 278, 9, 151,
+  61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185, 78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191,
+  50, 280, 205, 425, 187, 411, 123, 352, 116, 345, 199, 175, 468, 473])];
+function faceCanon(lm) { // likedannet avbildning: øynene på faste plasser
+  const e = (a, b) => [(lm[a][0] + lm[b][0]) / 2, (lm[a][1] + lm[b][1]) / 2], L = e(33, 133), R = e(362, 263);
+  const dx = R[0] - L[0], dy = R[1] - L[1], s = Math.hypot(dx, dy) || 1e-3, k = .26 / s, c = dx / s, sn = dy / s;
+  const to = ([x, y]) => { const ux = x - L[0], uy = y - L[1]; return [.37 + (ux * c + uy * sn) * k, .45 + (-ux * sn + uy * c) * k]; };
+  const from = ([X, Y]) => { const ux = (X - .37) / k, uy = (Y - .45) / k; return [L[0] + ux * c - uy * sn, L[1] + ux * sn + uy * c]; };
+  return {to, from};
+}
+const BLEND_CACHE = {};
+function unpackLm(a) { const out = []; for (let i = 0; i < a.length; i += 2) out.push([a[i] / 1000, a[i + 1] / 1000]); return out; }
+async function makeBlend(pa, pb, size = 512) {
+  const key = pa + '|' + pb + '|' + size; if (BLEND_CACHE[key]) return BLEND_CACHE[key];
+  const A = H.S.players[pa] && H.S.players[pa].face, B = H.S.players[pb] && H.S.players[pb].face; if (!A || !B) return null;
+  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const [ia, ib] = await Promise.all([load(A.img), load(B.img)]);
+  const LA = unpackLm(A.lm), LB = unpackLm(B.lm), ca = faceCanon(LA), cb = faceCanon(LB);
+  // et utvalg punkter (omriss, øyne, bryn, nese, munn, kinn); hopp over punkter som ligger oppå hverandre
+  const keep = [];
+  for (const i of MORPH_IDX) { const a = LA[i], b = LB[i]; if (!a || !b) continue;
+    if (keep.some(j => Math.hypot(LA[j][0] - a[0], LA[j][1] - a[1]) < .0035 || Math.hypot(LB[j][0] - b[0], LB[j][1] - b[1]) < .0035)) continue; keep.push(i); }
+  const la = keep.map(i => LA[i]), lb = keep.map(i => LB[i]);
+  // punkter: ansiktet + en ring rundt + kantene av bildet
+  const ring = [], ringN = 24, edge = [];
+  for (let i = 0; i < ringN; i++) { const t = i / ringN * Math.PI * 2; ring.push([.5 + Math.cos(t) * .46, .52 + Math.sin(t) * .55]); }
+  for (let i = 0; i < 8; i++) { const t = i / 8; edge.push([t, 0], [1, t], [1 - t, 1], [0, 1 - t]); }
+  const aC = la.map(ca.to), bC = lb.map(cb.to), extra = ring.concat(edge);
+  const srcA = la.concat(extra.map(ca.from)), srcB = lb.concat(extra.map(cb.from));
+  const dstA = aC.concat(extra), dstB = bC.concat(extra);
+  const avg = dstA.map((p, i) => [(p[0] + dstB[i][0]) / 2, (p[1] + dstB[i][1]) / 2]);
+  const tris = delaunay(avg);
+  const cv = document.createElement('canvas'); cv.width = cv.height = size;
+  const gl = cv.getContext('webgl2', {preserveDrawingBuffer: true, premultipliedAlpha: false}); if (!gl) return null;
+  const prog = fxProgram(gl, `#version 300 es
+in vec2 a_pos; in vec2 a_uv; out vec2 v_uv; void main(){ v_uv = a_uv; gl_Position = vec4(a_pos.x * 2. - 1., 1. - a_pos.y * 2., 0., 1.); }`, `#version 300 es
+precision highp float; in vec2 v_uv; out vec4 o; uniform sampler2D u_img; uniform float u_a;
+void main(){ vec2 uv = clamp(v_uv, 0., 1.); o = vec4(texture(u_img, uv).rgb, u_a); }`);
+  const mkTex = img => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); return t; };
+  const tA = mkTex(ia), tB = mkTex(ib);
+  const idx = new Uint16Array(tris.flat()), nV = avg.length;
+  const posBuf = gl.createBuffer(), uvA = gl.createBuffer(), uvB = gl.createBuffer(), ib_ = gl.createBuffer();
+  const flat = a => new Float32Array(a.flat());
+  gl.bindBuffer(gl.ARRAY_BUFFER, uvA); gl.bufferData(gl.ARRAY_BUFFER, flat(srcA), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, uvB); gl.bufferData(gl.ARRAY_BUFFER, flat(srcB), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib_); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+  const pos = new Float32Array(nV * 2), uA = gl.getUniformLocation(prog, 'u_a'), uI = gl.getUniformLocation(prog, 'u_img');
+  const out = {canvas: cv, draw(t) {
+    for (let i = 0; i < nV; i++) { pos[i * 2] = dstA[i][0] + (dstB[i][0] - dstA[i][0]) * t; pos[i * 2 + 1] = dstA[i][1] + (dstB[i][1] - dstA[i][1]) * t; }
+    gl.viewport(0, 0, size, size); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib_); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(uI, 0);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    for (const [tex, buf, a] of [[tA, uvA, 1], [tB, uvB, t]]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1f(uA, a); gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+    }
+  }};
+  out.draw(.5);
+  return BLEND_CACHE[key] = out;
+}
+function blendEligible() { return Object.keys(H.S.players).filter(pid => H.S.players[pid].face && online(pid)); }
+function pickBlendPair() {
+  const S = H.S, el = blendEligible(); if (el.length < 2) return null;
+  S.blendUsed = S.blendUsed || {};
+  const ord = shuffle(el.slice()).sort((a, b) => (S.blendUsed[a] || 0) - (S.blendUsed[b] || 0));
+  const pair = [ord[0], ord[1]]; pair.forEach(p => { S.blendUsed[p] = (S.blendUsed[p] || 0) + 1; });
+  return pair;
+}
+// storskjerm: blandingen, og i fasiten en animasjon fra person A til person B
+function blendView(z, reveal) {
+  const box = h('div', {class: 'blend' + (reveal ? ' rev' : '')});
+  if (!z.pair) { box.append(h('p', {class: 'lead', text: 'For få ansiktsbilder. Dette spørsmålet krever at minst to har tatt bilde med kamera i appen.'})); return box; }
+  const [a, b] = z.pair, holder = h('div', {class: 'blend-img'});
+  makeBlend(a, b).then(bl => {
+    if (!bl) return;
+    const show = h('canvas', {width: 512, height: 512}), x = show.getContext('2d'); holder.replaceChildren(show);
+    if (!reveal) { bl.draw(.5); x.drawImage(bl.canvas, 0, 0); return; }
+    const t0 = performance.now();
+    const tick = now => { if (!show.isConnected) return; const k = ((now - t0) / 3600) % 2, t = k < 1 ? k : 2 - k; bl.draw(t * t * (3 - 2 * t)); x.drawImage(bl.canvas, 0, 0); requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  if (!reveal) { box.append(holder); return box; }
+  const side = pid => h('div', {class: 'blend-side land'}, h('img', {src: H.S.players[pid].face.img, alt: ''}), h('b', {text: pname(pid)}));
+  box.append(side(a), holder, side(b));
+  return box;
+}
+
 function stopCam() { const C = P.cam; if (C) { C.alive = false; if (C.stream) C.stream.getTracks().forEach(t => t.stop()); } }
 async function openCam(fileIn) {
   stopCam();
@@ -905,38 +1398,78 @@ async function stillCam(file) {
 }
 function renderCam(wrap, fileIn) {
   const C = P.cam; C.alive = true;
-  const cv = h('canvas', {width: FS, height: FS, class: 'cam-cv'}), out = cv.getContext('2d');
-  const work = document.createElement('canvas'); work.width = work.height = FS; const wx = work.getContext('2d', {willReadFrequently: true});
-  const outData = out.createImageData(FS, FS), o32 = new Uint32Array(outData.data.buffer);
-  let map = null, mapFor = '', seed = 0, lastGlitch = 0;
+  if (!MP.p && !window.__noMP) loadMP().then(() => { if (C.alive && cv.isConnected) renderJoin(); }, () => { if (C.alive && cv.isConnected) renderJoin(); });
+  const ai = MP.state === 'ready';
+  const FW = 512;
+  // gammel reserve-vei (enkle filtre) når ansiktsmodellen ikke er tilgjengelig
+  const cv = h('canvas', {width: ai ? FW : FS, height: ai ? FW : FS, class: 'cam-cv'});
+  const fx = ai ? (() => { try { return makeFaceFX(cv); } catch (e) { console.warn(e); return null; } })() : null;
+  const useAI = ai && !!fx;
+  const list = useAI ? AI_FILTERS : FILTERS;
+  if (!list.some(([k]) => k === C.filter)) C.filter = 'normal';
+  const out = useAI ? null : cv.getContext('2d');
+  const work = document.createElement('canvas'); work.width = work.height = useAI ? FW : FS; const wx = work.getContext('2d', {willReadFrequently: !useAI});
+  const outData = out ? out.createImageData(FS, FS) : null, o32 = outData ? new Uint32Array(outData.data.buffer) : null;
+  let map = null, mapFor = '', seed = 0, lastGlitch = 0, lm = null, miss = 0, frameNo = 0, hairOK = false, lastTs = 0;
+  const status = h('p', {class: 'cam-st'});
+  const setStatus = t => { if (status.textContent !== t) status.textContent = t; };
   const frame = now => {
     if (!C.alive || !cv.isConnected) return;
     const src = C.video || C.img;
     const sw = C.video ? C.video.videoWidth : C.img.naturalWidth, sh = C.video ? C.video.videoHeight : C.img.naturalHeight;
     if (sw && sh) {
-      const side = Math.min(sw, sh), sx = (sw - side) / 2, sy = C.video ? (sh - side) / 2 : Math.max(0, (sh - side) / 3);
-      wx.setTransform(C.video ? -1 : 1, 0, 0, 1, C.video ? FS : 0, 0); wx.drawImage(src, sx, sy, side, side, 0, 0, FS, FS);
-      const f = C.filter, animated = f === 'smelt' || f === 'glitch';
-      if (f === 'glitch' && now - lastGlitch > 160) { seed = Math.random() * 100; lastGlitch = now; mapFor = ''; }
-      if (animated && f === 'smelt') mapFor = '';
-      if (mapFor !== f) { map = fxMap(f, now / 1000, seed); mapFor = f; }
-      if (!map) out.drawImage(work, 0, 0);
-      else { const s32 = new Uint32Array(wx.getImageData(0, 0, FS, FS).data.buffer); for (let i = 0; i < map.length; i++) o32[i] = s32[map[i]]; out.putImageData(outData, 0, 0); }
+      const W = work.width, side = Math.min(sw, sh), sx = (sw - side) / 2, sy = C.video ? (sh - side) / 2 : Math.max(0, (sh - side) / 3);
+      wx.setTransform(C.video ? -1 : 1, 0, 0, 1, C.video ? W : 0, 0); wx.drawImage(src, sx, sy, side, side, 0, 0, W, W);
+      if (useAI) {
+        frameNo++;
+        const ts = Math.max(lastTs + 1, performance.now()); lastTs = ts;
+        let r = null; try { r = MP.face.detectForVideo(work, ts); } catch (e) {}
+        const f0 = r && r.faceLandmarks && r.faceLandmarks[0];
+        if (f0) {
+          const nl = f0.map(p => [p.x, p.y]);
+          // demp skjelving, men følg raske bevegelser
+          if (lm && lm.length === nl.length) { const mv = Math.hypot(nl[1][0] - lm[1][0], nl[1][1] - lm[1][1]), a = mv > .02 ? .8 : .45; lm = nl.map((p, i) => [lm[i][0] + (p[0] - lm[i][0]) * a, lm[i][1] + (p[1] - lm[i][1]) * a]); } else lm = nl;
+          miss = 0;
+        } else if (++miss > 8) lm = null;
+        C.lm = lm;
+        if (C.filter === 'gammel' && MP.state === 'ready') {
+          if (!MP.seg) loadSeg();
+          else if (frameNo % 4 === 0) try {
+            MP.seg.segmentForVideo(work, ts, res => { const m = res.categoryMask; if (!m) return; const a = m.getAsUint8Array(), b = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) b[i] = a[i] === 1 ? 255 : 0; fx.setHair(b, m.width, m.height); hairOK = true; });
+          } catch (e) {}
+        }
+        const plan = lm ? fxPlan(C.filter, lm, 11) : null; if (plan) plan.hair = hairOK;
+        fx.render(work, plan, now / 1000);
+        setStatus(C.filter !== 'normal' && !lm ? 'Finner ikke ansiktet. Se rett i kameraet.' : '');
+      } else {
+        const f = C.filter, animated = f === 'smelt' || f === 'glitch';
+        if (f === 'glitch' && now - lastGlitch > 160) { seed = Math.random() * 100; lastGlitch = now; mapFor = ''; }
+        if (animated && f === 'smelt') mapFor = '';
+        if (mapFor !== f) { map = fxMap(f, now / 1000, seed); mapFor = f; }
+        if (!map) out.drawImage(work, 0, 0);
+        else { const s32 = new Uint32Array(wx.getImageData(0, 0, FS, FS).data.buffer); for (let i = 0; i < map.length; i++) o32[i] = s32[map[i]]; out.putImageData(outData, 0, 0); }
+        if (MP.state === 'loading') setStatus('Laster ansiktsfiltre …');
+      }
     }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  const chips = h('div', {class: 'fx-row'}, FILTERS.map(([k, label]) => h('button', {class: 'fx' + (C.filter === k ? ' on' : ''), text: label, onclick: e => {
+  const chips = h('div', {class: 'fx-row'}, list.map(([k, label]) => h('button', {class: 'fx' + (C.filter === k ? ' on' : ''), text: label, onclick: e => {
     C.filter = k; chips.querySelectorAll('.fx').forEach(b => b.classList.toggle('on', b === e.currentTarget)); haptic('tap');
+    if (k === 'gammel' && useAI) loadSeg();
   }})));
   const use = () => {
     const c = document.createElement('canvas'); c.width = c.height = 200; c.getContext('2d').drawImage(cv, 0, 0, 200, 200);
-    P.me.photo = c.toDataURL('image/jpeg', .82); P.me.emoji = null; P.me.pick = null; saveMe(); stopCam(); haptic('good'); renderJoin();
+    P.me.photo = c.toDataURL('image/jpeg', .82); P.me.emoji = null; P.me.pick = null;
+    // rent bilde + ansiktspunkter til kollega-blandingen
+    if (useAI && C.lm) { const f = document.createElement('canvas'); f.width = f.height = 256; f.getContext('2d').drawImage(work, 0, 0, 256, 256);
+      P.me.face = {img: f.toDataURL('image/jpeg', .8), lm: C.lm.flatMap(([x, y]) => [Math.round(x * 1000), Math.round(y * 1000)])}; } else P.me.face = null;
+    saveMe(); stopCam(); haptic('good'); renderJoin();
   };
   const back = () => { stopCam(); P.cam = null; P.me.pick = null; saveMe(); renderJoin(); };
-  wrap(h('h2', {text: 'Velg filter'}), h('p', {text: C.video ? 'Hold ansiktet inne i ringen.' : 'Filtrene treffer best når ansiktet er midt i bildet.'}),
-    h('div', {class: 'cam'}, cv, C.video ? h('i', {class: 'cam-ring'}) : null, C.video ? (C.video.className = 'cam-src', C.video) : null), // iPhone tegner bare video som ligger i siden
-    chips,
+  wrap(h('h2', {text: 'Velg filter'}), h('p', {text: C.video ? 'Se rett i kameraet.' : 'Filtrene treffer best når ansiktet er midt i bildet.'}),
+    h('div', {class: 'cam'}, cv, C.video && !useAI ? h('i', {class: 'cam-ring'}) : null, C.video ? (C.video.className = 'cam-src', C.video) : null), // iPhone tegner bare video som ligger i siden
+    status, chips,
     h('div', {class: 'p-bottom'},
       h('button', {class: 'btn primary', text: C.video ? 'Ta bilde' : 'Bruk bildet', onclick: use}),
       C.video ? null : h('button', {class: 'btn', text: 'Velg et annet bilde', onclick: () => fileIn.click()}),
@@ -955,6 +1488,7 @@ function typeGlyph(t) {
   const P = {
     hot: '<circle cx="12" cy="9" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/><path d="M18 3l3 3-3 3"/>',
     who: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c1-3 3.5-5 6-5s5 2 6 5"/><path d="M10 20c1-3 3.5-5 6-5s5 2 6 5"/>',
+    blend: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
     whose: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M3 18l6-5 4 3 3-2 5 4"/>',
     bluff: '<path d="M4 6c3-2 13-2 16 0 0 7-3 12-8 12S4 13 4 6z"/><circle cx="9" cy="10" r="1.2"/><circle cx="15" cy="10" r="1.2"/><path d="M9 14c2 1 4 1 6 0"/>',
     fill: '<path d="M3 17h7"/><path d="M14 17h7" stroke-dasharray="2 2"/><path d="M15 4l5 5-8 8H7v-5z"/>',
@@ -1196,7 +1730,7 @@ function online(pid) { return (Date.now() - (H.lastSeen[pid] || 0)) < 15000; }
 function pname(pid) { return (H.S.players[pid] || {}).name || '?'; }
 function pav(pid) { return (H.S.players[pid] || {}).avatar || ''; }
 
-const QVER = 5;
+const QVER = 6;
 const CONTENT_V5 = {n4: {old: 'Hvem var Balder i norrøn mytologi?', q: {text: 'I norrøn mytologi kjørte Tor rundt i en vogn trukket av to ___', answer: 'Geitebukker', time: 50}},
   n8: {old: 'Hva er Ratatosk?', q: {text: 'Om vinteren skifter reinsdyrets øyne farge fra gull til ___', answer: 'Blått', time: 50, note: 'Det hjelper dem å se i mørketiden.'}}};
 const TESTED_V3 = ['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','q11','q12'];
@@ -1277,7 +1811,9 @@ function hostMsg(pid, m) {
       const emoji = !photo && typeof m.emoji === 'string' && EMOJIS.includes(m.emoji) ? m.emoji : null;
       const avatar = photo || (emoji ? emojiAvatar(emoji) : (p && p.avatar && !p.avatar.startsWith('data:image/svg') ? p.avatar : initialsAvatar(name)));
       const isNew = !p;
-      S.players[pid] = {name, avatar, score: p ? p.score : 0, joined: p ? p.joined : Date.now()};
+      const fc = m.face && typeof m.face.img === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(m.face.img) && m.face.img.length < 90000 && Array.isArray(m.face.lm) && m.face.lm.length === 956 && m.face.lm.every(n => Number.isInteger(n) && n >= -500 && n <= 1500) ? {img: m.face.img, lm: m.face.lm} : null;
+      S.players[pid] = {name, avatar, score: p ? p.score : 0, joined: p ? p.joined : Date.now(), face: photo ? fc : null};
+      Object.keys(BLEND_CACHE).forEach(k => { if (k.includes(pid)) delete BLEND_CACHE[k]; });
       saveHost(); if (isNew) Object.keys(S.players).forEach(sendRoster); else sendRoster(pid); pushView(pid);
       if (isNew) beep(660, .1, 'triangle', .1);
       if (S.phase === 'lobby' || isNew) renderHost();
@@ -1382,6 +1918,10 @@ function viewFor(pid) {
       if (q.type === 'hot') { v.isTarget = pid === z.target; v.targetName = pname(z.target); if (v.isTarget) v.text = (q.text || '').replace(/\b(mest|til|med|for|om|på|av|fra|hos|ved|enn) \{navn\}/gi, '$1 deg').replace(/\{navn\}s\b/gi, 'din').replace(/\{navn\}/gi, 'du'); }
       if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
       if (q.type === 'who') { v.people = Object.keys(S.players); if (a) v.my = pname(a.v); }
+      if (q.type === 'blend') {
+        if ((z.pair || []).includes(pid)) return {...base, s: 'wait', key: 'bl' + z.idx, title: 'Du er med i blandingen!', sub: 'Ikke røp deg. +20 for hver som ikke gjetter deg.'};
+        v.people = blendEligible().filter(x => x !== pid); v.type = 'blend'; if (a) v.my = a.v.map(pname).join(' og ');
+      }
       if (q.type === 'whose') {
         if (pid === z.owner) return {...base, s: 'wait', key: 'own' + z.idx, title: 'Dette er ditt!', sub: 'Ikke røp deg. +30 per feil gjetning.'};
         v.people = Object.keys(S.players).filter(x => x !== pid); v.type = 'who'; v.whose = true; if (a) v.my = pname(a.v);
@@ -1452,6 +1992,12 @@ function resultView0(q, z, pid) {
     if (z.noMajority) return {s: 'res2', key, big, title: 'Ingen flertall', sub: 'Alle stemte forskjellig, så ingen fikk poeng.' + betLine};
     return {s: 'res2', key, big, title: !a ? 'Du stemte ikke' : z.hit[pid] ? 'Du stemte som flertallet' : 'Flertallet var uenig med deg', sub: `Flest stemmer: ${top}.${mine}${betLine}`};
   }
+  if (q.type === 'blend') {
+    const pr = z.pair || [], names = pr.map(pname).join(' og ');
+    if (pr.includes(pid)) { const n = Object.values(z.answers).filter(x => !x.v.includes(pid)).length; return {s: 'res2', key, big, title: n ? `${n} kjente deg ikke igjen` : 'Alle kjente deg igjen', sub: `Blandingen var ${names}.` + betLine}; }
+    const k = a ? a.v.filter(x => pr.includes(x)).length : 0;
+    return {s: 'res2', key, big, title: !a ? `Det var ${names}` : k === 2 ? 'Begge riktige' : k === 1 ? 'Én av to riktig' : 'Ingen riktige', sub: `Det var ${names}.` + (a ? ` Du valgte ${a.v.map(pname).join(' og ')}.` : '') + betLine};
+  }
   if (q.type === 'whose') {
     const on = z.owner ? pname(z.owner) : (q.owner || '?');
     if (pid === z.owner) { const n = Object.values(z.answers).filter(x => x.v !== pid).length; return {s: 'res2', key, big, title: n ? `${n} gjettet feil` : 'Alle skjønte at det var deg', sub: (n ? 'Pokerfjeset fungerte.' : 'Ingen tvil der.') + betLine}; }
@@ -1500,7 +2046,7 @@ const FACT = t => SPOKEN(t) || t === 'choice' || t === 'slider' || t === 'bluff'
 function qmPid() { const S = H.S; return S && S.qm && S.players[S.qm] ? S.qm : null; }
 function sitsOut(pid, q) { return !!q && pid === qmPid() && FACT(q.type); }
 // hvem som ikke kan satse på dette spørsmålet
-function noBet(pid, q, z) { return sitsOut(pid, q) || (q.type === 'hot' && pid === z.target) || (q.type === 'whose' && pid === z.owner); }
+function noBet(pid, q, z) { return sitsOut(pid, q) || (q.type === 'hot' && pid === z.target) || (q.type === 'whose' && pid === z.owner) || (q.type === 'blend' && (z.pair || []).includes(pid)); }
 const betOn = q => !!q.bet && q.type !== 'draw' && !SPOKEN(q.type);
 const TIME_TOL = tg => Math.max(2, tg * .25);
 /* ---- mikrofon: trykk «Jeg vet det», si svaret høyt, verten godkjenner ---- */
@@ -1599,6 +2145,7 @@ function botTick() {
       if (z.answers[pid] || Math.random() > .22) continue;
       if (q.type === 'choice') onAnswer(pid, {i: z.idx, v: Math.random() < .5 ? q.correct[0] : Math.floor(Math.random() * q.options.length)});
       else if (q.type === 'hot') onAnswer(pid, {i: z.idx, v: Math.floor(Math.random() * q.options.length)});
+      else if (q.type === 'blend') { if (!z.pair || z.pair.includes(pid)) continue; const ids = shuffle(blendEligible().filter(x => x !== pid)); if (ids.length >= 2) onAnswer(pid, {i: z.idx, v: Math.random() < .35 ? z.pair.slice() : ids.slice(0, 2)}); }
       else if (q.type === 'whose') { if (pid === z.owner) continue; const ids = Object.keys(S.players).filter(x => x !== pid); onAnswer(pid, {i: z.idx, v: Math.random() < .4 && z.owner ? z.owner : ids[Math.floor(Math.random() * ids.length)]}); }
       else if (q.type === 'who') { const ids = Object.keys(S.players); onAnswer(pid, {i: z.idx, v: ids[Math.floor(Math.random() * ids.length)]}); }
       else if (q.type === 'time') { if (now - z.started > ((q.target || 15) - 3 + Math.random() * 6) * 1000) onAnswer(pid, {i: z.idx, v: 1}); else continue; }
@@ -1751,6 +2298,9 @@ function boardFacts(B, headline) {
     } else if (q.type === 'fill' && (z.top || []).length) {
       const w = z.opts.filter(o => z.top.includes(o.id));
       pushF(4.5, `${w.flatMap(o => o.by).map(nm).join(' og ')} vant med «${w[0].text}»`);
+    } else if (q.type === 'blend' && z.pair) {
+      const g = answered.filter(x => hits.includes(x)).length, tot = answered.filter(x => !z.pair.includes(x)).length;
+      pushF(3.8, g === 0 ? `Ingen så at det var ${nm(z.pair[0])} og ${nm(z.pair[1])}` : `${g} av ${tot} så at det var ${nm(z.pair[0])} og ${nm(z.pair[1])}`);
     } else if (q.type === 'whose' && z.owner) {
       const g = answered.filter(x => hits.includes(x)).length, tot = answered.filter(x => x !== z.owner).length;
       pushF(3.8, g === 0 ? `Ingen trodde det var ${nm(z.owner)}` : g === tot && tot >= 2 ? `Alle kjente igjen ${nm(z.owner)}` : `${g} av ${tot} kjente igjen ${nm(z.owner)}`);
@@ -1835,6 +2385,7 @@ function openQuestion(i) {
   const z = H.S.quiz = {idx: i, stage: 'question', answers: {}, points: null, bets: {}, votes: {}};
   if (q.type === 'hot') { z.target = q.target && H.S.players[q.target] && online(q.target) ? q.target : pickHotTarget(); if (q.target) { H.S.hotCount = H.S.hotCount || {}; H.S.hotCount[z.target] = (H.S.hotCount[z.target] || 0) + 1; } }
   if (q.type === 'whose') z.owner = ownerPid(q);
+  if (q.type === 'blend') z.pair = pickBlendPair();
   H.S.rulesSeen = H.S.rulesSeen || {};
   z.ruleQ = [ruleKey(q)].filter(k => k && !H.S.rulesSeen[k]);
   // bonus (stjel, hjul, kvitt eller dobbelt) presenteres for seg, hver gang, før reglene for selve oppgaven
@@ -1919,6 +2470,9 @@ const RULES = {
   wheel: {title: 'Spinn hjulet', steps: [
     'Raskest med riktig svar kan spinne.',
     'Fra −100 til +150. Du kan si nei takk.']},
+  blend: {title: 'Kollega-blanding', steps: [
+    'To av dere er smeltet sammen til ett ansikt.',
+    'Velg de to på mobilen. +75 per riktig.']},
   bluff: {title: 'Bløff', steps: [
     'Skriv et falskt svar som høres ekte ut.',
     'Finn det riktige: +100. Lur noen: +50 per stykk.']},
@@ -1983,11 +2537,12 @@ function onAnswer(pid, m) {
   else if (q.type === 'slider') { v = Number(v); if (!isFinite(v)) return; v = Math.min(q.max, Math.max(q.min, v)); }
   else if (q.type === 'who') { v = String(v); if (!H.S.players[v]) return; }
   else if (q.type === 'whose') { v = String(v); if (pid === z.owner || v === pid || !H.S.players[v]) return; }
+  else if (q.type === 'blend') { if (!z.pair || z.pair.includes(pid) || !Array.isArray(v) || v.length !== 2) return; v = v.map(String); if (v[0] === v[1] || v.some(x => !H.S.players[x])) return; }
   else if (q.type === 'time') { if (Date.now() < z.started) return; v = +((Date.now() - z.started) / 1000).toFixed(2); }
   else { v = String(v || '').trim().slice(0, 80); if (!v) return; }
   z.answers[pid] = {v, at: Date.now() - z.started};
   saveHost(); pushView(pid); renderAnsweredRow();
-  const act = Object.keys(H.S.players).filter(x => online(x) && !(q.type === 'whose' && x === z.owner) && !sitsOut(x, q));
+  const act = Object.keys(H.S.players).filter(x => online(x) && !(q.type === 'whose' && x === z.owner) && !(q.type === 'blend' && (z.pair || []).includes(x)) && !sitsOut(x, q));
   if (act.length && act.every(x => z.answers[x])) { clearTimeout(H.timer); H.timer = setTimeout(closeQuestion, 700); }
 }
 function onDraft(pid, m) {
@@ -2041,6 +2596,10 @@ function closeQuestion() {
     const cnt = {}; for (const a of Object.values(ans)) cnt[a.v] = (cnt[a.v] || 0) + 1;
     const max = Math.max(0, ...Object.values(cnt)); z.cnt = cnt; z.top = Object.keys(cnt).filter(k => cnt[k] === max); z.noMajority = max < 2 && Object.keys(ans).length > 2;
     for (const [pid, a] of Object.entries(ans)) { const ok = !z.noMajority && z.top.includes(a.v); P[pid] = ok ? 100 : 0; hit[pid] = ok; }
+  } else if (q.type === 'blend') {
+    const pr = z.pair || [];
+    for (const [pid, a] of Object.entries(ans)) { const k = a.v.filter(x => pr.includes(x)).length; P[pid] = 75 * k; hit[pid] = k === 2; pr.forEach(o => { if (!a.v.includes(o)) add(o, 20); }); }
+    pr.forEach(o => { P[o] = P[o] || 0; hit[o] = P[o] > 0; });
   } else if (q.type === 'whose') {
     for (const [pid, a] of Object.entries(ans)) { const ok = !!z.owner && a.v === z.owner; P[pid] = ok ? 100 : 0; hit[pid] = ok; if (!ok && z.owner) add(z.owner, 30); }
     if (z.owner) { P[z.owner] = P[z.owner] || 0; hit[z.owner] = P[z.owner] > 0; }
@@ -2085,7 +2644,7 @@ function closeQuestion() {
   }
   if (q.steal || q.wheel) {
     const when = pid => q.type === 'bluff' ? (z.votes[pid] ? z.votes[pid].at : 0) : !ans[pid] ? 1e9 : q.type === 'time' ? Math.abs(ans[pid].v - (q.target || 15)) : q.type === 'slider' ? Math.abs(ans[pid].v - q.answer) : ans[pid].at;
-    const winners = Object.keys(q.type === 'slider' ? P : hit).filter(pid => (q.type === 'slider' ? P[pid] > 0 : hit[pid]) && H.S.players[pid] && !(q.type === 'hot' && pid === z.target) && !(q.type === 'whose' && pid === z.owner));
+    const winners = Object.keys(q.type === 'slider' ? P : hit).filter(pid => (q.type === 'slider' ? P[pid] > 0 : hit[pid]) && H.S.players[pid] && !(q.type === 'hot' && pid === z.target) && !(q.type === 'whose' && pid === z.owner) && !(q.type === 'blend' && (z.pair || []).includes(pid)));
     z.fastest = winners.sort((a, b) => when(a) - when(b))[0] || null;
     if (q.steal) z.stealer = z.fastest;
   }
@@ -2514,6 +3073,17 @@ function stQuizExtra(st, z, q, count) {
     return true;
   }
   const isQ = z.stage === 'question';
+  if (q.type === 'blend') {
+    if (isQ) {
+      add(st, h('div', {class: 'blend-q'}, h('div', null, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'hintline', text: 'Velg to på mobilen.'}), h('div', {class: 'answered', id: 'answered'})), blendView(z, false)));
+      add(st, ...foot(count, z.started + z.dur - now, z.dur));
+    } else {
+      const g = Object.keys(ans).filter(x => z.hit && z.hit[x]);
+      add(st, blendView(z, true), h('p', {class: 'lead', style: 'text-align:center', text: z.pair ? (g.length ? `${g.map(pname).join(', ')} fant begge.` : 'Ingen fant begge.') : ''}));
+      add(st, ...foot(count));
+    }
+    return true;
+  }
   if (q.type === 'whose') {
     const art = () => {
       const kids = [];
@@ -2750,7 +3320,7 @@ function openSettings() {
   ({q: setQuestions, a: setAudio, w: setWords, p: setPlayers, j: setJump})[H.settingsTab](body, modal);
   document.body.append(modal);
 }
-const Q_TYPES = {hotset: 'Gjett hva X svarte, alle får ett', fill: 'Fyll inn, morsomst vinner', draw: 'Tegn og gjett', whose: 'Hvem sitt er dette?', who: 'Hvem av oss?', hot: 'Gjett hva X svarte', time: 'Tidsfølelse', bluff: 'Bløff', choice: 'Flervalg', slider: 'Tall (slider)', text: 'Si svaret høyt', zoom: 'Zoombilde', audio: 'Baklengs-lyd'};
+const Q_TYPES = {blend: 'Kollega-blanding', hotset: 'Gjett hva X svarte, alle får ett', fill: 'Fyll inn, morsomst vinner', draw: 'Tegn og gjett', whose: 'Hvem sitt er dette?', who: 'Hvem av oss?', hot: 'Gjett hva X svarte', time: 'Tidsfølelse', bluff: 'Bløff', choice: 'Flervalg', slider: 'Tall (slider)', text: 'Si svaret høyt', zoom: 'Zoombilde', audio: 'Baklengs-lyd'};
 function newQuestion(type) {
   const id = 'q' + rid(6);
   if (type === 'choice') return {id, type, text: '', options: [], correct: [], time: 20, note: ''};
@@ -2758,6 +3328,7 @@ function newQuestion(type) {
   if (type === 'hotset') return {id, type, text: 'Gjett hva X svarte', items: [{text: '', options: []}], time: 20};
   if (type === 'draw') return {id, type, text: 'Tegn og gjett', rounds: 0, time: 20, words: defaultWords().flat()};
   if (type === 'whose') return {id, type, text: 'Hvem sitt er dette?', owner: '', quote: '', time: 25, note: ''};
+  if (type === 'blend') return {id, type, text: 'Hvilke to kolleger er blandet her?', time: 30, note: ''};
   if (type === 'hot') return {id, type, text: '', options: [], time: 20, note: ''};
   if (type === 'time') return {id, type, text: 'Trykk når du tror det har gått 15 sekunder', target: 15, time: 30, note: ''};
   if (type === 'bluff') return {id, type, text: '', answer: '', time: 60, note: ''};
@@ -3014,7 +3585,7 @@ function startPlayer(code) {
   P.me.avatar = P.me.photo || (P.me.emoji ? emojiAvatar(P.me.emoji) : initialsAvatar(P.me.name));
   if (!saved) meStore.set(K('me-') + code, P.me);
   const hd = {
-    onOpen: () => { P.connected = true; P.T.send({t: 'hello', pid: P.me.pid}); if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji}); updateDot(); },
+    onOpen: () => { P.connected = true; P.T.send({t: 'hello', pid: P.me.pid}); if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji, face: P.me.photo ? P.me.face : null}); updateDot(); },
     onMessage: m => playerMsg(m),
     onStatus: ok => { P.connected = !!ok; updateDot(); },
   };
@@ -3033,7 +3604,7 @@ function playerMsg(m) {
   if (m.t === 'toast') { toast(m.text); haptic(/^Riktig/.test(m.text) ? 'good' : 'bad'); return; }
   if (m.t === 'view') {
     const v = m.v;
-    if (v.s === 'join') { if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji}); else if (!$('.join')) renderJoin(); return; }
+    if (v.s === 'join') { if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji, face: P.me.photo ? P.me.face : null}); else if (!$('.join')) renderJoin(); return; }
     const sameKey = v.key && v.key === P.key;
     P.view = v;
     if (sameKey && patchPlayer(v)) { updateTopScore(v); return; }
@@ -3057,7 +3628,7 @@ function renderJoin() {
   }
   const finish = () => {
     P.me.joined = true; P.me.avatar = P.me.photo || (P.me.emoji ? emojiAvatar(P.me.emoji) : initialsAvatar(P.me.name)); saveMe();
-    P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji});
+    P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji, face: P.me.photo ? P.me.face : null});
     renderPlayerShell(msg('Kobler til …'));
   };
   const fileIn = h('input', {type: 'file', accept: 'image/*', capture: 'user', class: 'hidden', onchange: async e => {
@@ -3233,6 +3804,7 @@ function renderPlayerQuestion(v) {
     if (v.type === 'fill') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Svaret er sendt'}), h('p', {text: `«${mine}»`})));
     if (v.type === 'bluff') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Bløffen er levert'}), h('p', {text: `«${mine}»`})));
     if (v.type === 'who') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: (v.whose ? 'Du gjettet på ' : 'Du stemte på ') + mine}), h('p', {text: 'Følg med på skjermen.'})));
+    if (v.type === 'blend') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Du valgte ' + mine}), h('p', {text: 'Følg med på skjermen.'})));
     if ((v.type === 'choice' || v.type === 'hot') && v.options) mine = v.options[v.my];
     if (v.type === 'slider') mine = fmtNum(v.my, v.unit);
     return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Svar sendt'}), h('p', {text: 'Du svarte ' + String(mine ?? '') + '. Følg med på skjermen.'})));
@@ -3248,6 +3820,12 @@ function renderPlayerQuestion(v) {
     body = h('div', {class: 'p-opts'}, v.options.map((o, i) => h('button', {class: 'p-opt o' + i, onclick: () => sendAns(i)}, h('span', {class: 'k', text: 'ABCD'[i]}), h('span', {text: o}))));
   } else if (v.type === 'who') {
     body = h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => sendAns(pid))));
+  } else if (v.type === 'blend') {
+    const sel = [], go = h('button', {class: 'btn primary', text: 'Velg to', disabled: true, onclick: () => sendAns(sel.slice())});
+    const grid = h('div', {class: 'faces'}, v.people.map(pid => { const b = faceBtn(pid, () => {
+      const i = sel.indexOf(pid); if (i >= 0) sel.splice(i, 1); else { if (sel.length === 2) { const old = sel.shift(); grid.querySelector(`[data-p="${old}"]`).classList.remove('on'); } sel.push(pid); }
+      b.classList.toggle('on', sel.includes(pid)); go.disabled = sel.length !== 2; go.textContent = sel.length === 2 ? 'Send' : `Velg ${2 - sel.length} til`; haptic('tap'); }); b.dataset.p = pid; return b; }));
+    body = h('div', {style: 'display:flex;flex-direction:column;gap:12px'}, grid, go);
   } else if (v.type === 'time') {
     head.push(h('p', {class: 'mist', text: ''}));
     const go = Date.now() + (v.startsIn || 0);
@@ -3406,8 +3984,8 @@ const TYPE_HELP = {
   audio: 'Et ord spilt baklengs. Svar høyt.',
   draw: 'En bolk der én tegner og resten gjetter.',
 };
-const TYPE_GROUPS = [['Om dere', ['hotset', 'hot', 'who', 'whose']], ['Lur og le', ['bluff', 'fill']], ['Magefølelse', ['time']], ['Klassisk', ['choice', 'slider', 'text', 'zoom', 'audio']], ['Pause fra spørsmål', ['draw']]];
-const TYPE_MIN = {hotset: 20, fill: 3, choice: 1.5, slider: 1.5, text: 2, zoom: 2, audio: 2, who: 1.5, hot: 2.5, time: 1.5, bluff: 3, whose: 2};
+const TYPE_GROUPS = [['Om dere', ['hotset', 'hot', 'who', 'whose', 'blend']], ['Lur og le', ['bluff', 'fill']], ['Magefølelse', ['time']], ['Klassisk', ['choice', 'slider', 'text', 'zoom', 'audio']], ['Pause fra spørsmål', ['draw']]];
+const TYPE_MIN = {blend: 2, hotset: 20, fill: 3, choice: 1.5, slider: 1.5, text: 2, zoom: 2, audio: 2, who: 1.5, hot: 2.5, time: 1.5, bluff: 3, whose: 2};
 const PLACEHOLDER = {fill: 'Juletalen i år begynner slik: «Kjære alle, i år har vi ___»', who: 'Hvem av oss …?', hot: 'Fredag kveld. Hva er mest {navn}?', time: 'Trykk når du tror det har gått 15 sekunder', bluff: 'Hva er man redd for hvis man har deipnofobi?', whose: 'Hvem sitt er dette?', slider: 'Hvor mange …?', zoom: 'Hva er dette?', audio: 'Baklengs: hva er dette?'};
 const estMinutes = list => Math.round(list.reduce((m, q) => m + (q.type === 'draw' ? (q.rounds || 8) * ((+q.time || 20) + 35) / 60 : (TYPE_MIN[q.type] || 2)), 0));
 
