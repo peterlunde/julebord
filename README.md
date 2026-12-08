@@ -28,4 +28,4 @@ Under spillet kan du fortsatt gjøre raske endringer under Oppsett (flytt musa f
 - **Tegn og gjett.** En bolk i spørsmålslisten som kan flyttes dit du vil. Hver bolk har en ordgryte, antall tegninger og sekunder per tegning. Tegneren velger mellom to ord, og begge regnes som brukt.
 - **Flervalg, tall, si svaret høyt, zoombilde, baklengs-lyd.**
 
-Hvert spørsmål kan i tillegg ha **Stjel poeng** (raskeste riktige svar tar 50 poeng fra en valgfri kollega) og **Dobbelt eller kvitt** (alle kan satse opptil 200 poeng før spørsmålet).
+Hvert spørsmål kan i tillegg ha **Stjel poeng** (raskeste riktige svar tar 50 poeng fra en valgfri kollega), **Spinn hjulet** (raskeste riktige svar kan spinne et hjul med +50, −50, +150 og −100, eller stå over) og **Dobbelt eller kvitt** (alle kan satse opptil 200 poeng før spørsmålet). Stjel poeng og Spinn hjulet kan ikke stå på samme spørsmål.

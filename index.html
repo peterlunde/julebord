@@ -588,6 +588,11 @@ html,body{background:var(--night)}
 .tr-m .tr-n{color:var(--mist);font-size:2.2vh}
 .tr-m b{color:var(--mist)}
 .tr-m.ok b{color:var(--russet)}
+.wheel-wrap{flex:1;display:flex;align-items:center;justify-content:center;gap:6vh}
+.wheel{width:62vh;height:64vh;flex:none}
+.wheel-txt{display:flex;flex-direction:column;gap:2vh;max-width:44vw}
+.wheel-txt img{width:14vh;height:14vh}
+.wheel-txt .display{font-size:8vh;line-height:1.05;margin:0}
 </style>
 </head>
 <body>
@@ -994,7 +999,7 @@ function buildPlan() {
     if (!items.length) return;
     const who = pids.length ? shuffle(pids.slice()) : Array.from({length: 8}, () => null);
     const order = shuffle(items.map((_, k) => k));
-    who.forEach((pid, k) => { const it = items[order[k % items.length]]; gen.push({id: s.id + '#' + k, type: 'hot', text: it.text, options: it.options.filter(o => String(o).trim()), time: s.time || 20, target: pid, steal: !!s.steal, note: '', fromSet: s.id}); });
+    who.forEach((pid, k) => { const it = items[order[k % items.length]]; gen.push({id: s.id + '#' + k, type: 'hot', text: it.text, options: it.options.filter(o => String(o).trim()), time: s.time || 20, target: pid, steal: !!s.steal, wheel: !!s.wheel, note: '', fromSet: s.id}); });
   });
   const out = rest.map(q => ({ref: q.id}));
   const L = out.length, N = gen.length;
@@ -1102,6 +1107,7 @@ function hostMsg(pid, m) {
     case 'buzz': if (p) onBuzz(pid); break;
     case 'bet': if (p) onBet(pid, m.v); break;
     case 'steal': if (p) onSteal(pid, m.v); break;
+    case 'wheel': if (p) onWheel(pid, m.v); break;
     case 'react': if (p) onReact(pid, m); break;
     case 'tvote': if (p) onTraitorVote(pid, m.v); break;
     case 'sb': case 'sp': case 'se': case 'su': case 'sc': if (p) onStroke(pid, m); break;
@@ -1181,7 +1187,7 @@ function viewFor(pid) {
     if (z.stage === 'question') {
       const a = z.answers[pid];
       const text = q.type === 'hot' ? hotText(q, z) : q.text;
-      const v = {...base, s: 'q', key: 'q' + z.idx, i: z.idx, n: qs.length, type: q.type, text, steal: !!q.steal, bet: (z.bets || {})[pid] || 0, rem, dur: z.dur, answered: !!a, my: a ? a.v : null};
+      const v = {...base, s: 'q', key: 'q' + z.idx, i: z.idx, n: qs.length, type: q.type, text, steal: !!q.steal, wheel: !!q.wheel, bet: (z.bets || {})[pid] || 0, rem, dur: z.dur, answered: !!a, my: a ? a.v : null};
       if (q.type === 'choice' || q.type === 'hot') v.options = q.options;
       if (q.type === 'hot') { v.isTarget = pid === z.target; v.targetName = pname(z.target); if (v.isTarget) v.text = (q.text || '').replace(/\b(mest|til|med|for|om|på|av|fra|hos|ved|enn) \{navn\}/gi, '$1 deg').replace(/\{navn\}s\b/gi, 'din').replace(/\{navn\}/gi, 'du'); }
       if (q.type === 'slider') Object.assign(v, {min: q.min, max: q.max, step: q.step, unit: q.unit});
@@ -1204,6 +1210,7 @@ function viewFor(pid) {
       const t = z.stole ? (z.stole.from === pid ? `${pname(z.stealer)} stjal ${STEAL} poeng fra deg` : pid === z.stealer ? `Du stjal ${STEAL} poeng fra ${pname(z.stole.from)}` : `${pname(z.stealer)} stjal fra ${pname(z.stole.from)}`) : `${pname(z.stealer)} skal stjele ${STEAL} poeng`;
       return {...base, s: 'wait', key: 'stw' + z.idx + (z.stole ? 'x' : ''), title: t, sub: z.stole ? '' : 'Spørsmålet er hvem …'};
     }
+    if (z.stage === 'wheel') return wheelView(pid, base, z);
     if (z.stage === 'board') return null;
     return {...base, ...resultView(q, z, pid)};
   }
@@ -1213,6 +1220,7 @@ function viewFor(pid) {
     const z = S.quiz;
     for (const pid of bots) { if (z.votes[pid] || (z.knew && z.knew[pid]) || Math.random() > .25) continue; const os = z.opts.filter(o => !o.by.includes(pid)); if (os.length) onVote(pid, os[Math.floor(Math.random() * os.length)].id); }
   }
+  if (S.phase === 'quiz' && S.quiz.stage === 'wheel' && S.quiz.wheel && bots.includes(S.quiz.wheel.pid) && !S.quiz.wheel.choice && now - S.quiz.started > 2500) onWheel(S.quiz.wheel.pid, Math.random() < .6 ? 'spin' : 'no');
   if (S.phase === 'quiz' && S.quiz.stage === 'steal' && bots.includes(S.quiz.stealer) && !S.quiz.stole && now - S.quiz.started > 2500) onSteal(S.quiz.stealer, autoVictim());
   if (S.phase === 'draw') {
     const d = S.draw, drawer = d.order[d.round];
@@ -1411,7 +1419,8 @@ function next() {
     if (z.stage === 'bet') return startQuestion();
     if (isReading(z)) return endReading();
     if (z.stage === 'question' || z.stage === 'vote') return closeQuestion();
-    if (z.stage === 'reveal') return (q.steal && !z.stole) ? goSteal() : goBoard();
+    if (z.stage === 'reveal') return (q.steal && !z.stole) ? goSteal() : (q.wheel && !z.wheel) ? goWheel() : goBoard();
+    if (z.stage === 'wheel') { const W = z.wheel; if (W.pid && !W.choice) return onWheel(W.pid, 'no'); if (W.choice === 'spin' && !W.done) return; return goBoard(); }
     if (z.stage === 'steal') return (z.stole || !z.stealer) ? goBoard() : onSteal(z.stealer, autoVictim());
     if (z.stage === 'board' && !z.twist && boardGoesBlind()) return showTwist(z);
     if (S.quiz.idx + 1 < hostQuestions().length) return openQuestion(S.quiz.idx + 1);
@@ -1443,6 +1452,7 @@ function quizBack(i) {
     const rk = ruleKey(qs[i]); if (rk && !qs.slice(0, i).some(q => ruleKey(q) === rk)) delete H.S.rulesSeen[rk];
     if (qs[i].steal && !qs.slice(0, i).some(q => q.steal)) delete H.S.rulesSeen.steal;
     if (qs[i].bet && !qs.slice(0, i).some(q => q.bet)) delete H.S.rulesSeen.bet;
+    if (qs[i].wheel && !qs.slice(0, i).some(q => q.wheel)) delete H.S.rulesSeen.wheel;
   }
   openQuestion(Math.min(i, qs.length - 1));
 }
@@ -1507,6 +1517,8 @@ function boardFacts(B, headline) {
     if (bigWin && bigWin[1] >= 100) pushF(4.5, `${nm(bigWin[0])} satset ${bigWin[1]} og vant`);
     if (bigLoss && bigLoss[1] <= -100) pushF(4.5, `${nm(bigLoss[0])} satset ${-bigLoss[1]} og tapte alt`);
     if (z.stole) pushF(5, `${nm(z.stealer)} stjal ${STEAL} poeng fra ${nm(z.stole.from)}`);
+    if (z.wheel && z.wheel.done) pushF(5, `${nm(z.wheel.pid)} spant hjulet og fikk ${wheelLabel(z.wheel.gain)}`);
+    if (z.wheel && z.wheel.choice === 'no') pushF(2.5, `${nm(z.wheel.pid)} turte ikke å spinne hjulet`);
     if (q.type === 'who' && z.top && z.top.length) {
       const c = (z.cnt || {})[z.top[0]];
       pushF(3.5, z.top.length > 1 ? `Delt seier: ${z.top.map(nm).join(' og ')}` : c >= 3 ? `${c} pekte på ${nm(z.top[0])}` : `${nm(z.top[0])} fikk flest stemmer`);
@@ -1600,7 +1612,7 @@ function openQuestion(i) {
   if (q.type === 'hot') { z.target = q.target && H.S.players[q.target] ? q.target : pickHotTarget(); if (q.target) { H.S.hotCount = H.S.hotCount || {}; H.S.hotCount[z.target] = (H.S.hotCount[z.target] || 0) + 1; } }
   if (q.type === 'whose') z.owner = ownerPid(q);
   H.S.rulesSeen = H.S.rulesSeen || {};
-  z.ruleQ = [ruleKey(q), q.steal && q.type !== 'draw' ? 'steal' : null, q.bet && q.type !== 'draw' ? 'bet' : null].filter(k => k && !H.S.rulesSeen[k]);
+  z.ruleQ = [ruleKey(q), q.steal && q.type !== 'draw' ? 'steal' : null, q.wheel && q.type !== 'draw' ? 'wheel' : null, q.bet && q.type !== 'draw' ? 'bet' : null].filter(k => k && !H.S.rulesSeen[k]);
   if (z.ruleQ.length) return showRule();
   proceedQuestion();
 }
@@ -1679,6 +1691,10 @@ const RULES = {
   steal: {title: 'Stjel poeng', steps: [
     `Den som svarer riktig raskest, får stjele ${STEAL} poeng.`,
     'Du velger selv hvem du stjeler fra.']},
+  wheel: {title: 'Spinn hjulet', steps: [
+    'Den som svarer riktig raskest, får spinne hjulet.',
+    'Fire felt gir poeng og fire tar poeng. Best er +150, verst er −100.',
+    'Du kan også si nei takk og beholde det du har.']},
   bluff: {title: 'Bløff', steps: [
     'Skriv et falskt svar som høres ekte ut.',
     'Stem på svaret du tror er det riktige.',
@@ -1841,10 +1857,11 @@ function closeQuestion() {
     H.S.players[pid].score += (P[pid] || 0) + (z.betRes[pid] || 0);
     const st = stat(pid); if (hit[pid]) { st.streak++; st.cold = 0; } else { st.streak = 0; st.cold++; }
   }
-  if (q.steal) {
+  if (q.steal || q.wheel) {
     const when = pid => q.type === 'bluff' ? (z.votes[pid] ? z.votes[pid].at : 0) : (ans[pid] ? ans[pid].at : 1e9);
     const winners = Object.keys(hit).filter(pid => hit[pid] && H.S.players[pid] && !(q.type === 'hot' && pid === z.target) && !(q.type === 'whose' && pid === z.owner));
-    z.stealer = winners.sort((a, b) => when(a) - when(b))[0] || null;
+    z.fastest = winners.sort((a, b) => when(a) - when(b))[0] || null;
+    if (q.steal) z.stealer = z.fastest;
   }
   evalMissions(z.idx);
   saveHost(); renderHost(); pushViews(); ding();
@@ -2000,6 +2017,8 @@ function nextButtonLabel() {
   if (S.phase === 'quiz' && (S.quiz.stage === 'rules' || S.quiz.stage === 'announce')) return 'Start spørsmålet';
   if (inTwist()) return 'Neste spørsmål';
   if ((S.phase === 'quiz' || S.phase === 'draw') && (S.phase === 'quiz' ? S.quiz : S.draw).stage === 'board' && boardGoesBlind()) return 'Videre';
+  if (S.phase === 'quiz' && S.quiz.stage === 'wheel') { const W = S.quiz.wheel || {}; return W.pid && !W.choice ? 'Står over' : W.choice === 'spin' && !W.done ? 'Hjulet snurrer' : 'Vis stillingen'; }
+  if (S.phase === 'quiz' && S.quiz.stage === 'reveal' && hostQuestions()[S.quiz.idx].wheel && !S.quiz.wheel) return 'Til hjulet';
   if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : S.quiz.stage === 'reveal' ? 'Vis stillingen' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
   if (S.phase === 'scores') return 'Til finalen';
   if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : S.draw.stage === 'reveal' ? 'Vis stillingen' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : S.draw.qi + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
@@ -2119,7 +2138,7 @@ function stQuiz(st) {
     if (img) pics.url(q.id).then(u => { if (u) img.src = u; else img.remove(); });
     const bar = h('i');
     add(st, h('div', {class: 'read'},
-      h('div', {class: 'read-type'}, typeGlyph(q.type), h('span', {text: Q_TYPES[q.type] || ''}), q.steal ? h('span', {class: 'chip', text: 'Stjel poeng'}) : null),
+      h('div', {class: 'read-type'}, typeGlyph(q.type), h('span', {text: Q_TYPES[q.type] || ''}), q.steal ? h('span', {class: 'chip', text: 'Stjel poeng'}) : null, q.wheel ? h('span', {class: 'chip', text: 'Spinn hjulet'}) : null),
       h('div', {class: 'read-main'}, h('div', null,
         q.type === 'hot' ? h('div', {class: 'read-who'}, avatarImg(pav(z.target)), h('span', {text: `${pname(z.target)} svarer`})) : null,
         h('h1', {class: 'display read-q', text})), img),
@@ -2128,6 +2147,7 @@ function stQuiz(st) {
     add(st, ...foot(count));
     return;
   }
+  if (q.wheel && (z.stage === 'question' || z.stage === 'vote')) add(st, h('div', {class: 'flagpill'}, h('b', {text: 'Spinn hjulet'}), h('span', {text: ' Raskeste riktige svar får spinne hjulet'})));
   if (q.steal && (z.stage === 'question' || z.stage === 'vote')) add(st, h('div', {class: 'flagpill'}, h('b', {text: 'Stjel poeng'}), h('span', {text: ` Raskeste riktige svar tar ${STEAL} poeng fra en kollega`})));
   if (stQuizExtra(st, z, q, count)) return;
   const audio = q.type === 'audio' ? h('div', {class: 'audio'},
@@ -2220,6 +2240,7 @@ function stQuizExtra(st, z, q, count) {
     add(st, ...foot(count, z.started + z.dur - now, z.dur));
     return true;
   }
+  if (z.stage === 'wheel') return stWheel(st, z, count);
   if (z.stage === 'steal' && !z.stealer) {
     add(st, h('div', {class: 'center-col'}, h('h1', {class: 'display', text: 'Ingen fikk stjele'}), h('p', {class: 'lead', text: 'Ingen svarte riktig, så de 50 poengene blir liggende.'})));
     add(st, ...foot(count));
@@ -2855,6 +2876,7 @@ function renderPlayer(v) {
   if (s === 'bet') return renderBet(v);
   if (s === 'vote') return renderVote(v);
   if (s === 'steal') return renderSteal(v);
+  if (s === 'wheel') return renderWheel(v);
   if (s === 'tvote') return renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
     h('div', {class: 'p-q', text: 'Hvem er forræderen?'}), h('p', {class: 'mist', text: 'Stem på den du mistenker.'}),
     h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => { P.T.send({t: 'tvote', v: pid}); if (navigator.vibrate) navigator.vibrate(30); renderPlayerShell(msg('Stemme sendt')); })))));
@@ -2879,7 +2901,7 @@ function patchPlayer(v) {
   if (v.s === 'choose') return true;
   if (v.s === 'bet') { if (v.my != null && !$('.p-answered')) renderBet(v); return true; }
   if (v.s === 'vote') { if ((v.voted || v.knew) && !$('.p-answered')) renderVote(v); return true; }
-  if (v.s === 'steal' || v.s === 'tvote') return true;
+  if (v.s === 'steal' || v.s === 'tvote' || v.s === 'wheel') return true;
   return false;
 }
 function faceBtn(pid, onclick) {
@@ -2924,7 +2946,7 @@ function renderPlayerQuestion(v) {
     return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Svar sendt'}), h('p', {text: 'Du svarte ' + String(mine ?? '') + '. Følg med på skjermen.'})));
   }
   const sendAns = val => { P.T.send({t: 'ans', i: v.i, v: val}); if (navigator.vibrate) navigator.vibrate(30); };
-  if (v.steal || v.bet) head.push(h('div', {class: 'p-flag', text: [v.bet ? `Du har satset ${v.bet}` : '', v.steal ? `Raskeste riktige svar får stjele ${STEAL} poeng` : ''].filter(Boolean).join('. ')}));
+  if (v.steal || v.bet || v.wheel) head.push(h('div', {class: 'p-flag', text: [v.bet ? `Du har satset ${v.bet}` : '', v.steal ? `Raskeste riktige svar får stjele ${STEAL} poeng` : '', v.wheel ? 'Raskeste riktige svar får spinne hjulet' : ''].filter(Boolean).join('. ')}));
   let body;
   if (v.type === 'hot') {
     head[2] = h('div', {class: 'p-q', text: v.isTarget ? 'Av disse, hva er mest deg?' : `Hva svarte ${v.targetName}?`});
@@ -3116,7 +3138,7 @@ function rowTitle(q) {
   return (String(q.text || '').trim() || 'Uten tekst').replace(/\{navn\}/gi, '…') + (q.type === 'whose' && q.owner ? ` (${q.owner})` : '');
 }
 function moreSummary(q) {
-  return [q.type !== 'draw' && q.type !== 'time' ? `${q.time || 20} sek` : null, q.hasImg && !['zoom', 'whose'].includes(q.type) ? 'Bilde' : null, q.steal ? 'Stjel poeng' : null, q.bet ? 'Dobbelt eller kvitt' : null, q.note ? 'Fakta ved fasit' : null].filter(Boolean).join(' · ') || 'ingen';
+  return [q.type !== 'draw' && q.type !== 'time' ? `${q.time || 20} sek` : null, q.hasImg && !['zoom', 'whose'].includes(q.type) ? 'Bilde' : null, q.steal ? 'Stjel poeng' : null, q.wheel ? 'Spinn hjulet' : null, q.bet ? 'Dobbelt eller kvitt' : null, q.note ? 'Fakta ved fasit' : null].filter(Boolean).join(' · ') || 'ingen';
 }
 let savedT, touchT;
 function edSave() {
@@ -3140,7 +3162,7 @@ function edSummary() {
 }
 function chipsFor(q) {
   const miss = missing(q);
-  return [miss ? h('span', {class: 'chip warn', text: miss}) : null, q.steal && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Stjel'}) : null, q.bet && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Dobbelt'}) : null];
+  return [miss ? h('span', {class: 'chip warn', text: miss}) : null, q.steal && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Stjel'}) : null, q.wheel && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Hjul'}) : null, q.bet && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Dobbelt'}) : null];
 }
 function edRowRefresh(q) {
   const row = document.querySelector(`.ed-row[data-id="${q.id}"]`); if (!row) return;
@@ -3540,8 +3562,15 @@ function moreField(q) {
     rows.push(h('label', {class: 'ed-field'}, h('span', {text: 'Slideren hopper med'}), s));
   }
   const flags = h('div', {class: 'ed-inline'});
-  for (const [k, label, tip] of [['steal', 'Stjel poeng', `Raskeste riktige svar tar ${STEAL} poeng fra en kollega`], ['bet', 'Dobbelt eller kvitt', `Alle kan satse opptil ${BET_MAX} poeng før spørsmålet`]]) {
-    const c = h('input', {type: 'checkbox', checked: !!q[k]}); c.addEventListener('change', () => { q[k] = c.checked; edTouch(q); });
+  const fl = {};
+  for (const [k, label, tip] of [['steal', 'Stjel poeng', `Raskeste riktige svar tar ${STEAL} poeng fra en kollega`], ['wheel', 'Spinn hjulet', 'Raskeste riktige svar kan spinne hjulet: fire felt gir poeng, fire tar poeng'], ['bet', 'Dobbelt eller kvitt', `Alle kan satse opptil ${BET_MAX} poeng før spørsmålet`]]) {
+    const c = fl[k] = h('input', {type: 'checkbox', checked: !!q[k]});
+    c.addEventListener('change', () => {
+      q[k] = c.checked;
+      const other = k === 'steal' ? 'wheel' : k === 'wheel' ? 'steal' : null;
+      if (other && c.checked && q[other]) { q[other] = false; fl[other].checked = false; }
+      edTouch(q);
+    });
     flags.append(h('label', {class: 'ed-check', title: tip}, c, label));
   }
   const note = h('input', {value: q.note || '', placeholder: 'Vises sammen med fasiten'});
@@ -3595,6 +3624,93 @@ async function deleteQuiz() {
   ['questions', 'words', 'settings', 'host', 'qver'].forEach(k => localStorage.removeItem(K(k)));
   l.list = l.list.filter(q => q.id !== QUIZ); if (l.active === QUIZ) l.active = l.list[0].id; libSet(l);
   gotoQuiz(l.list[0].id);
+}
+
+/* ---------------- spinn hjulet ---------------- */
+const WHEEL = [50, -50, 150, -50, 50, -100, 50, -50], WHEEL_SPIN = 6500, WHEEL_OFFER = 15000;
+const wheelLabel = n => (n > 0 ? '+' : '−') + Math.abs(n);
+function goWheel() {
+  const z = H.S.quiz; clearTimers();
+  z.stage = 'wheel'; z.started = Date.now(); z.dur = WHEEL_OFFER;
+  z.wheel = {pid: z.fastest || null, choice: null};
+  if (z.wheel.pid) H.timer = setTimeout(() => onWheel(z.wheel.pid, 'no'), z.dur);
+  saveHost(); renderHost(); pushViews(); beep(523, .1, 'triangle', .08); beep(659, .18, 'triangle', .08, .1);
+}
+function onWheel(pid, v) {
+  const z = H.S.quiz; if (H.S.phase !== 'quiz' || !z || z.stage !== 'wheel' || !z.wheel || pid !== z.wheel.pid || z.wheel.choice) return;
+  clearTimers();
+  const W = z.wheel;
+  if (v !== 'spin') { W.choice = 'no'; saveHost(); renderHost(); pushViews(); return; }
+  W.choice = 'spin'; W.seg = Math.floor(Math.random() * WHEEL.length);
+  W.rot = 360 * 6 - W.seg * (360 / WHEEL.length) + (Math.random() * 30 - 15); W.spunAt = Date.now();
+  H.timer = setTimeout(() => {
+    W.done = true; W.gain = WHEEL[W.seg];
+    if (H.S.players[pid]) H.S.players[pid].score += W.gain;
+    saveHost(); renderHost(); pushViews();
+    if (W.gain > 0) { beep(784, .1, 'triangle', .1); beep(1047, .14, 'triangle', .1, .1); if (W.gain >= 150) beep(1319, .3, 'triangle', .1, .22); }
+    else { beep(220, .2, 'sawtooth', .06); beep(165, .35, 'sawtooth', .06, .18); }
+  }, WHEEL_SPIN + 300);
+  saveHost(); renderHost(); pushViews();
+}
+function wheelSvg(W) {
+  const n = WHEEL.length, a = 360 / n, r = 100, pt = (deg, rad) => [Math.sin(deg * Math.PI / 180) * rad, -Math.cos(deg * Math.PI / 180) * rad];
+  const NS = 'http://www.w3.org/2000/svg', el = (t, at) => { const e = document.createElementNS(NS, t); for (const k in at) e.setAttribute(k, at[k]); return e; };
+  const svg = el('svg', {viewBox: '-110 -118 220 228', class: 'wheel'});
+  const g = el('g', {});
+  WHEEL.forEach((v, i) => {
+    const [x1, y1] = pt(i * a - a / 2, r), [x2, y2] = pt(i * a + a / 2, r);
+    const fill = v >= 150 ? '#f5f5f7' : v > 0 ? '#e0773d' : v <= -100 ? '#000' : '#2c2c2e';
+    g.append(el('path', {d: `M0 0 L${x1} ${y1} A${r} ${r} 0 0 1 ${x2} ${y2} Z`, fill, stroke: '#0a0a0a', 'stroke-width': 1.2}));
+    const [tx, ty] = pt(i * a, r * .66), t = el('text', {x: tx, y: ty, transform: `rotate(${i * a} ${tx} ${ty})`, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: v >= 150 ? '#0a0a0a' : '#f5f5f7', 'font-size': 15, 'font-weight': 800});
+    t.textContent = wheelLabel(v); g.append(t);
+  });
+  g.append(el('circle', {r: 13, fill: '#0a0a0a', stroke: '#f5f5f7', 'stroke-width': 2}));
+  svg.append(g, el('path', {d: 'M-9 -116 L9 -116 L0 -96 Z', fill: '#f5f5f7'}));
+  if (W && W.spunAt) {
+    const left = W.spunAt + WHEEL_SPIN - Date.now();
+    if (left <= 0) g.style.transform = `rotate(${W.rot}deg)`;
+    else {
+      const an = g.animate([{transform: 'rotate(0deg)'}, {transform: `rotate(${W.rot}deg)`}], {duration: WHEEL_SPIN, easing: 'cubic-bezier(.1,.62,.12,1)', fill: 'forwards'});
+      an.currentTime = WHEEL_SPIN - left;
+      let last = null;
+      (function tick() {
+        if (!g.isConnected || an.playState === 'finished') return;
+        const m = new DOMMatrix(getComputedStyle(g).transform), deg = (Math.atan2(m.b, m.a) * 180 / Math.PI + 360 + a / 2) % 360, seg = Math.floor(deg / a);
+        if (last != null && seg !== last) beep(1200, .02, 'square', .025);
+        last = seg; requestAnimationFrame(tick);
+      })();
+    }
+  }
+  return svg;
+}
+function stWheel(st, z, count) {
+  const W = z.wheel || {}, now = Date.now(), nm = W.pid ? pname(W.pid) : '';
+  let title, lead = '';
+  if (!W.pid) { title = 'Ingen fikk spinne hjulet'; lead = 'Ingen svarte riktig denne gangen.'; }
+  else if (!W.choice) { title = `${nm} kan spinne hjulet`; lead = 'Fire felt gir poeng og fire tar poeng. Tør du?'; }
+  else if (W.choice === 'no') { title = `${nm} turte ikke`; lead = 'Ingen poeng vunnet, ingen tapt.'; }
+  else if (!W.done) { title = `${nm} spinner …`; }
+  else { title = W.gain > 0 ? `${wheelLabel(W.gain)} til ${nm}` : `${nm} mister ${Math.abs(W.gain)} poeng`; lead = W.gain >= 150 ? 'Jackpot.' : W.gain > 0 ? 'Det gikk bra denne gangen.' : 'Det var det verdt å prøve.'; }
+  add(st, h('div', {class: 'wheel-wrap'},
+    wheelSvg(W),
+    h('div', {class: 'wheel-txt'}, W.pid ? avatarImg(pav(W.pid), 'land') : null, h('h1', {class: 'display', text: title}), lead ? h('p', {class: 'lead', text: lead}) : null)));
+  add(st, ...foot(count, W.pid && !W.choice ? z.started + z.dur - now : null, W.pid && !W.choice ? z.dur : null));
+  return true;
+}
+function wheelView(pid, base, z) {
+  const W = z.wheel || {}, nm = W.pid ? pname(W.pid) : '', me = pid === W.pid, rem = z.started + z.dur - Date.now();
+  if (!W.pid) return {...base, s: 'wait', key: 'wh0' + z.idx, title: 'Ingen fikk spinne hjulet', sub: 'Ingen svarte riktig denne gangen.'};
+  if (!W.choice) return me ? {...base, s: 'wheel', key: 'wh' + z.idx, rem, dur: z.dur, vib: true} : {...base, s: 'wait', key: 'whw' + z.idx, title: `${nm} kan spinne hjulet`, sub: 'Se på skjermen.'};
+  if (W.choice === 'no') return {...base, s: 'wait', key: 'whn' + z.idx, title: me ? 'Du sto over' : `${nm} turte ikke`, sub: 'Ingen poeng vunnet, ingen tapt.'};
+  if (!W.done) return {...base, s: 'wait', key: 'whs' + z.idx, title: me ? 'Hjulet snurrer' : `${nm} spinner hjulet`, sub: 'Se på skjermen.'};
+  return {...base, s: 'wait', key: 'whd' + z.idx, big: me ? wheelLabel(W.gain) : null, title: me ? (W.gain > 0 ? 'Hjulet ga deg poeng' : 'Hjulet tok poeng') : `${nm} fikk ${wheelLabel(W.gain)}`, sub: ''};
+}
+function renderWheel(v) {
+  const send = c => { P.T.send({t: 'wheel', v: c}); if (navigator.vibrate) navigator.vibrate(30); renderPlayerShell(msg(c === 'spin' ? 'Hjulet snurrer …' : 'Du sto over')); };
+  renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
+    h('div', {class: 'p-q', text: 'Du var raskest. Vil du spinne hjulet?'}),
+    h('p', {class: 'mist', text: 'Fire felt gir poeng, fire tar poeng. Best er +150, verst er −100.'}),
+    h('div', {class: 'p-bottom'}, h('button', {class: 'btn primary', text: 'Spinn hjulet', onclick: () => send('spin')}), h('button', {class: 'btn quiet', text: 'Nei takk', onclick: () => send('no')}))));
 }
 
 /* ---------------- forræder-modus ---------------- */
