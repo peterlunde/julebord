@@ -567,6 +567,18 @@ html,body{background:var(--night)}
 .blind-p .g{font-size:3vh;font-weight:800;color:var(--mist)}
 .blind-p .g.up{color:var(--russet)}
 .blind-warn{color:var(--russet);font-weight:700;font-size:2.8vh;margin-top:1vh}
+.p-mission{font-size:14px;color:var(--mist);padding:0 20px 4px;line-height:1.35}
+.tr-rev{flex:1;display:flex;flex-direction:column;align-items:center;gap:2.4vh;justify-content:center;text-align:center}
+.tr-who{display:flex;gap:4vh}
+.tr-t{display:flex;flex-direction:column;align-items:center;gap:1vh}
+.tr-t img{width:20vh;height:20vh;box-shadow:0 0 0 .8vh var(--russet)}
+.tr-t b{font-size:3.4vh}
+.tr-t span{color:var(--mist);font-size:2.4vh}
+.tr-list{display:grid;gap:1.2vh;width:min(70vw,1100px);text-align:left}
+.tr-m{display:grid;grid-template-columns:14vh 1fr auto;gap:2vh;align-items:center;background:var(--night2);border-radius:1.6vh;padding:1.6vh 2.4vh;font-size:2.8vh}
+.tr-m .tr-n{color:var(--mist);font-size:2.2vh}
+.tr-m b{color:var(--mist)}
+.tr-m.ok b{color:var(--russet)}
 </style>
 </head>
 <body>
@@ -656,7 +668,7 @@ const quizName = (id = QUIZ) => (libGet().list.find(q => q.id === id) || {}).nam
 function defaultQuestions(id = QUIZ) { return clone(id === 'main' ? DEFAULT_QUESTIONS : id === 'demo' ? DEMO_QUESTIONS : []); }
 function defaultWords(id = QUIZ) { return clone(id === 'demo' ? DEMO_WORDS : DEFAULT_WORDS); }
 function drawTimeOld() { return Math.max(10, Math.min(120, +cfg().drawTime || 20)); }
-function cfg() { return Object.assign({draw: true, drawTime: 20, blind: 3, reactions: true}, store.get(K('settings'), {})); }
+function cfg() { return Object.assign({draw: true, drawTime: 20, blind: 3, reactions: true, traitor: false}, store.get(K('settings'), {})); }
 function blindFrom() { const n = Math.max(0, +cfg().blind || 0); return n ? hostQuestions().length - n : Infinity; }
 function blindNow() { const S = H.S; if (!S) return false; const pos = S.phase === 'quiz' && S.quiz ? S.quiz.idx : S.phase === 'draw' && S.draw ? S.draw.qi : -1; return pos >= 0 && pos >= blindFrom(); }
 const drawTime = () => (typeof H !== 'undefined' && H.S && H.S.draw && H.S.draw.time) || 20;
@@ -1082,6 +1094,7 @@ function hostMsg(pid, m) {
     case 'bet': if (p) onBet(pid, m.v); break;
     case 'steal': if (p) onSteal(pid, m.v); break;
     case 'react': if (p) onReact(pid, m); break;
+    case 'tvote': if (p) onTraitorVote(pid, m.v); break;
     case 'sb': case 'sp': case 'se': case 'su': case 'sc': if (p) onStroke(pid, m); break;
   }
 }
@@ -1109,9 +1122,13 @@ function sendRoster(pid) { if (!H.S.players[pid] || H.S.players[pid].bot) return
 function viewFor(pid) {
   const S = H.S, p = S.players[pid];
   if (!p) return {s: 'join'};
-  const base = {you: {name: p.name, score: blindNow() ? null : p.score}, react: cfg().reactions !== false};
+  const base = {you: {name: p.name, score: blindNow() ? null : p.score}, react: cfg().reactions !== false, mission: activeMission(pid)};
+  if (S.phase === 'traitor' && S.traitor) return traitorView(pid, base);
   const now = Date.now();
   if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.'};
+  if (S.phase === 'intro' && S.intro === 'quiz' && S.traitor) return S.traitor.ids.includes(pid)
+    ? {...base, s: 'wait', key: 'role', title: 'Du er forræderen', sub: 'Du får hemmelige oppdrag underveis. Gjør dem uten å bli avslørt.', vib: true}
+    : {...base, s: 'wait', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} og har hemmelige oppdrag. Følg med på rare svar.`, vib: true};
   if (S.phase === 'intro') return {...base, s: 'wait', key: 'intro-' + S.intro, title: S.intro === 'quiz' ? 'Quizen starter' : 'Tegn og gjett starter', sub: 'Se på skjermen.'};
   if ((S.phase === 'quiz' && S.quiz.stage === 'board') || (S.phase === 'draw' && S.draw.stage === 'board')) {
     const B = boardData(), r = B.ra(pid), gain = B.now[pid] - B.prev[pid];
@@ -1180,6 +1197,7 @@ function viewFor(pid) {
     if (z.stage === 'board') return null;
     return {...base, ...resultView(q, z, pid)};
   }
+  if (S.phase === 'traitor' && S.traitor && S.traitor.stage === 'vote') for (const pid of bots) { if (S.traitor.votes[pid] || Math.random() > .3) continue; const ids = Object.keys(S.players).filter(x => x !== pid); onTraitorVote(pid, ids[Math.floor(Math.random() * ids.length)]); }
   if (S.phase === 'quiz' && S.quiz.stage === 'bet') for (const pid of bots) if (S.quiz.bets[pid] == null && Math.random() < .3) onBet(pid, [0, 50, 100, 200][Math.floor(Math.random() * 4)]);
   if (S.phase === 'quiz' && S.quiz.stage === 'vote') {
     const z = S.quiz;
@@ -1375,7 +1393,7 @@ function next() {
     if (miss.length && !H.warnedOwners) { H.warnedOwners = true; toast(`${miss.length} ${miss.length === 1 ? 'navn' : 'navn'} i «Hvem sitt er dette?» passer ikke med noen spiller. Koble dem under Oppsett → Spillere, eller trykk mellomrom igjen for å starte likevel.`, 7000); return; }
     return hostQuestions().length ? goIntro('quiz') : afterQuiz();
   }
-  if (S.phase === 'intro') { if (S.intro === 'quiz') { S.qsnaps = S.qsnaps || {}; S.rulesSeen = {}; S.plan = buildPlan(); return openQuestion(0); } return startDraw(Math.max(0, hostQuestions().findIndex(q => q.type === 'draw'))); }
+  if (S.phase === 'intro') { if (S.intro === 'quiz') { S.qsnaps = S.qsnaps || {}; S.rulesSeen = {}; S.plan = S.plan || buildPlan(); return openQuestion(0); } return startDraw(Math.max(0, hostQuestions().findIndex(q => q.type === 'draw'))); }
   if (S.phase === 'quiz') {
     const z = S.quiz, q = hostQuestions()[z.idx];
     if (z.stage === 'rules') return (z.ruleQ && z.ruleQ.length) ? showRule() : proceedQuestion();
@@ -1396,15 +1414,16 @@ function next() {
     if (d.stage === 'reveal') return goBoard();
     return nextRound();
   }
+  if (S.phase === 'traitor') return S.traitor.stage === 'vote' ? revealTraitor() : goFinalReal();
   if (S.phase === 'final') return finalStep();
 }
 function setPhase(ph) { clearTimers(); clips.stop(); H.S.phase = ph; }
 function afterQuiz() { return goFinal(); }
-function goIntro(which) { setPhase('intro'); H.S.intro = which; saveHost(); renderHost(); pushViews(); }
+function goIntro(which) { if (which === 'quiz') { H.S.plan = H.S.plan || buildPlan(); if (!H.S.traitor || H.S.traitor.revealed) assignTraitors(); } setPhase('intro'); H.S.intro = which; saveHost(); renderHost(); pushViews(); }
 function restoreScores(sn) { for (const [pid, p] of Object.entries(H.S.players)) if (sn[pid] != null) p.score = sn[pid]; }
 function quizBack(i) {
   const qs = hostQuestions(); clearTimers(); clips.stop();
-  if (i < 0) { if (H.S.qsnaps && H.S.qsnaps[0]) restoreScores(H.S.qsnaps[0]); H.S.qsnaps = {}; H.S.plan = null; return goIntro('quiz'); }
+  if (i < 0) { if (H.S.qsnaps && H.S.qsnaps[0]) restoreScores(H.S.qsnaps[0]); H.S.qsnaps = {}; H.S.plan = null; H.S.traitor = null; return goIntro('quiz'); }
   // forget snapshots after i, so going forward again recalculates from here
   for (const k of Object.keys(H.S.qsnaps || {})) if (+k > i) delete H.S.qsnaps[k];
   if (H.S.rulesSeen && qs[i]) {
@@ -1436,6 +1455,11 @@ function prev() {
   if (S.phase === 'draw') {
     const d = S.draw; if (!d) return goIntro('draw');
     return drawBack(d.stage === 'choose' ? d.round - 1 : d.round);
+  }
+  if (S.phase === 'traitor') {
+    const T = S.traitor;
+    if (T) { for (const [pid, n] of Object.entries(T.pts || {})) if (S.players[pid]) S.players[pid].score -= n; T.pts = {}; T.stage = null; T.revealed = false; T.votes = {}; }
+    return quizBack(hostQuestions().length - 1);
   }
   if (S.phase === 'final') {
     const last = hostQuestions().length - 1;
@@ -1548,7 +1572,7 @@ function boardHeadline(B) {
   return `${nm(a)} leder`;
 }
 function goScores(after) { setPhase('scores'); H.S.after = after; saveHost(); renderHost(); pushViews(); }
-function goLobby() { H.S.plan = null; setPhase('lobby'); saveHost(); renderHost(); pushViews(); }
+function goLobby() { H.S.plan = null; H.S.traitor = null; setPhase('lobby'); saveHost(); renderHost(); pushViews(); }
 
 function openQuestion(i) {
   if (!H.S.plan) H.S.plan = buildPlan();
@@ -1808,6 +1832,7 @@ function closeQuestion() {
     const winners = Object.keys(hit).filter(pid => hit[pid] && H.S.players[pid] && !(q.type === 'hot' && pid === z.target) && !(q.type === 'whose' && pid === z.owner));
     z.stealer = winners.sort((a, b) => when(a) - when(b))[0] || null;
   }
+  evalMissions(z.idx);
   saveHost(); renderHost(); pushViews(); ding();
 }
 function autoVictim() { const z = H.S.quiz; return Object.keys(H.S.players).filter(x => x !== z.stealer).sort((a, b) => H.S.players[b].score - H.S.players[a].score)[0]; }
@@ -1843,7 +1868,7 @@ function startDraw(qi) {
   S.draw = {qi, order, round: -1, stage: 'reveal', guessed: {}, feed: [], time: Math.max(10, Math.min(120, +q.time || 20)), pot: (q.words || []).slice()};
   nextRound();
 }
-function afterItem(qi) { return qi + 1 < hostQuestions().length ? openQuestion(qi + 1) : goFinal(); }
+function afterItem(qi) { evalMissions(qi); return qi + 1 < hostQuestions().length ? openQuestion(qi + 1) : goFinal(); }
 function pickChoices(d) {
   const used = new Set(H.S.usedWords || []);
   let pool = shuffle(d.pot.filter(w => !used.has(w)));
@@ -1912,7 +1937,8 @@ function onStroke(pid, m) {
   else if (m.t === 'sc') { S.length = 0; redrawAll(); }
 }
 
-function goFinal() { setPhase('final'); H.S.final = {shown: 0}; saveHost(); renderHost(); pushViews(); }
+function goFinal() { const T = H.S.traitor; if (T && !T.revealed && traitorOn()) return startTraitorVote(); goFinalReal(); }
+function goFinalReal() { setPhase('final'); H.S.final = {shown: 0}; saveHost(); renderHost(); pushViews(); }
 function finalStep() {
   const f = H.S.final, n = players().length;
   if (f.shown >= n) return endMenu();
@@ -1939,7 +1965,7 @@ function showCtrl() { const c = $('.ctrl'); if (!c) return; c.classList.add('sho
 function renderHost() {
   const S = H.S;
   const stage = h('div', {class: 'stage'});
-  const builders = {lobby: stLobby, intro: stIntro, quiz: stQuiz, scores: stScores, draw: stDraw, final: stFinal};
+  const builders = {lobby: stLobby, intro: stIntro, quiz: stQuiz, scores: stScores, draw: stDraw, final: stFinal, traitor: stTraitor};
   (builders[S.phase] || stLobby)(stage);
   const corner = S.phase !== 'lobby' ? h('div', {class: 'corner'}, h('div', {class: 'qr'}, qrSvg(joinUrl()))) : null;
   const ctrl = h('div', {class: 'ctrl' + ($('.ctrl.show') ? ' show' : '')},
@@ -1961,6 +1987,7 @@ function nextButtonLabel() {
   if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : S.quiz.stage === 'reveal' ? 'Vis stillingen' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
   if (S.phase === 'scores') return 'Til finalen';
   if (S.phase === 'draw') return S.draw.stage === 'choose' ? 'Velg ord for tegneren' : S.draw.stage === 'drawing' ? 'Avslutt runden' : S.draw.stage === 'reveal' ? 'Vis stillingen' : (S.draw.round + 1 < S.draw.order.length ? 'Neste tegner' : S.draw.qi + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
+  if (S.phase === 'traitor') return S.traitor.stage === 'vote' ? 'Avslør forræderen' : 'Til finalen';
   if (S.phase === 'final') return H.S.final.shown < players().length ? 'Vis neste' : 'Avslutt';
   return 'Neste';
 }
@@ -1995,6 +2022,7 @@ function stIntro(st) {
   const lines = quiz
     ? ['Spørsmålene kommer her, og du svarer på mobilen.', 'Ingen kunnskapsprøve. Det handler mest om hverandre, magefølelse og bløff.', `${hostQuestions().length} spørsmål. Før hver ny spørsmålstype får dere reglene.`]
     : ['Én tegner på mobilen. Vet du hva det er, trykker du «Jeg vet det» og sier det høyt.', 'Riktig svar gir 100 poeng pluss opptil 50 for fart, og tegneren får like mye. Feil svar gir −' + WRONG + '.', `Alle tegner én gang, ${drawTime()} sekunder hver. Mens noen gjetter, står klokka, og tegneren må vente.`];
+  if (quiz && H.S.traitor) lines.push(`${H.S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'}. Sjekk mobilen for å se din rolle.`);
   add(st, h('div', {class: 'intro'}, h('h1', {class: 'display', text: quiz ? 'Quiz' : 'Tegn og gjett'}), h('div', {class: 'lead'}, lines.map(t => h('p', {text: t})))));
 }
 function stBoardBlind(st) {
@@ -2635,7 +2663,10 @@ function setPlayers(body) {
   }
   const rxOn = h('input', {type: 'checkbox', checked: cfg().reactions !== false});
   rxOn.addEventListener('change', () => { store.set(K('settings'), Object.assign(cfg(), {reactions: rxOn.checked})); pushViews(); });
-  body.append(h('div', {class: 'qedit'}, h('label', {style: 'display:flex;gap:10px;align-items:center'}, rxOn, 'Mobilene kan sende emojier og korte meldinger til storskjermen')));
+  const trOn = h('input', {type: 'checkbox', checked: cfg().traitor === true});
+  trOn.addEventListener('change', () => { store.set(K('settings'), Object.assign(cfg(), {traitor: trOn.checked})); if (!trOn.checked) H.S.traitor = null; saveHost(); });
+  body.append(h('div', {class: 'qedit'}, h('label', {style: 'display:flex;gap:10px;align-items:center'}, rxOn, 'Mobilene kan sende emojier og korte meldinger til storskjermen'),
+    h('label', {style: 'display:flex;gap:10px;align-items:center'}, trOn, 'Forræder med hemmelige oppdrag (velges når quizen starter)')));
   const hasBots = ps.some(p => p.bot);
   body.append(h('div', {class: 'qedit'}, h('b', {text: 'Demospillere'}),
     h('p', {class: 'mist', text: 'Legg til tre falske spillere som svarer, stemmer og tegner av seg selv. De trykker aldri «Jeg vet det», så tegning og spørsmål som besvares høyt, er opp til dere som er ekte. Fjern dem før det starter på ordentlig.'}),
@@ -2748,6 +2779,7 @@ function renderPlayerShell(main) {
   app.replaceChildren(h('div', {class: 'player'},
     h('div', {class: 'offline' + (P.connected ? ' hidden' : ''), text: 'Mistet forbindelsen. Kobler til igjen …'}),
     h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'sc', id: 'myscore'}, you.score == null ? '???' : String(you.score), h('em', {text: ' poeng'}))),
+    P.view && P.view.mission ? h('div', {class: 'p-mission', text: 'Oppdrag: ' + P.view.mission}) : null,
     h('div', {class: 'p-main'}, main),
     P.view && P.view.react && P.me.joined && !P.pad ? reactButton() : null));
 }
@@ -2789,6 +2821,9 @@ function renderPlayer(v) {
   if (s === 'bet') return renderBet(v);
   if (s === 'vote') return renderVote(v);
   if (s === 'steal') return renderSteal(v);
+  if (s === 'tvote') return renderPlayerShell(h('div', {style: 'display:flex;flex-direction:column;gap:14px;flex:1'}, pTimer(v),
+    h('div', {class: 'p-q', text: 'Hvem er forræderen?'}), h('p', {class: 'mist', text: 'Stem på den du mistenker.'}),
+    h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => { P.T.send({t: 'tvote', v: pid}); if (navigator.vibrate) navigator.vibrate(30); renderPlayerShell(msg('Stemme sendt')); })))));
   if (s === 'board') return renderPlayerShell(msg(v.title, v.sub, v.gain > 0 ? '+' + v.gain : null));
   if (s === 'choose') {
     return renderPlayerShell(h('div', {class: 'p-msg', style: 'padding-bottom:4vh'}, pTimer(v), h('h2', {text: 'Din tur til å tegne'}), h('p', {text: 'Velg ett ord. Ikke vis det til noen.'}),
@@ -2810,7 +2845,7 @@ function patchPlayer(v) {
   if (v.s === 'choose') return true;
   if (v.s === 'bet') { if (v.my != null && !$('.p-answered')) renderBet(v); return true; }
   if (v.s === 'vote') { if ((v.voted || v.knew) && !$('.p-answered')) renderVote(v); return true; }
-  if (v.s === 'steal') return true;
+  if (v.s === 'steal' || v.s === 'tvote') return true;
   return false;
 }
 function faceBtn(pid, onclick) {
@@ -3225,10 +3260,12 @@ function quizSettings() {
   const blind = h('input', {type: 'number', min: 0, max: 6, value: c.blind, class: 'ed-num'});
   blind.addEventListener('input', () => save({blind: Math.max(0, Math.min(6, +blind.value || 0))}));
   const rx = h('input', {type: 'checkbox', checked: c.reactions !== false}); rx.addEventListener('change', () => save({reactions: rx.checked}));
+  const tr = h('input', {type: 'checkbox', checked: c.traitor === true}); tr.addEventListener('change', () => save({traitor: tr.checked}));
   const ov = h('div', {class: 'modal picker', onclick: e => { if (e.target === ov) close(); }}, h('div', {class: 'box', style: 'width:min(520px,92vw)'}, h('div', {class: 'body ed'},
     h('h2', {class: 'pk-h', text: 'Innstillinger'}),
     h('label', {class: 'ed-field'}, h('span', {text: 'Skjul stillingen de siste punktene før finalen (0 = aldri)'}), blind),
     h('label', {class: 'ed-check'}, rx, 'Mobilene kan sende emojier og korte meldinger til storskjermen'),
+    h('label', {class: 'ed-check'}, tr, 'Forræder: én (to hvis dere er 8 eller flere) får hemmelige oppdrag. Alle stemmer før finalen.'),
     h('div', {style: 'display:flex;justify-content:flex-end'}, h('button', {class: 'btn', text: 'Ferdig', onclick: close})))));
   document.body.append(ov);
 }
@@ -3524,6 +3561,156 @@ async function deleteQuiz() {
   ['questions', 'words', 'settings', 'host', 'qver'].forEach(k => localStorage.removeItem(K(k)));
   l.list = l.list.filter(q => q.id !== QUIZ); if (l.active === QUIZ) l.active = l.list[0].id; libSet(l);
   gotoQuiz(l.list[0].id);
+}
+
+/* ---------------- forræder-modus ---------------- */
+const TRAITOR_WORDS = ['golf', 'kaffe', 'pinnekjøtt', 'regneark', 'skalljakke', 'julebord'];
+const MISSIONS = {
+  choice: ['same', 'wrongNotLast'],
+  slider: ['highest', 'lowest'],
+  time: ['second', 'last', 'after'],
+  who: ['make', 'selfVote'],
+  hot: ['hot'],
+  bluff: ['fool2', 'voteFor'],
+  fill: ['word'],
+  text: ['wrongBuzz'], zoom: ['wrongBuzz'], audio: ['wrongBuzz'],
+  draw: ['wrongBuzz'],
+};
+function traitorOn() { return cfg().traitor === true; }
+function assignTraitors() {
+  const S = H.S, ids = Object.keys(S.players);
+  if (!traitorOn() || ids.length < 3) { S.traitor = null; return; }
+  const n = ids.length >= 8 ? 2 : 1, tids = shuffle(ids.slice()).slice(0, n);
+  const qs = hostQuestions(), per = n === 2 ? 2 : 3, missions = [], used = new Set();
+  for (const t of tids) {
+    const cand = shuffle(qs.map((q, i) => i).filter(i => i > 0 && MISSIONS[qs[i].type] && !used.has(i) && !(qs[i].type === 'hot' && qs[i].target === t)));
+    const picked = [];
+    for (const i of cand) { if (picked.length >= per) break; if (picked.some(j => Math.abs(j - i) < 2)) continue; picked.push(i); used.add(i); }
+    for (const i of picked.sort((a, b) => a - b)) {
+      const kinds = MISSIONS[qs[i].type], kind = kinds[Math.floor(Math.random() * kinds.length)];
+      const others = ids.filter(x => !tids.includes(x));
+      missions.push({pid: t, idx: i, kind, other: others[Math.floor(Math.random() * others.length)] || ids.find(x => x !== t), word: TRAITOR_WORDS[Math.floor(Math.random() * TRAITOR_WORDS.length)], done: null});
+    }
+  }
+  S.traitor = {ids: tids, missions, votes: {}, stage: null, revealed: false};
+}
+function missionText(m) {
+  const o = pname(m.other), z = H.S.quiz;
+  switch (m.kind) {
+    case 'same': return `Svar det samme som ${o}.`;
+    case 'wrongNotLast': return 'Svar feil, men ikke sist.';
+    case 'highest': return 'Svar høyere enn alle andre.';
+    case 'lowest': return 'Svar lavere enn alle andre.';
+    case 'second': return 'Trykk som nummer to.';
+    case 'last': return 'Trykk sist av alle.';
+    case 'after': return `Trykk rett etter ${o}.`;
+    case 'make': return `Få ${o} til å vinne avstemningen.`;
+    case 'selfVote': return 'Stem på deg selv.';
+    case 'hot': return z && z.idx === m.idx && z.target === m.pid ? 'Velg et alternativ som ingen andre gjetter.' : 'Gjett feil med vilje.';
+    case 'fool2': return 'Få minst to til å gå på bløffen din.';
+    case 'voteFor': return `Stem på svaret til ${o}.`;
+    case 'word': return `Få med ordet «${m.word}» i svaret ditt.`;
+    case 'wrongBuzz': return H.S.phase === 'draw' ? 'Trykk «Jeg vet det» og gjett feil minst én gang.' : 'Trykk «Jeg vet det» og si et feil svar.';
+  }
+  return '';
+}
+function activeMission(pid) {
+  const T = H.S.traitor; if (!T || !T.ids.includes(pid)) return null;
+  const S = H.S, pos = S.phase === 'quiz' && S.quiz && !['board', 'rules'].includes(S.quiz.stage) ? S.quiz.idx : S.phase === 'draw' && S.draw && S.draw.stage !== 'board' ? S.draw.qi : -1;
+  const m = T.missions.find(x => x.pid === pid && x.idx === pos && x.done == null);
+  if (m && m.base == null) m.base = stat(pid).wrong;
+  return m ? missionText(m) : null;
+}
+function evalMissions(idx) {
+  const T = H.S.traitor; if (!T) return;
+  const z = H.S.quiz, q = hostQuestions()[idx];
+  for (const m of T.missions.filter(x => x.idx === idx && x.done == null)) {
+    const t = m.pid, A = z ? z.answers || {} : {}, a = A[t];
+    let ok = false;
+    try {
+      switch (m.kind) {
+        case 'same': ok = !!a && !!A[m.other] && a.v === A[m.other].v; break;
+        case 'wrongNotLast': { ok = !!a && !(q.correct || []).includes(a.v) && Object.values(A).some(x => x.at > a.at); break; }
+        case 'highest': ok = !!a && Object.entries(A).every(([p, x]) => p === t || x.v < a.v); break;
+        case 'lowest': ok = !!a && Object.entries(A).every(([p, x]) => p === t || x.v > a.v); break;
+        case 'second': { const o = Object.entries(A).sort((x, y) => x[1].v - y[1].v).map(x => x[0]); ok = o[1] === t; break; }
+        case 'last': { const o = Object.entries(A).sort((x, y) => x[1].v - y[1].v).map(x => x[0]); ok = o.length > 1 && o[o.length - 1] === t; break; }
+        case 'after': { const o = Object.entries(A).sort((x, y) => x[1].v - y[1].v).map(x => x[0]); ok = o.indexOf(t) > 0 && o[o.indexOf(t) - 1] === m.other; break; }
+        case 'make': ok = (z.top || []).includes(m.other); break;
+        case 'selfVote': ok = !!a && a.v === t; break;
+        case 'hot': ok = z.target === t ? (z.tans != null && !Object.entries(A).some(([p, x]) => p !== t && x.v === z.tans)) : (!!a && z.tans != null && a.v !== z.tans); break;
+        case 'fool2': ok = Object.values(z.votes || {}).filter(vt => { const o = (z.opts || []).find(o => o.id === vt.v); return o && o.by.includes(t); }).length >= 2; break;
+        case 'voteFor': { const vt = (z.votes || {})[t], o = vt && (z.opts || []).find(o => o.id === vt.v); ok = !!o && o.by.includes(m.other); break; }
+        case 'word': ok = !!a && String(a.v).toLowerCase().includes(m.word); break;
+        case 'wrongBuzz': ok = stat(t).wrong > (m.base || 0); break;
+      }
+    } catch (e) { ok = false; }
+    m.done = ok;
+  }
+  saveHost();
+}
+function startTraitorVote() {
+  const T = H.S.traitor; clearTimers();
+  setPhase('traitor'); T.stage = 'vote'; T.votes = {}; T.started = Date.now(); T.dur = 40000;
+  H.timer = setTimeout(revealTraitor, T.dur);
+  saveHost(); renderHost(); pushViews(); beep(196, .4, 'sawtooth', .06); beep(147, .5, 'sawtooth', .06, .3);
+}
+function onTraitorVote(pid, v) {
+  const T = H.S.traitor; if (H.S.phase !== 'traitor' || !T || T.stage !== 'vote' || T.votes[pid] || v === pid || !H.S.players[v]) return;
+  T.votes[pid] = v; saveHost(); pushView(pid); renderHost();
+  if (Object.keys(H.S.players).filter(online).every(x => T.votes[x])) { clearTimeout(H.timer); H.timer = setTimeout(revealTraitor, 900); }
+}
+function revealTraitor() {
+  const T = H.S.traitor; if (!T || T.stage !== 'vote') return;
+  clearTimers();
+  T.missions.forEach(m => { if (m.done == null) m.done = false; });
+  const cnt = {}; Object.values(T.votes).forEach(v => { cnt[v] = (cnt[v] || 0) + 1; });
+  const max = Math.max(0, ...Object.values(cnt)); T.cnt = cnt; T.top = max ? Object.keys(cnt).filter(k => cnt[k] === max) : [];
+  T.pts = {};
+  const add = (pid, n) => { if (!H.S.players[pid]) return; T.pts[pid] = (T.pts[pid] || 0) + n; H.S.players[pid].score += n; };
+  for (const t of T.ids) { T.missions.filter(m => m.pid === t && m.done).forEach(() => add(t, 100)); if (!T.top.includes(t)) add(t, 200); }
+  for (const [pid, v] of Object.entries(T.votes)) if (!T.ids.includes(pid) && T.ids.includes(v)) add(pid, 100);
+  T.stage = 'reveal'; T.revealed = true;
+  saveHost(); renderHost(); pushViews(); ding();
+}
+function traitorView(pid, base) {
+  const T = H.S.traitor;
+  if (T.stage === 'vote') {
+    if (T.votes[pid]) return {...base, s: 'wait', key: 'tv-done', title: 'Stemme sendt', sub: 'Avsløringen kommer på skjermen.'};
+    return {...base, s: 'tvote', key: 'tv', people: Object.keys(H.S.players).filter(x => x !== pid), rem: T.started + T.dur - Date.now(), dur: T.dur};
+  }
+  const pts = (T.pts || {})[pid] || 0, big = pts ? '+' + pts : null;
+  if (T.ids.includes(pid)) {
+    const done = T.missions.filter(m => m.pid === pid && m.done).length, all = T.missions.filter(m => m.pid === pid).length;
+    return {...base, s: 'wait', key: 'tr', big, title: T.top.includes(pid) ? 'Du ble avslørt' : 'Du slapp unna', sub: `Du fullførte ${done} av ${all} oppdrag.`};
+  }
+  const right = T.ids.includes(T.votes[pid]);
+  return {...base, s: 'wait', key: 'tr', big, title: right ? 'Du fant forræderen' : 'Du tok feil', sub: `Forræderen var ${T.ids.map(pname).join(' og ')}.`};
+}
+function stTraitor(st) {
+  const T = H.S.traitor, now = Date.now();
+  if (T.stage === 'vote') {
+    const n = Object.keys(T.votes).length;
+    add(st, h('div', {class: 'center-col'},
+      h('h1', {class: 'display', text: T.ids.length > 1 ? 'Hvem er forræderne?' : 'Hvem er forræderen?'}),
+      h('p', {class: 'lead', text: `Stem på mobilen. ${T.ids.length > 1 ? 'To av dere' : 'Én av dere'} har hatt hemmelige oppdrag hele kvelden.`}),
+      h('div', {class: 'answered', style: 'justify-content:center;margin-top:3vh'}, Object.keys(T.votes).filter(x => H.S.players[x]).map(x => avatarImg(pav(x), 'land')), h('span', {text: `${n} av ${players().length} har stemt`}))));
+    add(st, ...foot('', T.started + T.dur - now, T.dur));
+    return;
+  }
+  const facesOf = ids => h('div', {class: 'mini'}, ids.map(pid => avatarImg(pav(pid))));
+  add(st, h('div', {class: 'tr-rev'},
+    h('div', {class: 'tr-who'}, T.ids.map(t => h('div', {class: 'tr-t land'}, avatarImg(pav(t)), h('b', {text: pname(t)}), h('span', {text: T.top.includes(t) ? 'Avslørt' : 'Slapp unna'})))),
+    h('h1', {class: 'display', text: `Forræderen var ${T.ids.map(pname).join(' og ')}`}),
+    h('div', {class: 'tr-list'}, T.missions.map((m, i) => h('div', {class: 'tr-m land' + (m.done ? ' ok' : ''), style: `animation-delay:${600 + i * 500}ms`},
+      h('span', {class: 'tr-n', text: `Spørsmål ${m.idx + 1}`}), h('span', {class: 'tr-x', text: missionTextFinal(m)}), h('b', {text: m.done ? 'Fullført' : 'Mislyktes'})))),
+    h('p', {class: 'note', text: `Stemte riktig: ${Object.keys(T.votes).filter(p => T.ids.includes(T.votes[p]) && !T.ids.includes(p)).map(pname).join(', ') || 'ingen'}`})));
+  add(st, ...foot(''));
+}
+function missionTextFinal(m) {
+  const o = pname(m.other);
+  const map = {same: `Svare det samme som ${o}`, wrongNotLast: 'Svare feil, men ikke sist', highest: 'Svare høyere enn alle andre', lowest: 'Svare lavere enn alle andre', second: 'Trykke som nummer to', last: 'Trykke sist av alle', after: `Trykke rett etter ${o}`, make: `Få ${o} til å vinne avstemningen`, selfVote: 'Stemme på seg selv', hot: 'Lure bordet i Gjett hva X svarte', fool2: 'Få minst to til å gå på bløffen', voteFor: `Stemme på svaret til ${o}`, word: `Få med ordet «${m.word}» i svaret`, wrongBuzz: 'Si et feil svar høyt med vilje'};
+  return map[m.kind] || '';
 }
 
 /* ---------------- boot ---------------- */
