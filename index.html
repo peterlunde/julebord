@@ -64,6 +64,7 @@ button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
 .foot .secs{font-size:4vh;font-weight:750;color:var(--snow);min-width:3ch;text-align:right}
 .timeline{position:absolute;left:0;right:0;bottom:0}
 .timeline .bar{height:.9vh}
+.pending{position:fixed;top:2.2vh;left:50%;transform:translateX(-50%);z-index:31;background:var(--night2,#1c1c1e);color:var(--snow,#fff);padding:10px 18px;border-radius:999px;font-size:clamp(14px,1.3vw,20px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);max-width:80vw;text-align:center}
 .ctrl{position:fixed;left:2vw;bottom:2.4vh;display:flex;gap:8px;align-items:center;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
 .ctrl.show{opacity:1;pointer-events:auto}
 .ctrl .status{font-size:13px;color:var(--mist);margin-left:8px}
@@ -181,6 +182,7 @@ button:focus-visible{outline:3px solid var(--snow);outline-offset:3px}
 .player{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .p-top{display:flex;align-items:center;gap:10px;padding:14px 20px}
 .p-top img{width:34px;height:34px}
+.p-me{background:none;border:0;padding:0;display:flex;cursor:pointer;border-radius:50%}
 .p-top .nm{font-weight:650}
 .p-top .sc{margin-left:auto;font-weight:700}
 .p-top .sc em{font-style:normal;color:var(--mist);font-weight:500}
@@ -625,13 +627,13 @@ html,body{background:var(--night)}
 .ed-zoom input[type=range]::-webkit-slider-thumb{width:24px;height:24px}
 .ed-zoom input[type=range]::-moz-range-thumb{width:24px;height:24px}
 .rules-k{color:var(--mist);font-weight:600;font-size:2.6vh;margin:0 0 1vh}
-.bonus{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4vh;max-width:min(78vw,1300px)}
-.bn-k{color:var(--russet);font-weight:800;font-size:4.4vh;margin:0}
+.bonus{flex:1;display:flex;flex-direction:column;justify-content:center;gap:4vh;width:100%;max-width:min(78vw,1300px);min-width:0}
+.bn-k{color:var(--russet);font-weight:800;font-size:min(4.4vh,3.4vw);margin:0}
 .bn-list{display:grid;gap:2.4vh}
-.bn{display:grid;grid-template-columns:22vh 1fr;gap:4vh;align-items:center;background:var(--russet);color:#fff;border-radius:3vh;padding:3.4vh 4vh}
-.bn-big{font-size:11vh;font-weight:900;line-height:1;text-align:center;letter-spacing:-.02em}
-.bn h2{font-size:6vh;margin:0 0 1vh;line-height:1.05}
-.bn p{font-size:3.2vh;margin:0;line-height:1.3;opacity:.95}
+.bn{display:grid;grid-template-columns:min(28vh,20vw) minmax(0,1fr);gap:min(5vh,4vw);align-items:center;background:var(--russet);color:#fff;border-radius:3vh;padding:3.4vh 4vh}
+.bn-big{font-size:min(9.5vh,5.6vw);font-weight:900;line-height:1;text-align:center;letter-spacing:-.02em;white-space:nowrap}
+.bn h2{font-size:min(6vh,4.4vw);margin:0 0 1vh;line-height:1.05}
+.bn p{font-size:min(3.2vh,2.4vw);margin:0;line-height:1.3;opacity:.95}
 .p-bonus{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .p-bonus .bn-k{font-size:17px}
 .p-bn{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center;background:var(--russet);color:#fff;border-radius:18px;padding:18px}
@@ -1214,6 +1216,7 @@ function startHost() {
   window.addEventListener('resize', () => { if (H.canvas) fitHostCanvas(); });
   document.addEventListener('mousemove', showCtrl);
   setInterval(botTick, 1000);
+  setInterval(renderPending, 600);
   renderHost();
 }
 function toggleFull() { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
@@ -1285,7 +1288,7 @@ function viewFor(pid) {
   const base = {you: {name: p.name, score: blindNow() ? null : p.score}, react: cfg().reactions !== false, mission: activeMission(pid)};
   if (S.phase === 'traitor' && S.traitor) return traitorView(pid, base);
   const now = Date.now();
-  if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.'};
+  if (S.phase === 'lobby') return {...base, s: 'wait', key: 'lobby', title: 'Du er med', sub: 'Vi starter snart.', edit: true};
   if (S.phase === 'intro' && S.intro === 'roles' && S.traitor) return S.traitor.ids.includes(pid)
     ? {...base, s: 'role', key: 'role', title: 'Du er forræderen', sub: 'Oppdragene dukker opp her på mobilen, rett før spørsmålet de gjelder. Sjekk mobilen etter hvert spørsmål.', hap: 'drama'}
     : {...base, s: 'role', key: 'role', title: 'Du er lojal', sub: `${S.traitor.ids.length > 1 ? 'To av dere er forrædere' : 'Én av dere er forræderen'} . Følg med på rare svar.`, hap: 'drama'};
@@ -1352,7 +1355,7 @@ function viewFor(pid) {
       return v;
     }
     if (z.stage === 'show') return {...base, s: 'wait', key: 'sh' + z.idx + '-' + z.si, title: `Svar ${z.si + 1} av ${z.opts.length}`, sub: 'Se på skjermen. Avstemningen kommer etterpå.', hap: 'tick'};
-    if (z.stage === 'reveal' && stepReveal(z, q)) return {...base, s: 'wait', key: 'rv' + z.idx + '-' + z.ri, title: q.type === 'bluff' ? 'Hvem lurte hvem?' : 'Hvem skrev hva?', sub: 'Se på skjermen.', hap: 'tick'};
+    if (z.stage === 'reveal' && stepReveal(z, q) && !lastStep(z)) return {...base, s: 'wait', key: 'rv' + z.idx + '-' + z.ri, title: q.type === 'bluff' ? 'Hvem lurte hvem?' : 'Hvem skrev hva?', sub: 'Se på skjermen.', hap: 'tick'};
     if (z.stage === 'vote') {
       const opts = (z.opts || []).filter(o => !o.by.includes(pid)).map(o => ({id: o.id, text: o.text}));
       return {...base, s: 'vote', key: 'v' + z.idx, i: z.idx, text: q.text, fill: q.type === 'fill', opts, voted: !!z.votes[pid], knew: !!(z.knew && z.knew[pid]), rem, dur: z.dur};
@@ -1588,9 +1591,32 @@ function botTick() {
 
 /* ---- flow ---- */
 function clearTimers() { clearTimeout(H.timer); H.hintTimers.forEach(clearTimeout); H.hintTimers = []; }
+// det som venter på én bestemt spiller akkurat nå, så quizmaster ser hva som står på mobilen
+function pendingFor() {
+  const S = H.S, real = pid => S.players[pid] && !S.players[pid].bot && online(pid);
+  if (S.phase === 'quiz' && S.quiz) {
+    const z = S.quiz, q = hostQuestions()[z.idx] || {};
+    if (z.stage === 'steal' && z.stealer && !z.stole && real(z.stealer)) return `${pname(z.stealer)} velger på mobilen hvem som skal miste ${STEAL} poeng.`;
+    if (z.stage === 'wheel' && z.wheel && z.wheel.pid && !z.wheel.choice && real(z.wheel.pid)) return `${pname(z.wheel.pid)} velger på mobilen om hen vil spinne.`;
+    if (z.stage === 'question' && !isReading(z) && q.type === 'hot' && z.target && !(z.answers || {})[z.target] && real(z.target)) return `${pname(z.target)} har ikke svart ennå. De andre kan gjette samtidig.`;
+    if (z.stage === 'bet') { const left = players().filter(p => real(p.pid) && !noBet(p.pid, q, z) && !(p.pid in (z.bets || {}))); if (left.length) return `${left.map(p => p.name).join(', ')} har ikke satset ennå.`; }
+  }
+  if (S.phase === 'draw' && S.draw && S.draw.stage === 'choose') { const pid = S.draw.order[S.draw.round]; if (real(pid)) return `${pname(pid)} velger på mobilen hva hen skal tegne.`; }
+  return null;
+}
+function renderPending() {
+  const t = H.S ? pendingFor() : null; let el = $('#pending');
+  if (!t) { if (el) el.remove(); return; }
+  if (!el) { el = h('div', {class: 'pending', id: 'pending'}); const host = $('.host'); if (!host) return; host.append(el); }
+  if (el.textContent !== 'Venter: ' + t) el.textContent = 'Venter: ' + t;
+}
 function next() {
   audioCtx();
   const S = H.S;
+  // ikke hopp over noe en spiller holder på med, uten å trykke to ganger
+  const pend = pendingFor();
+  if (pend && !(H.skipArm && H.skipArm.t === pend && Date.now() < H.skipArm.until)) { H.skipArm = {t: pend, until: Date.now() + 5000}; toast(pend + ' Trykk igjen for å gå videre likevel.', 4500); return; }
+  H.skipArm = null;
   if (S.phase === 'lobby') {
     const miss = unmatchedOwners();
     if (miss.length && !H.warnedOwners) { H.warnedOwners = true; toast(`${miss.length} ${miss.length === 1 ? 'navn' : 'navn'} i «Hvem sitt er dette?» passer ikke med noen spiller. Koble dem under Oppsett → Spillere, eller trykk mellomrom igjen for å starte likevel.`, 7000); return; }
@@ -1606,7 +1632,7 @@ function next() {
     if (isReading(z)) return endReading();
     if (z.stage === 'show') { if (z.si < z.opts.length - 1) { z.si++; saveHost(); renderHost(); pushViews(); beep(523, .06, 'triangle', .06); return; } return startVoting(); }
     if (z.stage === 'question' || z.stage === 'vote') return closeQuestion();
-    if (z.stage === 'reveal' && stepReveal(z, q)) { z.ri++; saveHost(); renderHost(); pushViews(); if (z.ri < z.opts.length) beep(z.ri === z.opts.length - 1 ? 784 : 587, .1, 'triangle', .08); return; }
+    if (z.stage === 'reveal' && stepReveal(z, q) && !lastStep(z)) { z.ri++; saveHost(); renderHost(); pushViews(); beep(lastStep(z) ? 784 : 587, .1, 'triangle', .08); return; }
     if (z.stage === 'reveal') return (q.steal && !z.stole) ? goSteal() : (q.wheel && !z.wheel) ? goWheel() : goBoard();
     if (z.stage === 'wheel') { const W = z.wheel; if (W.pid && !W.choice) return onWheel(W.pid, 'no'); if (W.choice === 'spin' && !W.done) return; return goBoard(); }
     if (z.stage === 'steal') return (z.stole || !z.stealer) ? goBoard() : onSteal(z.stealer, autoVictim());
@@ -2000,7 +2026,15 @@ function revOrder(z, q) {
   const cnt = {}; Object.values(z.votes || {}).forEach(v => { cnt[v.v] = (cnt[v.v] || 0) + 1; });
   return (z.opts || []).slice().sort((a, b) => (q.type === 'bluff' ? (a.id === 'T') - (b.id === 'T') : 0) || (cnt[a.id] || 0) - (cnt[b.id] || 0) || (a.id < b.id ? -1 : 1)).map(o => o.id);
 }
-const stepReveal = (z, q) => (q.type === 'bluff' || q.type === 'fill') && (z.opts || []).length && z.ri != null && z.ri < z.opts.length;
+// etter avstemningen vises bare det som betyr noe: vinneren, eller beste bløff og så fasiten
+function revSteps(z, q) {
+  const cnt = {}; Object.values(z.votes || {}).forEach(v => { cnt[v.v] = (cnt[v.v] || 0) + 1; });
+  const fake = (z.opts || []).filter(o => o.id !== 'T' && cnt[o.id] > 0), max = Math.max(0, ...fake.map(o => cnt[o.id]));
+  const top = fake.filter(o => cnt[o.id] === max).map(o => o.id);
+  return q.type === 'bluff' ? [...top, 'T'] : top;
+}
+const stepReveal = (z, q) => (q.type === 'bluff' || q.type === 'fill') && !!(z.rv && z.rv.length) && z.ri != null && z.ri < z.rv.length;
+const lastStep = z => z.rv && z.ri >= z.rv.length - 1;
 function onVote(pid, v) {
   const z = H.S.quiz; if (z.votes[pid] || (z.knew && z.knew[pid]) || sitsOut(pid, hostQuestions()[z.idx])) return;
   const o = (z.opts || []).find(o => o.id === v); if (!o || o.by.includes(pid)) return;
@@ -2016,7 +2050,7 @@ function closeQuestion() {
   if (z.stage !== 'question' && z.stage !== 'vote') return;
   clearTimers();
   for (const [pid, dr] of Object.entries(z.drafts || {})) if (!z.answers[pid] && H.S.players[pid]) z.answers[pid] = dr;
-  z.stage = 'reveal'; if ((q.type === 'bluff' || q.type === 'fill') && (z.opts || []).length) z.ri = 0;
+  z.stage = 'reveal'; if ((q.type === 'bluff' || q.type === 'fill') && (z.opts || []).length) { z.ri = 0; z.rv = revSteps(z, q); }
   const P = {}, hit = {}, ans = z.answers, add = (pid, n) => { P[pid] = (P[pid] || 0) + n; };
   if (q.type === 'who') {
     const cnt = {}; for (const a of Object.values(ans)) cnt[a.v] = (cnt[a.v] || 0) + 1;
@@ -2211,7 +2245,7 @@ function renderHost() {
     h('button', {class: 'btn small', onclick: openSettings, text: 'Oppsett'}),
     h('button', {class: 'btn small', onclick: toggleFull, text: 'Fullskjerm'}),
     h('span', {class: 'status', id: 'hstatus', text: hostStatusText()}));
-  app.replaceChildren(h('div', {class: 'host'}, corner, stage, ctrl));
+  app.replaceChildren(h('div', {class: 'host'}, corner, stage, ctrl)); renderPending();
   if (S.phase === 'draw' && (S.draw.stage === 'drawing' || S.draw.stage === 'reveal')) { renderDrawHead(); renderFeed(); fitHostCanvas(); }
   if (S.phase === 'quiz' && S.quiz.stage === 'question') renderAnsweredRow();
 }
@@ -2228,7 +2262,7 @@ function nextButtonLabel() {
   if (S.phase === 'quiz' && S.quiz.stage === 'wheel') { const W = S.quiz.wheel || {}; return W.pid && !W.choice ? 'Står over' : W.choice === 'spin' && !W.done ? 'Hjulet snurrer' : 'Vis stillingen'; }
   if (S.phase === 'quiz' && S.quiz.stage === 'vote') return 'Avslutt avstemningen';
   if (S.phase === 'quiz' && S.quiz.stage === 'show') return S.quiz.si < S.quiz.opts.length - 1 ? 'Neste svar' : 'Start avstemningen';
-  if (S.phase === 'quiz' && S.quiz.stage === 'reveal' && stepReveal(S.quiz, hostQuestions()[S.quiz.idx])) return S.quiz.ri < S.quiz.opts.length - 1 ? 'Neste' : 'Vis alle';
+  if (S.phase === 'quiz' && S.quiz.stage === 'reveal' && stepReveal(S.quiz, hostQuestions()[S.quiz.idx]) && !lastStep(S.quiz)) return 'Neste';
   if (S.phase === 'quiz' && S.quiz.stage === 'reveal' && hostQuestions()[S.quiz.idx].wheel && !S.quiz.wheel) return 'Til hjulet';
   if (S.phase === 'quiz') return S.quiz.stage === 'question' ? 'Vis svaret' : S.quiz.stage === 'reveal' ? 'Vis stillingen' : (S.quiz.idx + 1 < hostQuestions().length ? 'Neste spørsmål' : 'Til finalen');
   if (S.phase === 'scores') return 'Til finalen';
@@ -2358,7 +2392,7 @@ function stQuiz(st) {
   const stage0 = st;
   const z = H.S.quiz;
   if (z.stage === 'board') return stBoard(st);
-  const qs = hostQuestions(), q = qs[z.idx], count = `${z.idx + 1}/${qs.length}`;
+  const qs = hostQuestions(), q = qs[z.idx], count = `${z.idx + 1}/${qs.length} · ${TYPE_SHOW(q)}`;
   if (isReading(z)) {
     const text = q.type === 'hot' ? hotText(q, z) : q.text;
     const img = q.hasImg && q.type !== 'zoom' && q.type !== 'whose' ? h('img', {class: 'read-img land', alt: ''}) : null;
@@ -2498,16 +2532,17 @@ function stQuizExtra(st, z, q, count) {
     return true;
   }
   if (z.stage === 'reveal' && stepReveal(z, q)) {
-    const order = revOrder(z, q), o = z.opts.find(x => x.id === order[z.ri]), last = z.ri === order.length - 1;
+    const o = z.opts.find(x => x.id === z.rv[z.ri]), last = lastStep(z);
     const voters = Object.keys(z.votes).filter(x => z.votes[x].v === o.id), n = voters.length, pts = z.points || {};
     const fillWin = q.type === 'fill' && (z.top || []).includes(o.id) && n > 0;
     const who = o.id === 'T' ? 'Riktig svar' : (q.type === 'bluff' ? 'Bløff av ' : 'Skrevet av ') + o.by.map(pname).join(' og ');
     add(st, h('div', {class: 'showc rev'}, h('p', {class: 'sc-q', text: q.text}),
-      h('p', {class: 'sc-n', text: o.id === 'T' ? 'Og det riktige svaret er …' : fillWin ? 'Vinneren' : `${n} ${n === 1 ? 'stemme' : 'stemmer'}`}),
+      h('p', {class: 'sc-n', text: o.id === 'T' ? 'Og det riktige svaret er …' : fillWin ? 'Vinneren' : q.type === 'bluff' ? 'Beste bløff' : `${n} ${n === 1 ? 'stemme' : 'stemmer'}`}),
       h('div', {class: 'sc-a' + (o.id === 'T' || fillWin ? ' win' : ''), text: o.text}),
       h('div', {class: 'sc-who land', style: 'animation-delay:900ms'}, o.id === 'T' ? null : h('div', {class: 'mini'}, o.by.map(pid => avatarImg(pav(pid)))), h('b', {text: who}),
         o.id !== 'T' && o.by.length ? h('span', {text: `+${n * 50 + (fillWin ? 50 : 0)}`}) : null),
-      h('div', {class: 'sc-votes land', style: 'animation-delay:400ms'}, n ? [h('span', {text: o.id === 'T' ? 'Fant det:' : q.type === 'bluff' ? 'Gikk på den:' : 'Stemte:'}), facesOf(voters)] : h('span', {text: o.id === 'T' ? 'Ingen fant det riktige svaret.' : q.type === 'bluff' ? 'Ingen gikk på den.' : 'Ingen stemmer.'}))));
+      h('div', {class: 'sc-votes land', style: 'animation-delay:400ms'}, n ? [h('span', {text: o.id === 'T' ? 'Fant det:' : q.type === 'bluff' ? 'Gikk på den:' : 'Stemte:'}), facesOf(voters)] : h('span', {text: o.id === 'T' ? 'Ingen fant det riktige svaret.' : q.type === 'bluff' ? 'Ingen gikk på den.' : 'Ingen stemmer.'})),
+      last ? betLineEl(z) : null));
     add(st, ...foot(count));
     if (last && (o.id === 'T' || fillWin)) setTimeout(ding, 600);
     return true;
@@ -2615,7 +2650,7 @@ function stQuizExtra(st, z, q, count) {
   }
   if (q.type === 'fill') {
     if (isQ) {
-      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Fyll inn på mobilen.'}), h('div', {class: 'answered', id: 'answered'}));
+      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Morsomst vinner. Skriv det morsomste du kommer på, så stemmer dere etterpå.'}), h('div', {class: 'answered', id: 'answered'}));
       add(st, ...foot(count, z.started + z.dur - now, z.dur));
     } else {
       const cnt = z.cnt || {}, votersOf = id => Object.keys(z.votes).filter(x => z.votes[x].v === id);
@@ -2631,7 +2666,7 @@ function stQuizExtra(st, z, q, count) {
   }
   if (q.type === 'bluff') {
     if (isQ) {
-      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Skriv en troverdig bløff.'}), h('div', {class: 'answered', id: 'answered'}));
+      add(st, h('h1', {class: 'display qtext', text: q.text}), h('p', {class: 'lead', text: 'Bløff. Skriv et falskt svar som høres ekte ut. Etterpå skal dere finne det riktige.'}), h('div', {class: 'answered', id: 'answered'}));
       add(st, ...foot(count, z.started + z.dur - now, z.dur));
     } else {
       const votersOf = id => Object.keys(z.votes).filter(x => z.votes[x].v === id);
@@ -2756,6 +2791,7 @@ function openSettings() {
   ({q: setQuestions, a: setAudio, w: setWords, p: setPlayers, j: setJump})[H.settingsTab](body, modal);
   document.body.append(modal);
 }
+const TYPE_SHOW = q => ({fill: 'Morsomst vinner', slider: 'Gjett tallet', text: 'Si svaret høyt', zoom: 'Zoombilde', audio: 'Baklengs-lyd'})[q.type] || (q.type === 'hot' ? 'Hva svarte kollegaen?' : Q_TYPES[q.type] || '');
 const Q_TYPES = {hotset: 'Gjett hva X svarte, alle får ett', fill: 'Fyll inn, morsomst vinner', draw: 'Tegn og gjett', whose: 'Hvem sitt er dette?', who: 'Hvem av oss?', hot: 'Gjett hva X svarte', time: 'Tidsfølelse', bluff: 'Bløff', choice: 'Flervalg', slider: 'Tall (slider)', text: 'Si svaret høyt', zoom: 'Zoombilde', audio: 'Baklengs-lyd'};
 function newQuestion(type) {
   const id = 'q' + rid(6);
@@ -3040,12 +3076,16 @@ function playerMsg(m) {
   if (m.t === 'view') {
     const v = m.v;
     if (v.s === 'join') { if (P.me.joined) P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji}); else if (!$('.join')) renderJoin(); return; }
+    if (P.editing) { P.view = v; return; }
     const sameKey = v.key && v.key === P.key;
     P.view = v;
     if (sameKey && patchPlayer(v)) { updateTopScore(v); return; }
     P.key = v.key; renderPlayer(v); hapForView(v);
   }
 }
+// endre bilde eller navn etter at man har blitt med; skjermen venter til man er ferdig
+function editMe() { P.editing = true; P.me.step = 2; P.me.pick = null; saveMe(); renderJoin(); }
+function stopEdit() { P.editing = false; P.key = null; if (P.view) renderPlayer(P.view); }
 function saveMe() { meStore.set(K('me-') + P.code, P.me); }
 const CAMERA_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>';
 function renderJoin() {
@@ -3062,7 +3102,7 @@ function renderJoin() {
     return;
   }
   const finish = () => {
-    P.me.joined = true; P.me.avatar = P.me.photo || (P.me.emoji ? emojiAvatar(P.me.emoji) : initialsAvatar(P.me.name)); saveMe();
+    P.me.joined = true; P.editing = false; P.me.avatar = P.me.photo || (P.me.emoji ? emojiAvatar(P.me.emoji) : initialsAvatar(P.me.name)); saveMe();
     P.T.send({t: 'join', pid: P.me.pid, name: P.me.name, photo: P.me.photo, emoji: P.me.emoji});
     renderPlayerShell(msg('Kobler til …'));
   };
@@ -3090,14 +3130,15 @@ function renderJoin() {
       has ? h('button', {class: 'btn primary', text: 'Bli med', onclick: finish}) : h('button', {class: 'btn primary', text: 'Ta bilde', onclick: () => fileIn.click()}),
       has ? h('div', {class: 'row2'}, h('button', {class: 'btn', text: 'Ta bilde', onclick: () => fileIn.click()}), h('button', {class: 'btn', text: 'Velg emoji', onclick: pickEmoji}))
           : h('button', {class: 'btn', text: 'Velg emoji', onclick: pickEmoji}),
-      h('button', {class: 'btn quiet small', text: 'Endre navn', onclick: () => { P.me.step = 1; saveMe(); renderJoin(); }})));
+      h('button', {class: 'btn quiet small', text: 'Endre navn', onclick: () => { P.me.step = 1; saveMe(); renderJoin(); }}),
+      P.editing ? h('button', {class: 'btn quiet small', text: 'Avbryt', onclick: stopEdit}) : null));
 }
 function msg(title, sub, big) { return h('div', {class: 'p-msg'}, big ? h('div', {class: 'big', text: big}) : null, h('h2', {text: title}), sub ? h('p', {text: sub}) : null); }
 function renderPlayerShell(main) {
   const you = (P.view && P.view.you) || {name: P.me.name, score: 0};
   app.replaceChildren(h('div', {class: 'player'},
     h('div', {class: 'offline' + (P.connected ? ' hidden' : ''), text: 'Mistet forbindelsen. Kobler til igjen …'}),
-    h('div', {class: 'p-top'}, avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'sc', id: 'myscore'}, you.score == null ? '???' : String(you.score), h('em', {text: ' poeng'}))),
+    h('div', {class: 'p-top'}, P.me.joined ? h('button', {class: 'p-me', 'aria-label': 'Endre bilde eller navn', onclick: editMe}, avatarImg(P.me.avatar)) : avatarImg(P.me.avatar), h('span', {class: 'nm', text: you.name || P.me.name}), h('span', {class: 'sc', id: 'myscore'}, you.score == null ? '???' : String(you.score), h('em', {text: ' poeng'}))),
     P.view && P.view.mission ? h('div', {class: 'p-mission', text: 'Hemmelig oppdrag: ' + P.view.mission}) : null,
     h('div', {class: 'p-main'}, main),
     P.view && P.view.react && P.me.joined && !P.pad ? reactButton() : null));
@@ -3118,7 +3159,7 @@ function pTimer(v) { return h('div', {class: 'p-timer'}, timerBar(v.rem, v.dur))
 function renderPlayer(v) {
   const s = v.s;
   if (s !== 'draw' && P.pad) { clearInterval(P.pad.iv); P.pad = null; }
-  if (s === 'wait') return renderPlayerShell(msg(v.title, v.sub, v.big));
+  if (s === 'wait') return renderPlayerShell(v.edit ? h('div', {class: 'p-msg'}, h('h2', {text: v.title}), h('p', {text: v.sub}), h('button', {class: 'btn', style: 'margin-top:18px', text: 'Endre bilde eller navn', onclick: editMe})) : msg(v.title, v.sub, v.big));
   if (s === 'res') {
     if (!v.answered && v.betLine) return renderPlayerShell(msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit + '.' + v.betLine, '−' + Math.abs(v.pts)));
     if (!v.answered) return renderPlayerShell((v.type === 'text' || v.type === 'audio' || v.type === 'zoom') ? msg('Svaret var ' + v.fasit) : msg('Du rakk det ikke', 'Riktig svar: ' + v.fasit));
@@ -3231,7 +3272,7 @@ function renderSteal(v) {
     h('div', {class: 'faces'}, v.people.map(pid => faceBtn(pid, () => done(pid))))));
 }
 function renderPlayerQuestion(v) {
-  const head = [v.rem == null ? null : pTimer(v), h('div', {class: 'p-count', text: `${v.i + 1} av ${v.n}`}), h('div', {class: 'p-q', text: v.text})];
+  const head = [v.rem == null ? null : pTimer(v), h('div', {class: 'p-count', text: `${v.i + 1} av ${v.n}` + (v.type ? ' · ' + TYPE_SHOW(v) : '')}), h('div', {class: 'p-q', text: v.text})];
   if (v.answered) {
     let mine = v.my;
     if (v.type === 'time') return renderPlayerShell(h('div', {class: 'p-msg p-answered'}, h('h2', {text: 'Trykket'}), h('p', {text: 'Se skjermen.'})));
@@ -3244,6 +3285,8 @@ function renderPlayerQuestion(v) {
   }
   const sendAns = val => { P.T.send({t: 'ans', i: v.i, v: val}); hapClear(); haptic('tap'); };
   if (v.steal || v.bet || v.wheel) head.push(h('div', {class: 'p-flag', text: [v.bet ? `Du har satset ${v.bet}` : '', v.steal ? `Raskeste riktige svar får stjele ${STEAL} poeng` : '', v.wheel ? 'Raskeste riktige svar får spinne hjulet' : ''].filter(Boolean).join('. ')}));
+  if (v.type === 'bluff') head.push(h('p', {class: 'mist', text: 'Bløff: skriv et falskt svar som høres ekte ut. Etterpå skal alle finne det riktige.'}));
+  if (v.type === 'fill') head.push(h('p', {class: 'mist', text: 'Morsomst vinner: skriv det morsomste du kommer på. Alle stemmer etterpå.'}));
   let body;
   if (v.type === 'hot') {
     head[2] = h('div', {class: 'p-q', text: v.isTarget ? 'Av disse, hva er mest deg?' : `Hva svarte ${v.targetName}?`});
