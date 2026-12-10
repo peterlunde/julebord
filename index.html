@@ -383,6 +383,11 @@ textarea{font:inherit;color:inherit;background:var(--night);border:1px solid var
 .ed-row .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .ed-row .chip{font-size:12px;background:var(--russet);color:#fff;border-radius:99px;padding:2px 8px}
 .ed-row .chip.warn{background:#8a3a2e}
+.ed-row button.chip{border:0;cursor:pointer;font:inherit;font-size:12px;line-height:inherit}
+.ed-row .chip.alt{background:none;color:var(--snow);box-shadow:inset 0 0 0 1px var(--mist)}
+.ed-row .chip.add{background:none;color:var(--mist);box-shadow:inset 0 0 0 1px var(--night3);opacity:0}
+.ed-row:hover .chip.add,.ed-row .chip.add:focus-visible{opacity:1}
+@media (hover:none){.ed-row .chip.add{opacity:1}}
 .ed-row .btn{padding:.3em .6em}
 .ed-form{border-radius:0 0 10px 10px;margin-top:-6px;background:var(--night3)}
 .ed-flags{display:flex;gap:18px}
@@ -711,7 +716,7 @@ const DEMO_QUESTIONS = [
   {id:'dd1', type:'draw', text:'Tegn og gjett', rounds:0, time:20, words:['Sol','Bil','Hus','Fisk','Katt','Båt','Tre','Sko','Sykkel','Kake','Paraply','Hund','Bok','Fly','Kopp','Måne']},
 ];
 const DEMO2_QUESTIONS = [{"id": "t1", "type": "who", "text": "Hvem av oss ville overlevd lengst på en øde øy?", "time": 20, "note": ""}, {"id": "t2", "type": "choice", "text": "Hvilken by får hvert år et juletre i gave fra Oslo?", "options": ["London", "Paris", "Reykjavik", "København"], "correct": [0], "time": 20, "steal": true, "note": "Treet står på Trafalgar Square som takk for hjelpen under andre verdenskrig."}, {"id": "t3", "type": "hotset", "text": "Gjett hva X svarte", "time": 20, "items": [{"text": "Hva gjør {navn} først på en fridag?", "options": ["Sover lenge", "Trener", "Rydder", "Ser serier"]}, {"text": "Hvilken julekake ville {navn} vært?", "options": ["Pepperkake", "Krumkake", "Sirupsnipp", "Smultring"]}, {"text": "Hvordan pakker {navn} inn julegaver?", "options": ["Perfekt, med bånd", "Gavepose", "Avispapir", "Ikke i det hele tatt"]}]}, {"id": "t4", "type": "time", "text": "Trykk når du tror det har gått 12 sekunder", "target": 12, "time": 27, "wheel": true, "note": ""}, {"id": "t5", "type": "bluff", "text": "Skottlands nasjonaldyr er ___", "answer": "Enhjørning", "alsoOk": ["Enhjørningen", "En enhjørning"], "time": 50, "note": "Den står på det skotske riksvåpenet."}, {"id": "t6", "type": "whose", "text": "Hvem sitt er dette?", "owner": "Peter", "quote": "Status: Har akkurat spist sju pepperkaker til frokost. Angrer ingenting.", "time": 25, "note": ""}, {"id": "t7", "type": "slider", "text": "Hvor mange tangenter har et vanlig piano?", "min": 40, "max": 120, "step": 1, "answer": 88, "unit": "", "time": 30, "bet": true, "note": "52 hvite og 36 svarte."}, {"id": "t8", "type": "fill", "text": "Den dårligste unnskyldningen for å gå tidlig fra julebordet er ___", "time": 50, "note": ""}, {"id": "t9", "type": "text", "text": "Hva heter hovedstaden i Australia?", "accept": ["Canberra"], "time": 25, "note": "Ikke Sydney, selv om mange tror det."}, {"id": "t10", "type": "zoom", "text": "Hvilket lands flagg er dette?", "accept": ["Island"], "time": 30, "fx": 0.72, "fy": 0.5, "src": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNSAxOCIgd2lkdGg9IjEwMDAiIGhlaWdodD0iNzIwIj48cmVjdCB3aWR0aD0iMjUiIGhlaWdodD0iMTgiIGZpbGw9IiMwMjUyOUMiLz48cmVjdCB4PSI3IiB3aWR0aD0iNCIgaGVpZ2h0PSIxOCIgZmlsbD0iI2ZmZiIvPjxyZWN0IHk9IjciIHdpZHRoPSIyNSIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIi8+PHJlY3QgeD0iOCIgd2lkdGg9IjIiIGhlaWdodD0iMTgiIGZpbGw9IiNEQzFFMzUiLz48cmVjdCB5PSI4IiB3aWR0aD0iMjUiIGhlaWdodD0iMiIgZmlsbD0iI0RDMUUzNSIvPjwvc3ZnPg==", "note": ""}, {"id": "t11", "type": "audio", "text": "Baklengs: hvilken julesang er dette?", "accept": ["Jingle Bells", "Bjelleklang"], "synth": "jingle", "time": 40, "note": ""}, {"id": "t12", "type": "draw", "text": "Tegn og gjett", "rounds": 0, "time": 20, "words": ["Snømann", "Sykkel", "Gitar", "Paraply", "Pizza", "Rakett", "Edderkopp", "Fyrtårn", "Kaktus", "Brille", "Hval", "Slott", "Robot", "Bananer", "Tannbørste", "Vulkan"]}];
-const INCEL_QUESTIONS = [{"id": "i1", "type": "who", "text": "Hvem av oss ville blitt med i en sekt, og vært leder etter en uke?", "time": 20, "note": ""}, {"id": "i2", "type": "hotset", "text": "Gjett hva X svarte", "time": 20, "items": [{"text": "Hvilken løgn er {navn} best på?", "options": ["«Jeg er på vei»", "«Jeg har lest vilkårene»", "«Jeg elsker gaven»", "«Bare ett glass til»"]}, {"text": "{navn} må leve resten av livet med én av disse. Hvilken?", "options": ["Alltid litt for varm", "Alltid fem minutter for sent", "Alltid litt våte sokker", "Alltid 1 % batteri"]}, {"text": "{navn} får én superkraft, med en hake. Hvilken?", "options": ["Stoppe tiden, men bare i ti sekunder", "Lese tanker, men bare hos dyr", "Usynlig, men bare når ingen ser", "Fly, men bare en meter over bakken"]}, {"text": "{navn} vinner VM i noe meningsløst. Hva?", "options": ["Utsette ting til i morgen", "Finne parkering", "Huske tekster til dårlige sanger", "Sovne på reiser"]}, {"text": "{navn} blir plutselig verdenskjent i morgen. Hva gjør {navn}?", "options": ["Gjemmer seg", "Starter podkast", "Krever mer betalt", "Later som ingenting har skjedd"]}]}, {"id": "i19", "type": "bluff", "text": "Bobleplast ble opprinnelig oppfunnet for å brukes som ___", "answer": "Tapet", "alsoOk": ["Tapeter", "Veggtapet"], "time": 50, "note": "Oppfinnerne limte sammen to dusjforheng og prøvde å selge det som tapet."}, {"id": "i14", "type": "fill", "text": "Tittelen på selvbiografien din, hvis du skrev den i kveld: «___»", "time": 50, "note": ""}, {"id": "i24", "type": "who", "text": "Hvem av oss ville blitt venner med innbruddstyven og invitert ham på kaffe?", "time": 20, "note": ""}, {"id": "i3", "type": "fill", "text": "Det som egentlig skjuler seg i kjelleren til Incel Dungeon, er ___", "time": 50, "note": ""}, {"id": "i20", "type": "bluff", "text": "Den aller første varen som ble skannet med strekkode i en butikk, var en pakke ___", "answer": "Tyggegummi", "alsoOk": ["Tyggis", "Juicy Fruit"], "time": 50, "bet": true, "note": "Ohio, 1974."}, {"id": "i4", "type": "bluff", "text": "I Sveits er det ulovlig å eie bare ett ___", "answer": "Marsvin", "alsoOk": ["Marsvinet"], "time": 50, "steal": true, "note": "Marsvin er flokkdyr, så sveitsisk lov krever minst to."}, {"id": "i25", "type": "who", "text": "Hvem av oss ville fått én stjerne på Tripadvisor som gjest?", "time": 20, "note": ""}, {"id": "i28", "type": "draw", "text": "Tegn og gjett", "rounds": 3, "time": 20, "words": ["Badekar", "Sjiraff", "Ubåt", "Manet", "Lyspære", "Skateboard", "Ugle", "Sandslott"]}, {"id": "i15", "type": "fill", "text": "Den mest mistenkelige handlekurven på Rema klokka 23 inneholder ___", "time": 50, "note": ""}, {"id": "i21", "type": "bluff", "text": "I Paris måtte kvinner helt fram til 2013 formelt be politiet om lov for å gå med ___", "answer": "Bukser", "alsoOk": ["Bukse", "Langbukser"], "time": 50, "steal": true, "note": "Regelen var fra 1800 og ble erklært ugyldig i 2013."}, {"id": "i5", "type": "time", "text": "Trykk når du tror det har gått 15 sekunder", "target": 15, "time": 30, "wheel": true, "note": ""}, {"id": "i6", "type": "who", "text": "Hvem av oss har mest sannsynlig en hemmelig konto der de anmelder ting ingen har bedt om?", "time": 20, "note": ""}, {"id": "i26", "type": "who", "text": "Hvem av oss ville overlevd lengst i en zombieapokalypse, fordi zombiene ikke gidder?", "time": 20, "note": ""}, {"id": "i7", "type": "fill", "text": "Den verste meldingen å sende eksen klokka tre om natta: «___»", "time": 50, "note": ""}, {"id": "i16", "type": "fill", "text": "Det verste tannlegen kan si mens du har munnen full av utstyr: «___»", "time": 50, "note": ""}, {"id": "i22", "type": "bluff", "text": "På 1830-tallet ble ketchup solgt som ___", "answer": "Medisin", "alsoOk": ["Medisiner", "Piller", "Tabletter"], "time": 50, "note": "Tomatpiller skulle kurere blant annet fordøyelsesplager."}, {"id": "i8", "type": "bluff", "text": "Astronautene på Apollo 11 fikk ikke livsforsikring. I stedet etterlot de seg ___ som familiene kunne selge.", "answer": "Autografer", "alsoOk": ["Autograf", "Signaturer", "Signerte konvolutter"], "time": 50, "bet": true, "note": "De signerte hundrevis av konvolutter før de dro."}, {"id": "i29", "type": "draw", "text": "Tegn og gjett", "rounds": 3, "time": 20, "words": ["Hengekøye", "Bowling", "Kenguru", "Sopp", "Ballong", "Telt", "Sjøstjerne", "Blekksprut"]}, {"id": "i9", "type": "who", "text": "Hvis livene våre var en realityserie, hvem ville fått sin egen spin-off?", "time": 20, "note": ""}, {"id": "i27", "type": "who", "text": "Hvem av oss ville blitt hovedmistenkt i en mordgåte, uten å ha gjort noe?", "time": 20, "note": ""}, {"id": "i10", "type": "bluff", "text": "Verdens første webkamera filmet en ___", "answer": "Kaffekanne", "alsoOk": ["Kaffetrakter", "Kaffemaskin", "Kaffekanna"], "time": 50, "note": "Forskere i Cambridge ville slippe å gå forgjeves etter kaffe."}, {"id": "i17", "type": "fill", "text": "Den nye loven alle nordmenn kommer til å hate: ___", "time": 50, "note": ""}, {"id": "i23", "type": "bluff", "text": "Verdens første lovlige TV-reklame var for en ___", "answer": "Klokke", "alsoOk": ["Klokker", "Armbåndsur", "Ur"], "time": 50, "note": "Ti sekunder, New York, 1941."}, {"id": "i11", "type": "fill", "text": "Gruppechatten vår burde egentlig hete ___", "time": 50, "note": ""}, {"id": "i12", "type": "time", "text": "Trykk når du tror det har gått 30 sekunder", "target": 30, "time": 45, "note": ""}, {"id": "i18", "type": "fill", "text": "Parfymen som lukter akkurat som dette vorspielet, heter ___", "time": 50, "note": ""}, {"id": "i13", "type": "draw", "text": "Tegn og gjett", "rounds": 3, "time": 20, "words": ["Trampoline", "Pingvin", "Vindmølle", "Fallskjerm", "Iglo", "Hummer", "Hodetelefoner", "Snegle"]}];
+const INCEL_QUESTIONS = [{"id": "i1", "type": "who", "text": "Hvem av oss ville blitt med i en sekt, og vært leder etter en uke?", "time": 20, "note": ""}, {"id": "i2", "type": "hotset", "text": "Gjett hva X svarte", "time": 20, "items": [{"text": "Hvilken løgn er {navn} best på?", "options": ["«Jeg er på vei»", "«Jeg har lest vilkårene»", "«Jeg elsker gaven»", "«Bare ett glass til»"]}, {"text": "{navn} må leve resten av livet med én av disse. Hvilken?", "options": ["Alltid litt for varm", "Alltid fem minutter for sent", "Alltid litt våte sokker", "Alltid 1 % batteri"]}, {"text": "{navn} får én superkraft, med en hake. Hvilken?", "options": ["Stoppe tiden, men bare i ti sekunder", "Lese tanker, men bare hos dyr", "Usynlig, men bare når ingen ser", "Fly, men bare en meter over bakken"]}, {"text": "{navn} vinner VM i noe meningsløst. Hva?", "options": ["Utsette ting til i morgen", "Finne parkering", "Huske tekster til dårlige sanger", "Sovne på reiser"]}, {"text": "{navn} blir plutselig verdenskjent i morgen. Hva gjør {navn}?", "options": ["Gjemmer seg", "Starter podkast", "Krever mer betalt", "Later som ingenting har skjedd"]}]}, {"id": "i19", "type": "bluff", "text": "Bobleplast ble opprinnelig oppfunnet for å brukes som ___", "answer": "Tapet", "alsoOk": ["Tapeter", "Veggtapet"], "time": 50, "note": "Oppfinnerne limte sammen to dusjforheng og prøvde å selge det som tapet."}, {"id": "i14", "type": "fill", "text": "Tittelen på selvbiografien din, hvis du skrev den i kveld: «___»", "time": 50, "note": ""}, {"id": "i24", "type": "who", "text": "Hvem av oss ville blitt venner med innbruddstyven og invitert ham på kaffe?", "time": 20, "note": ""}, {"id": "i30", "type": "slider", "text": "Hva kostet en flerkornscroissant med skinke og ost på Gardermoen i 2025?", "min": 30, "max": 300, "step": 5, "answer": 175, "margin": 10, "unit": "kr", "time": 30, "note": "Ifølge VG.", "wheel": true}, {"id": "i3", "type": "fill", "text": "Det som egentlig skjuler seg i kjelleren til Incel Dungeon, er ___", "time": 50, "note": ""}, {"id": "i20", "type": "bluff", "text": "Den aller første varen som ble skannet med strekkode i en butikk, var en pakke ___", "answer": "Tyggegummi", "alsoOk": ["Tyggis", "Juicy Fruit"], "time": 50, "note": "Ohio, 1974.", "bet": true}, {"id": "i4", "type": "bluff", "text": "I Sveits er det ulovlig å eie bare ett ___", "answer": "Marsvin", "alsoOk": ["Marsvinet"], "time": 50, "note": "Marsvin er flokkdyr, så sveitsisk lov krever minst to."}, {"id": "i25", "type": "who", "text": "Hvem av oss ville fått én stjerne på Tripadvisor som gjest?", "time": 20, "note": ""}, {"id": "i31", "type": "slider", "text": "En banan teipet til en vegg ble solgt på auksjon i 2024. Hva var prisen?", "min": 0, "max": 20, "step": 0.1, "answer": 6.2, "margin": 0.5, "unit": "mill. dollar", "time": 30, "note": "Kunstverket «Comedian». Kjøperen spiste bananen.", "steal": true}, {"id": "i15", "type": "fill", "text": "Den mest mistenkelige handlekurven på Rema klokka 23 inneholder ___", "time": 50, "note": ""}, {"id": "i21", "type": "bluff", "text": "I Paris måtte kvinner helt fram til 2013 formelt be politiet om lov for å gå med ___", "answer": "Bukser", "alsoOk": ["Bukse", "Langbukser"], "time": 50, "note": "Regelen var fra 1800 og ble erklært ugyldig i 2013."}, {"id": "i5", "type": "time", "text": "Trykk når du tror det har gått 15 sekunder", "target": 15, "time": 30, "note": "", "wheel": true}, {"id": "i32", "type": "slider", "text": "Stupetårnet på Hamar skulle i 2008 koste 1,5 millioner kroner. Hva ble den endelige prisen?", "min": 1, "max": 60, "step": 0.5, "answer": 25.8, "margin": 3, "unit": "mill. kr", "time": 30, "note": "Tok sju år å bygge."}, {"id": "i6", "type": "who", "text": "Hvem av oss har mest sannsynlig en hemmelig konto der de anmelder ting ingen har bedt om?", "time": 20, "note": ""}, {"id": "i26", "type": "who", "text": "Hvem av oss ville overlevd lengst i en zombieapokalypse, fordi zombiene ikke gidder?", "time": 20, "note": ""}, {"id": "i7", "type": "fill", "text": "Den verste meldingen å sende eksen klokka tre om natta: «___»", "time": 50, "note": ""}, {"id": "i16", "type": "fill", "text": "Det verste tannlegen kan si mens du har munnen full av utstyr: «___»", "time": 50, "note": ""}, {"id": "i22", "type": "bluff", "text": "På 1830-tallet ble ketchup solgt som ___", "answer": "Medisin", "alsoOk": ["Medisiner", "Piller", "Tabletter"], "time": 50, "note": "Tomatpiller skulle kurere blant annet fordøyelsesplager.", "steal": true}, {"id": "i33", "type": "slider", "text": "Stortingets nye kontorbygg hadde i 2014 en ramme på 1,1 milliarder. Hva ble sluttregningen?", "min": 1, "max": 5, "step": 0.1, "answer": 2.1, "margin": 0.2, "unit": "mrd. kr", "time": 30, "note": "Stortingspresidenten trakk seg underveis."}, {"id": "i8", "type": "bluff", "text": "Astronautene på Apollo 11 fikk ikke livsforsikring. I stedet etterlot de seg ___ som familiene kunne selge.", "answer": "Autografer", "alsoOk": ["Autograf", "Signaturer", "Signerte konvolutter"], "time": 50, "note": "De signerte hundrevis av konvolutter før de dro.", "bet": true}, {"id": "i9", "type": "who", "text": "Hvis livene våre var en realityserie, hvem ville fått sin egen spin-off?", "time": 20, "note": ""}, {"id": "i27", "type": "who", "text": "Hvem av oss ville blitt hovedmistenkt i en mordgåte, uten å ha gjort noe?", "time": 20, "note": ""}, {"id": "i10", "type": "bluff", "text": "Verdens første webkamera filmet en ___", "answer": "Kaffekanne", "alsoOk": ["Kaffetrakter", "Kaffemaskin", "Kaffekanna"], "time": 50, "note": "Forskere i Cambridge ville slippe å gå forgjeves etter kaffe.", "steal": true}, {"id": "i17", "type": "fill", "text": "Den nye loven alle nordmenn kommer til å hate: ___", "time": 50, "note": ""}, {"id": "i23", "type": "bluff", "text": "Verdens første lovlige TV-reklame var for en ___", "answer": "Klokke", "alsoOk": ["Klokker", "Armbåndsur", "Ur"], "time": 50, "note": "Ti sekunder, New York, 1941.", "wheel": true}, {"id": "i11", "type": "fill", "text": "Gruppechatten vår burde egentlig hete ___", "time": 50, "note": ""}, {"id": "i12", "type": "time", "text": "Trykk når du tror det har gått 30 sekunder", "target": 30, "time": 45, "note": "", "bet": true}, {"id": "i18", "type": "fill", "text": "Parfymen som lukter akkurat som dette vorspielet, heter ___", "time": 50, "note": ""}, {"id": "i13", "type": "draw", "text": "Tegn og gjett", "rounds": 0, "time": 20, "words": ["Stige", "Kamel", "Brannslukker", "Pannekake", "Sjøhest", "Badeand", "Fyrverkeri", "Papirdrage", "Fiskestang", "Pyramide", "Dykker", "Sykkelhjelm", "Telefonkiosk", "Pølse i brød", "Dinosaur", "Vaffel", "Ostehøvel", "Hvalross", "Hoppeslott", "Speilegg", "Sommerfugl", "Ryggsekk", "Tog", "Ekorn", "Pinnsvin", "Gressklipper", "Spøkelse", "Krokodille", "Vannkanne", "Måke", "Badebasseng", "Taco", "Pariserhjul", "Sparegris", "Hodelykt", "Strykejern"], "spread": true}];
 const DEMO_WORDS = [
   ['Sol','Bil'], ['Hus','Fisk'], ['Katt','Båt'], ['Tre','Sko'], ['Sykkel','Kake'], ['Paraply','Hund'], ['Bok','Fly'], ['Kopp','Måne'],
 ];
@@ -1086,7 +1091,7 @@ function qValid(q) {
 }
 function basePlayable() { return H.Q.filter(q => !q.off && qValid(q)); }
 function buildPlan() {
-  const base = basePlayable(), rest = base.filter(q => q.type !== 'hotset');
+  const base = basePlayable(), rest = base.filter(q => q.type !== 'hotset' && !(q.type === 'draw' && q.spread));
   const pids = (H.S && H.S.players) ? Object.keys(H.S.players) : [];
   const gen = [];
   base.filter(q => q.type === 'hotset').forEach(s => {
@@ -1099,6 +1104,11 @@ function buildPlan() {
   const out = rest.map(q => ({ref: q.id}));
   const L = out.length, N = gen.length;
   for (let k = N - 1; k >= 0; k--) out.splice(Math.round((k + 1) * L / (N + 1)), 0, {gen: gen[k]});
+  // spredt tegning: høyst tre tegninger om gangen, jevnt fordelt, aldri helt først
+  base.filter(q => q.type === 'draw' && q.spread).forEach(d => {
+    const n = d.rounds > 0 ? d.rounds : (pids.length || 6), k = Math.max(1, Math.ceil(n / 3)), L2 = out.length;
+    for (let b = k - 1; b >= 0; b--) out.splice(Math.round((b + 1) * L2 / (k + 1)), 0, {gen: {id: d.id + '#' + b, type: 'draw', text: d.text, rounds: Math.floor(n * (b + 1) / k) - Math.floor(n * b / k), time: d.time, words: d.words, fromDraw: d.id}});
+  });
   return out;
 }
 function hostQuestions() {
@@ -1118,7 +1128,7 @@ const TESTED_V3 = ['s1','s2','s3','s4','s5','s6','s7','s8','s9','s10','q11','q12
 // tekst jeg har byttet ut i innebygde quizer: oppdateres bare hvis du ikke har endret den selv
 const TEXT_FIX = {demo2: {t8: ['Det verste man kan få i hemmelig nisse er ___', 'Den dårligste unnskyldningen for å gå tidlig fra julebordet er ___']}};
 // Incel Dungeon: versjon 2 byttet alt innhold; versjon 3 legger til nye spørsmål uten å røre det du har endret selv
-const INCEL_V = 5, INCEL_ADD = {3: ['i14', 'i15', 'i16', 'i17', 'i18'], 5: ['i19', 'i24', 'i20', 'i25', 'i21', 'i26', 'i22', 'i27', 'i23']}, INCEL_DRAWS = {5: ['i28', 'i29']};
+const INCEL_V = 6, INCEL_WORDS_V5 = {"i13": ["Trampoline", "Pingvin", "Vindmølle", "Fallskjerm", "Iglo", "Hummer", "Hodetelefoner", "Snegle"], "i28": ["Badekar", "Sjiraff", "Ubåt", "Manet", "Lyspære", "Skateboard", "Ugle", "Sandslott"], "i29": ["Hengekøye", "Bowling", "Kenguru", "Sopp", "Ballong", "Telt", "Sjøstjerne", "Blekksprut"]}, INCEL_FLAGS_V5 = {i20: 'bet', i4: 'steal', i21: 'steal', i5: 'wheel', i8: 'bet'}, INCEL_AFTER = {6: {i30: 'i24', i31: 'i25', i32: 'i5', i33: 'i22'}}, INCEL_ADD = {6: ['i30', 'i31', 'i32', 'i33'], 3: ['i14', 'i15', 'i16', 'i17', 'i18'], 5: ['i19', 'i24', 'i20', 'i25', 'i21', 'i26', 'i22', 'i27', 'i23']}, INCEL_DRAWS = {5: ['i28', 'i29']};
 const INCEL_WORDS_V4 = ["Trampoline", "Badekar", "Pingvin", "Hengekøye", "Sjiraff", "Bowling", "Vindmølle", "Ubåt", "Kenguru", "Fallskjerm", "Sandslott", "Manet", "Sopp", "Snegle", "Iglo", "Lyspære"];
 // versjon 4: nye ord i tegnerunden, bare hvis du ikke har endret ordene selv
 const INCEL_WORDS_OLD = ["Trampoline", "Badekar", "Pingvin", "Heis", "Hengekøye", "Sjiraff", "Bowling", "Sushi", "Vindmølle", "Ubåt", "Kenguru", "Fallskjerm", "Selfie", "Karaoke", "Sandslott", "Isbjørn"];
@@ -1131,10 +1141,19 @@ function loadQuestions() {
         const add = (INCEL_ADD[ver] || []).map(id => INCEL_QUESTIONS.find(q => q.id === id)).filter(q => q && !saved.some(x => x.id === q.id));
         const drawAt = saved.findIndex(q => q.type === 'draw'), end = drawAt < 0 ? saved.length : drawAt;
         if (ver < 5) add.forEach((q, n) => saved.splice(Math.min(end + n, Math.round((n + 1) * end / (add.length + 1)) + n), 0, JSON.parse(JSON.stringify(q))));
+        else if (INCEL_AFTER[ver]) add.forEach(q => { const k = saved.findIndex(x => x.id === INCEL_AFTER[ver][q.id]); saved.splice(k < 0 ? Math.max(0, saved.map(x => x.type).lastIndexOf('draw')) : k + 1, 0, JSON.parse(JSON.stringify(q))); });
         else add.forEach((q, n) => { const e = (() => { const k = saved.map(x => x.type).lastIndexOf('draw'); return k < 0 ? saved.length : k; })(); saved.splice(Math.min(Math.round((n + 1) * (e + n) / (add.length + 1)), e), 0, JSON.parse(JSON.stringify(q))); });
         // flere tegnerunder, spredt utover kvelden og aldri rett etter hverandre
         const dr = (INCEL_DRAWS[ver] || []).map(id => INCEL_QUESTIONS.find(q => q.id === id)).filter(q => q && !saved.some(x => x.id === q.id)), L = saved.length;
         dr.forEach((q, n) => { let pos = Math.round(L * (n + 1) / (dr.length + 1)) + n; while (pos > 0 && pos < saved.length && (saved[pos - 1].type === 'draw' || saved[pos].type === 'draw')) pos++; saved.splice(pos, 0, JSON.parse(JSON.stringify(q))); });
+        if (ver === 6) for (const q of saved) { const def = INCEL_QUESTIONS.find(d => d.id === q.id); if (!def) continue; const old = INCEL_FLAGS_V5[q.id];
+          if (FLAG_KEYS.every(k => !!q[k] === (k === old))) FLAG_KEYS.forEach(k => { if (def[k]) q[k] = true; else delete q[k]; }); }
+        // versjon 6: tre tegneblokker blir én oppgave som spres utover quizen, med en større ordgryte
+        if (ver === 6) { const def = INCEL_QUESTIONS.find(q => q.id === 'i13');
+          for (let k = saved.length - 1; k >= 0; k--) if (saved[k].id === 'i28' || saved[k].id === 'i29') saved.splice(k, 1);
+          let d = saved.find(q => q.id === 'i13'); if (!d) saved.push(d = JSON.parse(JSON.stringify(def)));
+          if ([INCEL_WORDS_V5.i13, INCEL_WORDS_V4, INCEL_WORDS_OLD].some(w => JSON.stringify(d.words) === JSON.stringify(w))) d.words = def.words.slice();
+          if (d.rounds === 3) d.rounds = 0; if (d.spread == null) d.spread = true; }
         if (ver === 5) { const d = saved.find(q => q.id === 'i13'), def = INCEL_QUESTIONS.find(q => q.id === 'i13');
           if (d && def) { if (!d.rounds) d.rounds = def.rounds; if (JSON.stringify(d.words) === JSON.stringify(INCEL_WORDS_V4) || JSON.stringify(d.words) === JSON.stringify(INCEL_WORDS_OLD)) d.words = def.words.slice(); } }
         if (ver === 4) { const d = saved.find(q => q.id === 'i13'), def = INCEL_QUESTIONS.find(q => q.id === 'i13');
@@ -1438,6 +1457,7 @@ function hintText(d) {
   return Array.from(d.word).map((ch, i) => ch === ' ' || ch === '-' ? (ch === ' ' ? '  ' : '-') : (lvl >= 2 && i === d.revealIdx ? ch.toUpperCase() : '_')).join(' ').replace(/ {5}/g, '   ');
 }
 
+const FLAG_KEYS = ['steal', 'wheel', 'bet'];
 const SPOKEN = t => t === 'text' || t === 'audio' || t === 'zoom';
 // spørsmål med fasit: quizmasteren vet svaret og står over disse
 const FACT = t => SPOKEN(t) || t === 'choice' || t === 'slider' || t === 'bluff';
@@ -3392,9 +3412,18 @@ const TYPE_HELP = {
   draw: 'En bolk der én tegner og resten gjetter.',
 };
 const TYPE_GROUPS = [['Om dere', ['hotset', 'hot', 'who', 'whose']], ['Lur og le', ['bluff', 'fill']], ['Magefølelse', ['time']], ['Klassisk', ['choice', 'slider', 'text', 'zoom', 'audio']], ['Pause fra spørsmål', ['draw']]];
-const TYPE_MIN = {hotset: 20, fill: 3, choice: 1.5, slider: 1.5, text: 2, zoom: 2, audio: 2, who: 1.5, hot: 2.5, time: 1.5, bluff: 3, whose: 2};
+// sekunder per spørsmål, kalibrert mot faktisk spilling (15 raske spørsmål tar rundt 10 min)
+const TYPE_SEC = {fill: 90, choice: 35, slider: 40, text: 45, zoom: 50, audio: 45, who: 35, hot: 35, bluff: 90, whose: 35};
+const EST_PLAYERS = 6;
 const PLACEHOLDER = {fill: 'Juletalen i år begynner slik: «Kjære alle, i år har vi ___»', who: 'Hvem av oss …?', hot: 'Fredag kveld. Hva er mest {navn}?', time: 'Trykk når du tror det har gått 15 sekunder', bluff: 'Hva er man redd for hvis man har deipnofobi?', whose: 'Hvem sitt er dette?', slider: 'Hvor mange …?', zoom: 'Hva er dette?', audio: 'Baklengs: hva er dette?'};
-const estMinutes = list => Math.round(list.reduce((m, q) => m + (q.type === 'draw' ? (q.rounds || 8) * ((+q.time || 20) + 35) / 60 : (TYPE_MIN[q.type] || 2)), 0));
+function estSec(q) {
+  const extra = 15 * FLAG_KEYS.filter(k => q[k]).length;
+  if (q.type === 'draw') return (q.rounds || EST_PLAYERS) * ((+q.time || 20) + 15);
+  if (q.type === 'hotset') return ((q.items || []).length ? EST_PLAYERS * 35 : 0) + extra;
+  if (q.type === 'time') return (+q.target || 15) + 20 + extra;
+  return (TYPE_SEC[q.type] || 40) + extra;
+}
+const estMinutes = list => Math.max(1, Math.round(list.reduce((s, q) => s + estSec(q), 0) / 60));
 
 function missing(q) {
   const t = String(q.text || '').trim(), m = ED.media[q.id] || {};
@@ -3438,9 +3467,27 @@ function edSummary() {
   const act = H.Q.filter(q => !q.off), bad = act.filter(q => missing(q)).length;
   el.textContent = `${act.length} ${act.length === 1 ? 'punkt' : 'punkter'} · ca. ${estMinutes(act)} min` + (bad ? ` · ${bad} mangler noe` : '');
 }
+const FLAGS = {steal: ['Stjel', 'Stjel poeng'], wheel: ['Hjul', 'Spinn hjulet'], bet: ['Kvitt', 'Kvitt eller dobbelt']};
+const flagOk = (q, k) => q.type !== 'draw' && !(k === 'bet' && (SPOKEN(q.type) || q.type === 'hotset'));
+// steal og hjul utelukker hverandre: begge gjelder raskeste riktige svar
+function setFlag(q, k, on) {
+  q[k] = on;
+  const other = k === 'steal' ? 'wheel' : k === 'wheel' ? 'steal' : null;
+  if (on && other) q[other] = false;
+}
+// tillegg kan settes fra raden, så ingen trenger å åpne spørsmålet og se fasiten
+function flagMenu(q, el) {
+  menu(el, FLAG_KEYS.filter(k => flagOk(q, k)).map(k => [(q[k] ? '✓ ' : '') + FLAGS[k][1], () => { setFlag(q, k, !q[k]); edSave(); renderEditor(); }]));
+}
+function drawMenu(q, el) {
+  menu(el, [[(q.spread ? '✓ ' : '') + 'Spredt utover quizen', () => { q.spread = true; edSave(); renderEditor(); }], [(!q.spread ? '✓ ' : '') + 'Alle på ett sted', () => { q.spread = false; edSave(); renderEditor(); }]]);
+}
 function chipsFor(q) {
-  const miss = missing(q);
-  return [miss ? h('span', {class: 'chip warn', text: miss}) : null, q.steal && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Stjel'}) : null, q.wheel && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Hjul'}) : null, q.bet && q.type !== 'draw' ? h('span', {class: 'chip', text: 'Kvitt'}) : null];
+  if (q.type === 'draw') { const miss = missing(q); return [miss ? h('span', {class: 'chip warn', text: miss}) : null, h('button', {class: 'chip alt', text: q.spread ? 'Spredt' : 'Samlet', title: 'Spredt utover quizen eller alle på ett sted', onclick: e => drawMenu(q, e.currentTarget)})]; }
+  const miss = missing(q), ok = FLAG_KEYS.filter(k => flagOk(q, k));
+  return [miss ? h('span', {class: 'chip warn', text: miss}) : null,
+    ...ok.filter(k => q[k]).map(k => h('button', {class: 'chip', text: FLAGS[k][0], title: 'Endre tillegg', onclick: e => flagMenu(q, e.currentTarget)})),
+    ok.length && !ok.some(k => q[k]) ? h('button', {class: 'chip add', text: '+ Tillegg', title: 'Stjel poeng, spinn hjulet eller kvitt eller dobbelt', onclick: e => flagMenu(q, e.currentTarget)}) : null];
 }
 function edRowRefresh(q) {
   const row = document.querySelector(`.ed-row[data-id="${q.id}"]`); if (!row) return;
@@ -3838,6 +3885,9 @@ function drawField(q) {
   inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addWords(inp.value); inp.value = ''; } });
   inp.addEventListener('paste', e => { const t = e.clipboardData.getData('text'); if (/[\n,;]/.test(t)) { e.preventDefault(); addWords(t); } });
   draw();
+  const spread = h('input', {type: 'checkbox', checked: !!q.spread});
+  spread.addEventListener('change', () => { q.spread = spread.checked; edTouch(q); });
+  const wordsBox = ED.showWords === q.id ? [box, count] : [h('button', {class: 'btn small', style: 'align-self:flex-start;width:auto', text: `Vis de ${(q.words || []).length} ordene`, onclick: () => { ED.showWords = q.id; renderEditor(); }}), h('span', {class: 'ed-hint', text: 'Skjult, så du kan spille selv.'})];
   const all = h('input', {type: 'checkbox', checked: !q.rounds});
   const rounds = h('input', {type: 'number', min: 1, max: 30, value: q.rounds || 4, class: 'ed-num'});
   const roundsWrap = h('label', {class: 'ed-field' + (q.rounds ? '' : ' hidden')}, h('span', {text: 'Antall tegninger'}), rounds);
@@ -3845,8 +3895,8 @@ function drawField(q) {
   rounds.addEventListener('input', () => { q.rounds = Math.max(1, Math.min(30, +rounds.value || 1)); edTouch(q); });
   const secs = h('input', {type: 'number', min: 10, max: 120, value: q.time || 20, class: 'ed-num'});
   secs.addEventListener('input', () => { q.time = Math.max(10, Math.min(120, +secs.value || 20)); edTouch(q); });
-  return h('div', {class: 'ed-draw'}, box, count,
-    h('div', {class: 'ed-inline'}, h('label', {class: 'ed-check'}, all, 'Alle tegner én gang'), roundsWrap, h('label', {class: 'ed-field'}, h('span', {text: 'Sekunder per tegning'}), secs)));
+  return h('div', {class: 'ed-draw'}, ...wordsBox,
+    h('div', {class: 'ed-inline'}, h('label', {class: 'ed-check'}, spread, 'Spredt utover quizen'), h('label', {class: 'ed-check'}, all, 'Alle tegner én gang'), roundsWrap, h('label', {class: 'ed-field'}, h('span', {text: 'Sekunder per tegning'}), secs)));
 }
 function moreField(q) {
   if (q.type === 'draw') return null;
@@ -3872,9 +3922,8 @@ function moreField(q) {
     if (k === 'bet' && SPOKEN(q.type)) continue;
     const c = fl[k] = h('input', {type: 'checkbox', checked: !!q[k]});
     c.addEventListener('change', () => {
-      q[k] = c.checked;
-      const other = k === 'steal' ? 'wheel' : k === 'wheel' ? 'steal' : null;
-      if (other && c.checked && q[other]) { q[other] = false; fl[other].checked = false; }
+      setFlag(q, k, c.checked);
+      for (const x of FLAG_KEYS) if (fl[x]) fl[x].checked = !!q[x];
       edTouch(q);
     });
     flags.append(h('label', {class: 'ed-check', title: tip}, c, label));
