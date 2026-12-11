@@ -668,19 +668,29 @@ html,body{background:var(--night)}
    ===================================================================== */
 
 const DEFAULT_QUESTIONS = [
-  {id:'n1', type:'who', text:'Hvem av oss kunne solgt en sovepose til en isbjørn?', time:20, note:''},
-  {id:'n2', type:'hot', text:'Hva er drømmeturen til {navn}?', options:['Topptur i Lofoten','Strandferie i Thailand','Storby i Japan','Sofaen hjemme'], time:20, note:''},
+  {"id": "k1", "type": "who", "text": "Hvem av oss har mest sannsynlig prøvd hele den nye kolleksjonen før den kom ut på gulvet?", "time": 20, "note": ""},
   {id:'n3', type:'time', text:'Trykk når du tror det har gått 20 sekunder', target:20, time:35, note:''},
-  {id:'n4', type:'bluff', text:'I norrøn mytologi kjørte Tor rundt i en vogn trukket av to ___', answer:'Geitebukker', time:50, steal:true, note:'Mange av produktene våre har navn fra norrøn mytologi.'},
-  {id:'n5', type:'who', text:'Hvem av oss bruker lengst tid foran speilet før jobb?', time:20, note:''},
-  {id:'n6', type:'hot', text:'Hvilken superkraft ville {navn} valgt?', options:['Fly','Bli usynlig','Lese tanker','Aldri fryse'], time:20, steal:true, note:''},
+  {"id": "k6", "type": "bluff", "text": "Verdens første webkamera filmet en ___", "answer": "Kaffekanne", "alsoOk": ["Kaffetrakter", "Kaffemaskin", "Kaffekanna"], "time": 50, "note": "Forskere i Cambridge ville slippe å gå forgjeves etter kaffe."},
+  {"id": "k7", "type": "fill", "text": "Det verste tannlegen kan si mens du har munnen full av utstyr: «___»", "time": 50, "note": ""},
+  {"id": "k8", "type": "who", "text": "Hvem av oss har mest sannsynlig en hemmelig konto der de anmelder ting ingen har bedt om?", "time": 20, "note": ""},
+  {"id": "k5", "type": "hotset", "text": "Gjett hva X svarte", "items": [{"text": "Hvilken løgn er {navn} best på?", "options": ["«Jeg er på vei»", "«Jeg har lest vilkårene»", "«Jeg elsker gaven»", "«Bare ett glass til»"]}, {"text": "{navn} må leve resten av livet med én av disse. Hvilken?", "options": ["Alltid litt for varm", "Alltid fem minutter for sent", "Alltid litt våte sokker", "Alltid 1 % batteri"]}, {"text": "{navn} får én superkraft, med en hake. Hvilken?", "options": ["Stoppe tiden, men bare i ti sekunder", "Lese tanker, men bare hos dyr", "Usynlig, men bare når ingen ser", "Fly, men bare en meter over bakken"]}, {"text": "{navn} vinner VM i noe meningsløst. Hva?", "options": ["Utsette ting til i morgen", "Finne parkering", "Huske tekster til dårlige sanger", "Sovne på reiser"]}, {"text": "{navn} blir plutselig verdenskjent i morgen. Hva gjør {navn}?", "options": ["Gjemmer seg", "Starter podkast", "Krever mer betalt", "Later som ingenting har skjedd"]}, {"text": "Hvilken kunde er {navn} innerst inne?", "options": ["«Jeg bare titter»", "«Den er billigere på nett»", "«Skal returnere, men har ikke kvittering»", "«Kan du sjekke på lageret?»"]}, {"text": "{navn} får designe neste bestselger. Hva blir det?", "options": ["Jakke med innebygd termos", "Sekk med eget pausesete", "Lue som sier fra når du er sliten", "Sovepose med slumreknapp"]}], "time": 20},
+  {"id": "k9", "type": "slider", "text": "En banan teipet til en vegg ble solgt på auksjon i 2024. Hva var prisen?", "min": 0, "max": 20, "step": 0.1, "answer": 6.2, "margin": 0.5, "unit": "mill. dollar", "time": 30, "note": "Kunstverket «Comedian». Kjøperen spiste bananen."},
   {id:'n7', type:'audio', text:'Baklengs: hvilket produkt er dette?', accept:[], time:45, note:''},
-  {id:'n8', type:'bluff', text:'Om vinteren skifter reinsdyrets øyne farge fra gull til ___', answer:'Blått', time:50, note:'Det hjelper dem å se i mørketiden.'},
-  {id:'n9', type:'who', text:'Hvem av oss blir først ut på dansegulvet i kveld?', time:20, note:''},
-  {id:'n10', type:'time', text:'Trykk når du tror det har gått 45 sekunder', target:45, time:60, bet:true, note:''},
-  {id:'n11', type:'hot', text:'Hva ville {navn} gjort med en million kroner?', options:['Spart alt','Reist jorden rundt','Kjøpt hytte på fjellet','Brukt alt i butikken'], time:20, bet:true, note:''},
+  {id:'n8', type:'bluff', text:'Om vinteren skifter reinsdyrets øyne farge fra gull til ___', answer:'Blått', time:50, note:'Det hjelper dem å se i mørketiden.', bet:true},
+  {"id": "k3", "type": "fill", "text": "Det verste en kunde kan si mens du bretter genser nummer 40: «___»", "time": 50, "note": ""},
+  {"id": "k2", "type": "who", "text": "Hvem av oss ville blitt venner med butikktyven og tilbudt hen medlemsrabatt?", "time": 20, "note": ""},
+  {"id": "k10", "type": "slider", "text": "Stupetårnet på Hamar skulle i 2008 koste 1,5 millioner kroner. Hva ble den endelige prisen?", "min": 1, "max": 60, "step": 0.5, "answer": 25.8, "margin": 3, "unit": "mill. kr", "time": 30, "note": "Tok sju år å bygge.", "steal": true},
+  {"id": "k11", "type": "bluff", "text": "Den aller første varen som ble skannet med strekkode i en butikk, var en pakke ___", "answer": "Tyggegummi", "alsoOk": ["Tyggis", "Juicy Fruit"], "time": 50, "note": "Ohio, 1974."},
+  {"id": "k4", "type": "fill", "text": "Den nye jakka vår har en funksjon ingen har bedt om: ___", "time": 50, "note": ""},
+  {"id": "k12", "type": "bluff", "text": "I Sveits er det ulovlig å eie bare ett ___", "answer": "Marsvin", "alsoOk": ["Marsvinet"], "time": 50, "note": "Marsvin er flokkdyr, så sveitsisk lov krever minst to.", "wheel": true},
+  {"id": "k13", "type": "who", "text": "Hvem av oss ville overlevd lengst i en zombieapokalypse, fordi zombiene ikke gidder?", "time": 20, "note": ""},
   {id:'n12', type:'audio', text:'Baklengs: hvilket produkt er dette?', accept:[], time:45, note:''},
-  {id:'dr1', type:'draw', text:'Tegn og gjett', rounds:0, time:20, words:['Snømann','Pingvin','Juletre','Gave','Ski','Fjell','Telt','Bål','Reinsdyr','Julenisse','Isbjørn','Elg','Lue','Votter','Pepperkake','Kakao','Sekk','Mus','Stjerne','Hytte','Snøball','Istapp','Kjelke','Hjerte','Sjørøver','Berg-og-dal-bane','Fyrtårn','Hoppbakke','Nordlys','Badstue','Snøscooter','Fiskestang']},
+  {id:'n10', type:'time', text:'Trykk når du tror det har gått 45 sekunder', target:45, time:60, bet:true, note:''},
+  {"id": "k14", "type": "fill", "text": "Den nye loven alle nordmenn kommer til å hate: ___", "time": 50, "note": ""},
+  {"id": "k15", "type": "slider", "text": "Stortingets nye kontorbygg hadde i 2014 en ramme på 1,1 milliarder. Hva ble sluttregningen?", "min": 1, "max": 5, "step": 0.1, "answer": 2.1, "margin": 0.2, "unit": "mrd. kr", "time": 30, "note": "Stortingspresidenten trakk seg underveis.", "steal": true},
+  {"id": "k16", "type": "who", "text": "Hvem av oss ville blitt hovedmistenkt i en mordgåte, uten å ha gjort noe?", "time": 20, "note": ""},
+  {"id": "k17", "type": "bluff", "text": "Bobleplast ble opprinnelig oppfunnet for å brukes som ___", "answer": "Tapet", "alsoOk": ["Tapeter", "Veggtapet"], "time": 50, "note": "Oppfinnerne limte sammen to dusjforheng og prøvde å selge det som tapet.", "bet": true},
+  {id:'dr1', type:'draw', text:'Tegn og gjett', rounds:0, spread:true, time:20, words:['Snømann','Pingvin','Juletre','Termos','Ski','Fjell','Telt','Bål','Reinsdyr','Julenisse','Isbjørn','Elg','Lue','Votter','Pepperkake','Kakao','Sekk','Mus','Pulk','Hytte','Snøball','Istapp','Kjelke','Snøskuffe','Sjørøver','Berg-og-dal-bane','Fyrtårn','Hoppbakke','Nordlys','Badstue','Snøscooter','Fiskestang']},
   {off:true, id:'q1', type:'slider', text:'Hvilket år ble Klättermusen grunnlagt?', min:1950, max:2010, step:1, answer:1975, unit:'', time:25, note:''},
   {off:true, id:'q2', type:'choice', text:'Hvor ble Klättermusen grunnlagt?', options:['Stockholm','Åre','Umeå','Uppsala'], correct:[1,2], time:20, note:'Klättermusens egne nettsider sier både Umeå og Åre, så begge gir poeng.'},
   {off:true, id:'q3', type:'text', text:'Hva heter grunnleggeren?', accept:['Peter Askulv','Askulv'], time:30, note:''},
@@ -1134,6 +1144,22 @@ const INCEL_V = 6, INCEL_WORDS_V5 = {"i13": ["Trampoline", "Pingvin", "Vindmøll
 const INCEL_WORDS_V4 = ["Trampoline", "Badekar", "Pingvin", "Hengekøye", "Sjiraff", "Bowling", "Vindmølle", "Ubåt", "Kenguru", "Fallskjerm", "Sandslott", "Manet", "Sopp", "Snegle", "Iglo", "Lyspære"];
 // versjon 4: nye ord i tegnerunden, bare hvis du ikke har endret ordene selv
 const INCEL_WORDS_OLD = ["Trampoline", "Badekar", "Pingvin", "Heis", "Hengekøye", "Sjiraff", "Bowling", "Sushi", "Vindmølle", "Ubåt", "Kenguru", "Fallskjerm", "Selfie", "Karaoke", "Sandslott", "Isbjørn"];
+// Klättermusen-quizen, innhold v1: generiske festspørsmål ut, nye inn. Det brukeren har endret selv, blir stående.
+const MAIN_V = 1, MAIN_CUT = {"n1": "Hvem av oss kunne solgt en sovepose til en isbjørn?", "n2": "Hva er drømmeturen til {navn}?", "n4": "I norrøn mytologi kjørte Tor rundt i en vogn trukket av to ___", "n5": "Hvem av oss bruker lengst tid foran speilet før jobb?", "n6": "Hvilken superkraft ville {navn} valgt?", "n9": "Hvem av oss blir først ut på dansegulvet i kveld?", "n11": "Hva ville {navn} gjort med en million kroner?"}, MAIN_OLD_WORDS = ["Snømann","Pingvin","Juletre","Gave","Ski","Fjell","Telt","Bål","Reinsdyr","Julenisse","Isbjørn","Elg","Lue","Votter","Pepperkake","Kakao","Sekk","Mus","Stjerne","Hytte","Snøball","Istapp","Kjelke","Hjerte","Sjørøver","Berg-og-dal-bane","Fyrtårn","Hoppbakke","Nordlys","Badstue","Snøscooter","Fiskestang"], MAIN_OLD_FLAGS = {n10: 'bet', n4: 'steal', n6: 'steal', n11: 'bet'};
+function migrateMain(saved) {
+  const defs = DEFAULT_QUESTIONS, ids = new Set(defs.map(d => d.id));
+  let list = saved.filter(q => !(MAIN_CUT[q.id] && q.text === MAIN_CUT[q.id]));
+  const keep = Object.fromEntries(list.map(q => [q.id, q]));
+  for (const q of list) { const def = defs.find(d => d.id === q.id); if (!def) continue; const old = MAIN_OLD_FLAGS[q.id];
+    if (FLAG_KEYS.every(k => !!q[k] === (k === old))) FLAG_KEYS.forEach(k => { if (def[k]) q[k] = true; else delete q[k]; }); }
+  const dr = list.find(q => q.type === 'draw');
+  if (dr) { if (JSON.stringify(dr.words) === JSON.stringify(MAIN_OLD_WORDS)) dr.words = defs.find(d => d.id === 'dr1').words.slice(); if (dr.spread == null) dr.spread = true; }
+  // ny rekkefølge etter standarden; egne spørsmål blir stående etter det de sto etter
+  const out = []; defs.forEach(d => { if (keep[d.id]) out.push(keep[d.id]); else if (/^k\d+$/.test(d.id) && !saved.some(q => q.id === d.id)) out.push(clone(d)); });
+  if (dr && !out.includes(dr)) out.push(dr);
+  list.forEach((q, k) => { if (out.includes(q)) return; const prev = list.slice(0, k).reverse().find(x => out.includes(x)); out.splice(prev ? out.indexOf(prev) + 1 : out.length, 0, q); });
+  return out;
+}
 function loadQuestions() {
   if (QUIZ === 'incel') {
     const v = store.get(K('content'), 0), saved = store.get(K('questions'), null);
@@ -1165,6 +1191,7 @@ function loadQuestions() {
     }
     store.set(K('content'), INCEL_V);
   }
+  if (QUIZ === 'main') { const saved = store.get(K('questions'), null); if (store.get(K('content'), 0) < MAIN_V && Array.isArray(saved)) store.set(K('questions'), migrateMain(saved)); store.set(K('content'), MAIN_V); }
   const defs = defaultQuestions(), saved0 = store.get(K('questions'), null);
   if (!saved0) return defs;
   const saved = saved0.filter(q => q.type !== 'blend'); // fjernet spørsmålstype
