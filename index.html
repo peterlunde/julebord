@@ -668,6 +668,16 @@ html,body{background:var(--night)}
    ===================================================================== */
 
 const DEFAULT_QUESTIONS = [
+  {id:'q1', type:'slider', text:'Hvilket år ble Klättermusen grunnlagt?', min:1950, max:2010, step:1, answer:1975, unit:'', time:25, note:''},
+  {id:'q2', type:'choice', text:'Hvor ble Klättermusen grunnlagt?', options:['Stockholm','Åre','Umeå','Uppsala'], correct:[1,2], time:20, note:'Klättermusens egne nettsider sier både Umeå og Åre, så begge gir poeng.'},
+  {id:'q3', type:'text', text:'Hva heter grunnleggeren?', accept:['Peter Askulv','Askulv'], time:30, note:''},
+  {id:'q4', type:'choice', text:'Hvilket utstyr gikk i stykker i snøstormen og startet det hele?', options:['Gamasje','Sekk','Telt','Votter'], correct:[0], time:20, note:''},
+  {id:'q5', type:'choice', text:'Hva er slagordet vårt?', options:['Maximum safety, maximum impact','Minimum safety, maximum impact','Maximum safety, minimum income','Maximum safety, minimum impact'], correct:[3], time:25, note:''},
+  {id:'q6', type:'choice', text:'Hvilken industri hentet vi «Stretch Aramid» fra?', options:['Sykehus','Tømrer/snekker','Amerikansk fotball','Motorsykkel'], correct:[3], time:20, note:''},
+  {id:'q7', type:'choice', text:'Hvilket produkt har vunnet ISPO-pris?', options:['Höner Backpack','Ull Backpack','Ansur Jacket','Hugin'], correct:[0], time:20, note:''},
+  {id:'q8', type:'choice', text:'Hvilket temperaturområde dekker HCR 7?', options:['0 til −10','−5 til −10','−10 til −25','−15 til −30'], correct:[2], time:20, note:''},
+  {id:'q9', type:'slider', text:'Hvor mye kortere er Gere Short enn Regular?', min:0, max:15, step:0.5, answer:5, unit:' cm', time:25, note:''},
+  {id:'q10', type:'slider', text:'Hva er veiledende pris på Balder Hooded Jacket i dag?', min:1500, max:5000, step:50, answer:3200, unit:' kr', time:25, note:''},
   {"id": "k1", "type": "who", "text": "Hvem av oss har mest sannsynlig prøvd hele den nye kolleksjonen før den kom ut på gulvet?", "time": 20, "note": ""},
   {id:'n3', type:'time', text:'Trykk når du tror det har gått 20 sekunder', target:20, time:35, note:''},
   {"id": "k6", "type": "bluff", "text": "Verdens første webkamera filmet en ___", "answer": "Kaffekanne", "alsoOk": ["Kaffetrakter", "Kaffemaskin", "Kaffekanna"], "time": 50, "note": "Forskere i Cambridge ville slippe å gå forgjeves etter kaffe."},
@@ -691,16 +701,6 @@ const DEFAULT_QUESTIONS = [
   {"id": "k16", "type": "who", "text": "Hvem av oss ville blitt hovedmistenkt i en mordgåte, uten å ha gjort noe?", "time": 20, "note": ""},
   {"id": "k17", "type": "bluff", "text": "Bobleplast ble opprinnelig oppfunnet for å brukes som ___", "answer": "Tapet", "alsoOk": ["Tapeter", "Veggtapet"], "time": 50, "note": "Oppfinnerne limte sammen to dusjforheng og prøvde å selge det som tapet.", "bet": true},
   {id:'dr1', type:'draw', text:'Tegn og gjett', rounds:0, spread:true, time:20, words:["Hvalross", "Hoppeslott", "Ekorn", "Kamel", "Brannslukker", "Sjøhest", "Badeand", "Fyrverkeri", "Dykker", "Telefonkiosk", "Pølse i brød", "Pinnsvin", "Gressklipper", "Krokodille", "Pariserhjul", "Sparegris", "Hodelykt", "Strykejern", "Snøscooter", "Badstue", "Hoppbakke", "Berg-og-dal-bane", "Reinsdyr", "Pepperkakehus", "Gondolheis", "Klatremus", "Elg", "Pingvin", "Julenisse", "Sjørøver", "Kjelke", "Nordlys"]},
-  {off:true, id:'q1', type:'slider', text:'Hvilket år ble Klättermusen grunnlagt?', min:1950, max:2010, step:1, answer:1975, unit:'', time:25, note:''},
-  {off:true, id:'q2', type:'choice', text:'Hvor ble Klättermusen grunnlagt?', options:['Stockholm','Åre','Umeå','Uppsala'], correct:[1,2], time:20, note:'Klättermusens egne nettsider sier både Umeå og Åre, så begge gir poeng.'},
-  {off:true, id:'q3', type:'text', text:'Hva heter grunnleggeren?', accept:['Peter Askulv','Askulv'], time:30, note:''},
-  {off:true, id:'q4', type:'choice', text:'Hvilket utstyr gikk i stykker i snøstormen og startet det hele?', options:['Gamasje','Sekk','Telt','Votter'], correct:[0], time:20, note:''},
-  {off:true, id:'q5', type:'choice', text:'Hva er slagordet vårt?', options:['Maximum safety, maximum impact','Minimum safety, maximum impact','Maximum safety, minimum income','Maximum safety, minimum impact'], correct:[3], time:25, note:''},
-  {off:true, id:'q6', type:'choice', text:'Hvilken industri hentet vi «Stretch Aramid» fra?', options:['Sykehus','Tømrer/snekker','Amerikansk fotball','Motorsykkel'], correct:[3], time:20, note:''},
-  {off:true, id:'q7', type:'choice', text:'Hvilket produkt har vunnet ISPO-pris?', options:['Höner Backpack','Ull Backpack','Ansur Jacket','Hugin'], correct:[0], time:20, note:''},
-  {off:true, id:'q8', type:'choice', text:'Hvilket temperaturområde dekker HCR 7?', options:['0 til −10','−5 til −10','−10 til −25','−15 til −30'], correct:[2], time:20, note:''},
-  {off:true, id:'q9', type:'slider', text:'Hvor mye kortere er Gere Short enn Regular?', min:0, max:15, step:0.5, answer:5, unit:' cm', time:25, note:''},
-  {off:true, id:'q10', type:'slider', text:'Hva er veiledende pris på Balder Hooded Jacket i dag?', min:1500, max:5000, step:50, answer:3200, unit:' kr', time:25, note:''},
 ];
 const DEFAULT_WORDS = [
   ['Snømann','Pingvin'],
@@ -1114,12 +1114,15 @@ function buildPlan() {
     who.forEach((pid, k) => { const it = items[order[k % items.length]]; gen.push({id: s.id + '#' + k, type: 'hot', text: it.text, options: it.options.filter(o => String(o).trim()), time: s.time || 20, target: pid, steal: !!s.steal, wheel: !!s.wheel, note: '', fromSet: s.id}); });
   });
   const out = rest.map(q => ({ref: q.id}));
-  const L = out.length, N = gen.length;
-  for (let k = N - 1; k >= 0; k--) out.splice(Math.round((k + 1) * L / (N + 1)), 0, {gen: gen[k]});
+  // en kunnskapsbolk helt først holdes samlet; det spredte legges utover resten
+  const KNOW = t => ['choice', 'slider', 'text', 'zoom', 'audio'].includes(t);
+  let s0 = rest.findIndex(q => !KNOW(q.type)); if (s0 < 0) s0 = 0;
+  const L = out.length - s0, N = gen.length;
+  for (let k = N - 1; k >= 0; k--) out.splice(s0 + Math.round((k + 1) * L / (N + 1)), 0, {gen: gen[k]});
   // spredt tegning: høyst tre tegninger om gangen, jevnt fordelt, aldri helt først
   base.filter(q => q.type === 'draw' && q.spread).forEach(d => {
-    const n = d.rounds > 0 ? d.rounds : (pids.length || 6), k = Math.max(1, Math.ceil(n / 3)), L2 = out.length;
-    for (let b = k - 1; b >= 0; b--) out.splice(Math.round((b + 1) * L2 / (k + 1)), 0, {gen: {id: d.id + '#' + b, type: 'draw', text: d.text, rounds: Math.floor(n * (b + 1) / k) - Math.floor(n * b / k), time: d.time, words: d.words, fromDraw: d.id}});
+    const n = d.rounds > 0 ? d.rounds : (pids.length || 6), k = Math.max(1, Math.ceil(n / 3)), L2 = out.length - s0;
+    for (let b = k - 1; b >= 0; b--) out.splice(s0 + Math.round((b + 1) * L2 / (k + 1)), 0, {gen: {id: d.id + '#' + b, type: 'draw', text: d.text, rounds: Math.floor(n * (b + 1) / k) - Math.floor(n * b / k), time: d.time, words: d.words, fromDraw: d.id}});
   });
   return out;
 }
@@ -1145,7 +1148,7 @@ const INCEL_WORDS_V4 = ["Trampoline", "Badekar", "Pingvin", "Hengekøye", "Sjira
 // versjon 4: nye ord i tegnerunden, bare hvis du ikke har endret ordene selv
 const INCEL_WORDS_OLD = ["Trampoline", "Badekar", "Pingvin", "Heis", "Hengekøye", "Sjiraff", "Bowling", "Sushi", "Vindmølle", "Ubåt", "Kenguru", "Fallskjerm", "Selfie", "Karaoke", "Sandslott", "Isbjørn"];
 // Klättermusen-quizen, innhold v1: generiske festspørsmål ut, nye inn. Det brukeren har endret selv, blir stående.
-const MAIN_V = 2, MAIN_WORDS_V1 = ["Snømann","Pingvin","Juletre","Termos","Ski","Fjell","Telt","Bål","Reinsdyr","Julenisse","Isbjørn","Elg","Lue","Votter","Pepperkake","Kakao","Sekk","Mus","Pulk","Hytte","Snøball","Istapp","Kjelke","Snøskuffe","Sjørøver","Berg-og-dal-bane","Fyrtårn","Hoppbakke","Nordlys","Badstue","Snøscooter","Fiskestang"], MAIN_CUT = {"n1": "Hvem av oss kunne solgt en sovepose til en isbjørn?", "n2": "Hva er drømmeturen til {navn}?", "n4": "I norrøn mytologi kjørte Tor rundt i en vogn trukket av to ___", "n5": "Hvem av oss bruker lengst tid foran speilet før jobb?", "n6": "Hvilken superkraft ville {navn} valgt?", "n9": "Hvem av oss blir først ut på dansegulvet i kveld?", "n11": "Hva ville {navn} gjort med en million kroner?"}, MAIN_OLD_WORDS = ["Snømann","Pingvin","Juletre","Gave","Ski","Fjell","Telt","Bål","Reinsdyr","Julenisse","Isbjørn","Elg","Lue","Votter","Pepperkake","Kakao","Sekk","Mus","Stjerne","Hytte","Snøball","Istapp","Kjelke","Hjerte","Sjørøver","Berg-og-dal-bane","Fyrtårn","Hoppbakke","Nordlys","Badstue","Snøscooter","Fiskestang"], MAIN_OLD_FLAGS = {n10: 'bet', n4: 'steal', n6: 'steal', n11: 'bet'};
+const MAIN_V = 3, MAIN_WORDS_V1 = ["Snømann","Pingvin","Juletre","Termos","Ski","Fjell","Telt","Bål","Reinsdyr","Julenisse","Isbjørn","Elg","Lue","Votter","Pepperkake","Kakao","Sekk","Mus","Pulk","Hytte","Snøball","Istapp","Kjelke","Snøskuffe","Sjørøver","Berg-og-dal-bane","Fyrtårn","Hoppbakke","Nordlys","Badstue","Snøscooter","Fiskestang"], MAIN_CUT = {"n1": "Hvem av oss kunne solgt en sovepose til en isbjørn?", "n2": "Hva er drømmeturen til {navn}?", "n4": "I norrøn mytologi kjørte Tor rundt i en vogn trukket av to ___", "n5": "Hvem av oss bruker lengst tid foran speilet før jobb?", "n6": "Hvilken superkraft ville {navn} valgt?", "n9": "Hvem av oss blir først ut på dansegulvet i kveld?", "n11": "Hva ville {navn} gjort med en million kroner?"}, MAIN_OLD_WORDS = ["Snømann","Pingvin","Juletre","Gave","Ski","Fjell","Telt","Bål","Reinsdyr","Julenisse","Isbjørn","Elg","Lue","Votter","Pepperkake","Kakao","Sekk","Mus","Stjerne","Hytte","Snøball","Istapp","Kjelke","Hjerte","Sjørøver","Berg-og-dal-bane","Fyrtårn","Hoppbakke","Nordlys","Badstue","Snøscooter","Fiskestang"], MAIN_OLD_FLAGS = {n10: 'bet', n4: 'steal', n6: 'steal', n11: 'bet'};
 function migrateMain(saved) {
   const defs = DEFAULT_QUESTIONS, ids = new Set(defs.map(d => d.id));
   let list = saved.filter(q => !(MAIN_CUT[q.id] && q.text === MAIN_CUT[q.id]));
@@ -1198,6 +1201,12 @@ function loadQuestions() {
       // v2: ny ordgryte uten de enkleste ordene
       const dr = saved.find(q => q.type === 'draw'), def = DEFAULT_QUESTIONS.find(d => d.id === 'dr1');
       if (dr && [MAIN_WORDS_V1, MAIN_OLD_WORDS].some(w => JSON.stringify(dr.words) === JSON.stringify(w))) dr.words = def.words.slice();
+      // v3: kunnskapsspørsmålene om Klättermusen først, så de ikke avgjør alt på slutten
+      if (v < 3) {
+        const know = saved.filter(q => /^q\d+$/.test(q.id));
+        if (know.length && know.every(q => q.off)) know.forEach(q => delete q.off);
+        saved = [...know, ...saved.filter(q => !know.includes(q))];
+      }
       store.set(K('questions'), saved);
     }
     store.set(K('content'), MAIN_V); }
